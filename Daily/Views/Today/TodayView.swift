@@ -265,75 +265,70 @@ struct TodayView: View {
 
     // MARK: Header
 
+    /// Date with the day type beside the weekday; Month and a "more" menu on the right.
     private var header: some View {
         HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 2) {
-                SectionLabel(text: selectedDay.formatted(.dateTime.weekday(.wide)))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    SectionLabel(text: selectedDay.formatted(.dateTime.weekday(.wide)))
+                    dayTypeMenu
+                }
                 Text(selectedDay.formatted(.dateTime.month(.abbreviated).day()))
                     .font(.system(size: 30, weight: .heavy))
                     .foregroundStyle(Palette.ink)
             }
             Spacer()
             Button {
-                showJournal = true
-            } label: {
-                Image(systemName: "book.pages")
-                    .font(.headline)
-                    .foregroundStyle(Palette.ink)
-                    .frame(width: 36, height: 36)
-                    .background(Palette.card, in: Circle())
-            }
-            .accessibilityLabel("Journal")
-            Button {
                 showMonth = true
             } label: {
-                Image(systemName: "calendar")
-                    .font(.headline)
-                    .foregroundStyle(Palette.ink)
-                    .frame(width: 36, height: 36)
-                    .background(Palette.card, in: Circle())
+                headerIcon("calendar")
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Month")
-            Button {
-                showWeekPlan = true
-            } label: {
-                Image(systemName: "list.bullet.clipboard")
-                    .font(.headline)
-                    .foregroundStyle(Palette.ink)
-                    .frame(width: 36, height: 36)
-                    .background(Palette.card, in: Circle())
-            }
-            .accessibilityLabel("Plan the week")
-            Button {
-                showSettings = true
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.headline)
-                    .foregroundStyle(Palette.ink)
-                    .frame(width: 36, height: 36)
-                    .background(Palette.card, in: Circle())
-            }
-            .accessibilityLabel("Settings")
-            let type = planner.type(for: selectedDay)
             Menu {
-                ForEach(DayType.allCases) { t in
-                    Button(t.title) { setType(t) }
-                }
+                Button("Journal", systemImage: "book.pages") { showJournal = true }
+                Button("Plan the week", systemImage: "list.bullet.clipboard") { showWeekPlan = true }
                 Divider()
-                Button("Day off", systemImage: "sun.max") { setType(nil) }
+                Button("Settings", systemImage: "gearshape") { showSettings = true }
             } label: {
-                HStack(spacing: 8) {
-                    Circle().fill(type?.color ?? Palette.idle).frame(width: 8, height: 8)
-                    Text(type?.short ?? "Day off").font(.subheadline.weight(.semibold))
-                    Image(systemName: "chevron.down").font(.caption2.weight(.bold))
-                }
-                .foregroundStyle(type == nil ? Palette.muted : Palette.ink)
-                .padding(.horizontal, 12)
-                .frame(height: 36)
-                .overlay(Capsule().stroke(type?.color ?? Palette.line, lineWidth: 1.5))
+                headerIcon("ellipsis")
             }
+            .accessibilityLabel("More")
         }
         .padding(.top, 8)
+    }
+
+    private func headerIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.headline)
+            .foregroundStyle(Palette.ink)
+            .frame(width: 38, height: 38)
+            .background(Palette.card, in: Circle())
+    }
+
+    /// Small chip next to the weekday: tap to change what kind of day it is.
+    private var dayTypeMenu: some View {
+        let type = planner.type(for: selectedDay)
+        return Menu {
+            ForEach(DayType.allCases) { t in
+                Button(t.title) { setType(t) }
+            }
+            Divider()
+            Button("Day off", systemImage: "sun.max") { setType(nil) }
+        } label: {
+            HStack(spacing: 5) {
+                Circle().fill(type?.color ?? Palette.idle).frame(width: 7, height: 7)
+                Text(type?.title ?? "Day off")
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+            }
+            .foregroundStyle(type == nil ? Palette.muted : Palette.ink)
+            .padding(.horizontal, 9)
+            .frame(height: 24)
+            .background((type?.color ?? Palette.idle).opacity(0.14), in: Capsule())
+        }
+        .accessibilityLabel("Kind of day: " + (type?.title ?? "Day off"))
     }
 
     private func setType(_ type: DayType?) {
