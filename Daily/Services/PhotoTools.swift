@@ -139,6 +139,9 @@ struct PhotoSourceButtons: View {
 
     @State private var showCamera = false
     @State private var libraryItem: PhotosPickerItem?
+    /// A camera shot waiting for the camera to finish closing. Handing it over while the camera is still
+    /// on screen made the next sheet (e.g. the check-in) silently fail to open.
+    @State private var cameraShot: Data?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -157,9 +160,14 @@ struct PhotoSourceButtons: View {
             .buttonStyle(.plain)
         }
         #if canImport(UIKit)
-        .fullScreenSheet(isPresented: $showCamera) {
+        .fullScreenSheet(isPresented: $showCamera, onDismiss: {
+            if let shot = cameraShot {
+                cameraShot = nil
+                onPhoto(shot)
+            }
+        }) {
             CameraPicker(isPresented: $showCamera) { image in
-                if let data = ImageTools.jpeg(from: image) { onPhoto(data) }
+                cameraShot = ImageTools.jpeg(from: image)
             }
             .ignoresSafeArea()
         }
@@ -167,10 +175,13 @@ struct PhotoSourceButtons: View {
         .onChange(of: libraryItem) { _, item in
             guard let item else { return }
             Task {
-                if let raw = try? await item.loadTransferable(type: Data.self), let data = ImageTools.jpeg(fromData: raw) {
+                let raw = try? await item.loadTransferable(type: Data.self)
+                libraryItem = nil
+                // Let the photo picker finish closing before anything else opens.
+                try? await Task.sleep(for: .milliseconds(450))
+                if let raw, let data = ImageTools.jpeg(fromData: raw) {
                     onPhoto(data)
                 }
-                libraryItem = nil
             }
         }
     }

@@ -74,3 +74,43 @@ final class JournalTests: XCTestCase {
         XCTAssertFalse(CheckIn.shouldPrompt(at: day(0, hour: 13), entries: [done]), "Once you've checked in it goes away")
     }
 }
+
+final class JournalFeedTests: XCTestCase {
+    private var cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        return c
+    }()
+
+    private func date(_ s: String) -> Date {
+        let f = DateFormatter()
+        f.calendar = cal
+        f.timeZone = cal.timeZone
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.date(from: s)!
+    }
+
+    func testDayLabels() {
+        let now = date("2026-10-05 20:00")
+        XCTAssertEqual(JournalItem.dayLabel(for: date("2026-10-05 09:00"), now: now, calendar: cal), "Today")
+        XCTAssertEqual(JournalItem.dayLabel(for: date("2026-10-04 23:00"), now: now, calendar: cal), "Yesterday")
+        XCTAssertNotEqual(JournalItem.dayLabel(for: date("2026-10-01 12:00"), now: now, calendar: cal), "Yesterday")
+    }
+
+    func testLastSevenDays() {
+        let now = date("2026-10-05 20:00")
+        let entries = [
+            JournalEntry(date: date("2026-10-05 12:30"), photo: Data([1]), caption: "Lunch walk", mood: .good),
+            JournalEntry(date: date("2026-10-05 08:00"), photo: nil, caption: "Tired", mood: .rough),
+            JournalEntry(date: date("2026-10-02 13:00"), photo: nil, caption: "", mood: .great),
+            JournalEntry(date: date("2026-09-20 13:00"), photo: Data([1]), caption: "Old", mood: .okay)
+        ]
+        let week = JournalWeekDay.lastSeven(entries: entries, meals: [], now: now, calendar: cal)
+        XCTAssertEqual(week.count, 7)
+        XCTAssertEqual(week.last?.checkIns, 2)
+        XCTAssertEqual(week.last?.photoCount, 1)
+        XCTAssertEqual(week.last?.mood, .good, "latest check-in's mood wins")
+        XCTAssertEqual(week.first { $0.checkIns == 1 }?.mood, .great)
+        XCTAssertEqual(week.reduce(0) { $0 + $1.checkIns }, 3, "older entries are left out")
+    }
+}

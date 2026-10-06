@@ -286,6 +286,7 @@ struct TodayView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Month")
             Menu {
+                Button("Check in", systemImage: "camera") { checkInPhoto = JournalView.PhotoDraft(data: nil) }
                 Button("Journal", systemImage: "book.pages") { showJournal = true }
                 Button("Plan the week", systemImage: "list.bullet.clipboard") { showWeekPlan = true }
                 Divider()

@@ -73,6 +73,58 @@ struct JournalItem: Identifiable {
     }
 }
 
+extension JournalItem {
+    var caption: String {
+        switch kind {
+        case .checkIn(let e): return e.caption
+        case .meal(let m): return m.name
+        }
+    }
+
+    var mood: Mood? {
+        if case .checkIn(let e) = kind { return e.mood }
+        return nil
+    }
+
+    var isMeal: Bool {
+        if case .meal = kind { return true }
+        return false
+    }
+
+    /// "Today", "Yesterday", or "Saturday, Oct 3".
+    static func dayLabel(for day: Date, now: Date = Date(), calendar cal: Calendar = .current) -> String {
+        if cal.isDate(day, inSameDayAs: now) { return "Today" }
+        if let yesterday = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(day, inSameDayAs: yesterday) {
+            return "Yesterday"
+        }
+        return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+    }
+}
+
+/// The last seven days at a glance, for the strip at the top of the journal.
+struct JournalWeekDay: Identifiable, Equatable {
+    var day: Date
+    var photoCount: Int
+    var checkIns: Int
+    var mood: Mood?
+    var id: Date { day }
+
+    /// Oldest first, ending today. Mood is the latest check-in's mood that day.
+    static func lastSeven(entries: [JournalEntry], meals: [FoodEntry], now: Date = Date(),
+                          calendar cal: Calendar = .current) -> [JournalWeekDay] {
+        let today = cal.startOfDay(for: now)
+        return (0..<7).reversed().compactMap { back in
+            guard let day = cal.date(byAdding: .day, value: -back, to: today) else { return nil }
+            let dayEntries = entries.filter { cal.isDate($0.date, inSameDayAs: day) }.sorted { $0.date > $1.date }
+            let mealPhotos = meals.filter { $0.photo != nil && cal.isDate($0.date, inSameDayAs: day) }.count
+            return JournalWeekDay(day: day,
+                                  photoCount: dayEntries.filter { $0.photo != nil }.count + mealPhotos,
+                                  checkIns: dayEntries.count,
+                                  mood: dayEntries.compactMap(\.mood).first)
+        }
+    }
+}
+
 /// The daily "midday check-in" reminder.
 enum CheckIn {
     static let onKey = "pref.checkInOn"

@@ -83,12 +83,12 @@ extension View {
 
     /// Full screen on iPhone; a large sheet on the Mac.
     @ViewBuilder
-    func fullScreenSheet<Content: View>(isPresented: Binding<Bool>,
+    func fullScreenSheet<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,
                                         @ViewBuilder content: @escaping () -> Content) -> some View {
         #if os(iOS)
-        self.fullScreenCover(isPresented: isPresented, content: content)
+        self.fullScreenCover(isPresented: isPresented, onDismiss: onDismiss, content: content)
         #else
-        self.sheet(isPresented: isPresented) {
+        self.sheet(isPresented: isPresented, onDismiss: onDismiss) {
             content().frame(minWidth: 640, minHeight: 640)
         }
         #endif

@@ -240,7 +240,6 @@ struct JournalView: View {
     @State private var editing: JournalEntry?
     @State private var newPhoto: PhotoDraft?
     @State private var editingMeal: LogDraft?
-    @State private var showAdd = false
 
     struct PhotoDraft: Identifiable {
         let id = UUID()
@@ -251,56 +250,24 @@ struct JournalView: View {
         let days = JournalItem.days(entries: entries, meals: meals)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .bottom) {
-                        ScreenHeader(eyebrow: Date().formatted(.dateTime.month(.wide)), title: "Journal")
-                        Spacer()
-                        Button {
-                            newPhoto = PhotoDraft(data: nil)
-                        } label: {
-                            Label("Check in", systemImage: "camera.fill")
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(Palette.onAccent)
-                                .padding(.horizontal, 14)
-                                .frame(height: 36)
-                                .background(Palette.focus, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    PillSegment(Layout.allCases, selection: $layout) { $0.rawValue }
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    header
                     if days.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("No photos yet").font(.headline).foregroundStyle(Palette.ink)
-                            Text("Check in around midday with a photo of how it's going. Meal photos show up here too.")
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.muted)
-                        }
-                        .card()
-                    } else if layout == .feed {
-                        ForEach(days, id: \.day) { day in
-                            Text(day.day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                                .font(.headline.weight(.heavy))
-                                .foregroundStyle(Palette.ink)
-                                .padding(.top, 6)
-                            ForEach(day.items) { item in
-                                feedCard(item)
-                            }
-                        }
+                        emptyState
                     } else {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
-                            ForEach(days.flatMap(\.items).filter { $0.photo != nil }) { item in
-                                Button { open(item) } label: {
-                                    PhotoThumbnail(data: item.photo!, maxPixel: 300)
-                                        .aspectRatio(1, contentMode: .fill)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                }
-                                .buttonStyle(.plain)
+                        weekStrip
+                        PillSegment(Layout.allCases, selection: $layout) { $0.rawValue }
+                        if layout == .feed {
+                            ForEach(days, id: \.day) { day in
+                                daySection(day.day, items: day.items)
                             }
+                        } else {
+                            grid(days.flatMap(\.items).filter { $0.photo != nil })
                         }
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 30)
+                .padding(.bottom, 40)
             }
             .background(Palette.bg.ignoresSafeArea())
             .toolbar {
@@ -317,72 +284,260 @@ struct JournalView: View {
         .sheet(item: $editingMeal) { d in LogMealSheet(draft: d) }
     }
 
-    private func open(_ item: JournalItem) {
-        switch item.kind {
-        case .checkIn(let e): editing = e
-        case .meal(let m):
-            editingMeal = LogDraft(slot: m.slot, source: m.source, name: m.name, entry: m, restaurantID: m.restaurantID)
+    // MARK: Header
+
+    private var header: some View {
+        HStack(alignment: .bottom) {
+            ScreenHeader(eyebrow: Date().formatted(.dateTime.month(.wide).year()), title: "Journal")
+            Spacer()
+            Button {
+                newPhoto = PhotoDraft(data: nil)
+            } label: {
+                Label("Check in", systemImage: "camera.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.onAccent)
+                    .padding(.horizontal, 16)
+                    .frame(height: 40)
+                    .background(Palette.focus, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
         }
     }
 
-    private func feedCard(_ item: JournalItem) -> some View {
-        Button { open(item) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                if let data = item.photo {
-                    PhotoThumbnail(data: data, maxPixel: 1000)
-                        .frame(height: 220)
-                        .frame(maxWidth: .infinity)
+    /// Seven little circles: a photo-filled ring for days with photos, the mood color otherwise.
+    private var weekStrip: some View {
+        let week = JournalWeekDay.lastSeven(entries: entries, meals: meals)
+        let checkIns = week.reduce(0) { $0 + $1.checkIns }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                SectionLabel(text: "Last 7 days")
+                Spacer()
+                Text(checkIns == 1 ? "1 check-in" : "\(checkIns) check-ins")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Palette.muted)
+            }
+            HStack(spacing: 0) {
+                ForEach(week) { d in
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle()
+                                .fill(d.mood?.color.opacity(0.18) ?? Palette.circle)
+                            if let mood = d.mood {
+                                Image(systemName: mood.symbol)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(mood.color)
+                            } else if d.photoCount > 0 {
+                                Image(systemName: "photo")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .frame(width: 34, height: 34)
+                        .overlay {
+                            if d.photoCount > 0 {
+                                Circle().strokeBorder(Palette.focus, lineWidth: 2)
+                            }
+                        }
+                        Text(d.day.formatted(.dateTime.weekday(.narrow)))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Calendar.current.isDateInToday(d.day) ? Palette.ink : Palette.faint)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
+            }
+        }
+        .card()
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "camera.on.rectangle")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(Palette.focus)
+                .frame(width: 66, height: 66)
+                .background(Palette.focusTint, in: Circle())
+            Text("Your days, in photos")
+                .font(.headline)
+                .foregroundStyle(Palette.ink)
+            Text("Check in around midday with whatever's in front of you. Meal photos show up here too.")
+                .font(.subheadline)
+                .foregroundStyle(Palette.muted)
+                .multilineTextAlignment(.center)
+            DetailPrimaryButton(title: "First check-in", symbol: "camera.fill", fill: Palette.focus) {
+                newPhoto = PhotoDraft(data: nil)
+            }
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(22)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    // MARK: Feed
+
+    private func daySection(_ day: Date, items: [JournalItem]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(JournalItem.dayLabel(for: day))
+                    .font(.title3.weight(.heavy))
+                    .foregroundStyle(Palette.ink)
+                Spacer()
+                Text(items.count == 1 ? "1 moment" : "\(items.count) moments")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.faint)
+            }
+            .padding(.top, 6)
+            ForEach(items) { item in
+                Button { open(item) } label: {
+                    if item.photo != nil {
+                        photoCard(item)
+                    } else {
+                        noteCard(item)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Full-width square photo with the time, mood or place, and caption laid over a dark fade.
+    private func photoCard(_ item: JournalItem) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let data = item.photo {
+                    PhotoThumbnail(data: data, maxPixel: 1200)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [Palette.scrim.opacity(0), Palette.scrim.opacity(0.65)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 150)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Text(item.date.formatted(date: .omitted, time: .shortened))
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(Palette.muted)
-                        tags(item)
+                            .foregroundStyle(Palette.heroOn.opacity(0.85))
+                        tag(item, onPhoto: true)
                     }
-                    if let text = text(item), !text.isEmpty {
-                        Text(text)
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.ink)
+                    if !item.caption.isEmpty {
+                        Text(item.caption)
+                            .font(.headline)
+                            .foregroundStyle(Palette.heroOn)
+                            .lineLimit(3)
                             .multilineTextAlignment(.leading)
                     }
                 }
-                .padding(14)
+                .padding(16)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    /// A check-in without a photo: the words, with a stripe in the mood's color.
+    private func noteCard(_ item: JournalItem) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(item.mood?.color ?? Palette.idle)
+                .frame(width: 4)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(item.date.formatted(date: .omitted, time: .shortened))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Palette.muted)
+                    tag(item, onPhoto: false)
+                }
+                Text(item.caption.isEmpty ? "Checked in" : item.caption)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     @ViewBuilder
-    private func tags(_ item: JournalItem) -> some View {
+    private func tag(_ item: JournalItem, onPhoto: Bool) -> some View {
         switch item.kind {
         case .checkIn(let e):
             if let mood = e.mood {
                 Label(mood.title, systemImage: mood.symbol)
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(mood.color)
+                    .foregroundStyle(onPhoto ? Palette.heroOn : mood.color)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Palette.card2, in: Capsule())
+                    .background(onPhoto ? mood.color.opacity(0.85) : mood.color.opacity(0.14), in: Capsule())
             }
         case .meal(let m):
             let place = m.restaurantID.flatMap { id in restaurants.first { $0.id == id }?.name }
             Label(place ?? m.slot.title, systemImage: "fork.knife")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(Palette.foodText)
+                .foregroundStyle(onPhoto ? Palette.heroOn : Palette.foodText)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(Palette.foodTint, in: Capsule())
+                .background(onPhoto ? Palette.food.opacity(0.85) : Palette.foodTint, in: Capsule())
         }
     }
 
-    private func text(_ item: JournalItem) -> String? {
+    // MARK: Grid
+
+    @ViewBuilder
+    private func grid(_ items: [JournalItem]) -> some View {
+        if items.isEmpty {
+            Text("No photos yet. Check-ins without a photo show in Feed.")
+                .font(.subheadline)
+                .foregroundStyle(Palette.muted)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 30)
+        } else {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
+                ForEach(items) { item in
+                    Button { open(item) } label: {
+                        // A fixed square that the photo fills and is clipped to, so tiles never overlap.
+                        Color.clear
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                if let data = item.photo {
+                                    PhotoThumbnail(data: data, maxPixel: 360)
+                                }
+                            }
+                            .overlay(alignment: .topTrailing) {
+                                if item.isMeal {
+                                    Image(systemName: "fork.knife")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(Palette.heroOn)
+                                        .frame(width: 20, height: 20)
+                                        .background(Palette.scrim.opacity(0.45), in: Circle())
+                                        .padding(5)
+                                } else if let mood = item.mood {
+                                    Circle().fill(mood.color).frame(width: 10, height: 10)
+                                        .overlay(Circle().strokeBorder(Palette.heroOn, lineWidth: 1.5))
+                                        .padding(6)
+                                }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.caption.isEmpty ? "Photo" : item.caption)
+                }
+            }
+        }
+    }
+
+    private func open(_ item: JournalItem) {
         switch item.kind {
-        case .checkIn(let e): return e.caption
-        case .meal(let m): return m.name
+        case .checkIn(let e): editing = e
+        case .meal(let m):
+            editingMeal = LogDraft(slot: m.slot, source: m.source, name: m.name, entry: m, restaurantID: m.restaurantID)
         }
     }
 }

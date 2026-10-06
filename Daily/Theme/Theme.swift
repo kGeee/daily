@@ -94,6 +94,8 @@ enum Palette {
     static let heroFocus = Color(light: 0xAE564C, dark: 0x6B302A)
     /// Text and icons on a hero header.
     static let heroOn = Color(light: 0xFFFFFF, dark: 0xF2F3F5)
+    /// Dark fade under text laid over photos (same in light and dark mode).
+    static let scrim = Color(light: 0x000000, dark: 0x000000)
     /// The big icon capsule and round buttons on a hero header.
     static let heroPill = Color(light: 0xF4F5F7, dark: 0x22252B)
 
