@@ -46,7 +46,42 @@ enum Keychain {
         SecItemDelete(query as CFDictionary)
     }
 
-    static var hasKey: Bool { !(read() ?? "").isEmpty }
+    /// True when AI features can run: the user's own key, or the shared tester key in TestFlight builds.
+    static var hasKey: Bool { AIKey.current != nil }
+}
+
+/// Which Anthropic key the app uses. The user's own key (Keychain) always wins; otherwise a shared
+/// tester key bundled into the build from `Daily/Secrets/TesterKey.txt` (gitignored, so it never
+/// reaches the repo). No file = no shared key, exactly as before.
+enum AIKey {
+    static let testerResource = "TesterKey"
+
+    static var current: String? {
+        choose(own: Keychain.read(), tester: tester)
+    }
+
+    /// True when the app is running on the shared tester key rather than the user's own.
+    static var usingTesterKey: Bool {
+        AIKey.cleaned(Keychain.read()) == nil && tester != nil
+    }
+
+    static let tester: String? = {
+        guard let url = Bundle.main.url(forResource: testerResource, withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return cleaned(text)
+    }()
+
+    static func choose(own: String?, tester: String?) -> String? {
+        cleaned(own) ?? cleaned(tester)
+    }
+
+    /// Trims whitespace and ignores anything that isn't shaped like an Anthropic key
+    /// (an empty file or the placeholder text).
+    static func cleaned(_ raw: String?) -> String? {
+        guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+              value.hasPrefix("sk-ant-") else { return nil }
+        return value
+    }
 }
 
 enum AIError: LocalizedError {
@@ -71,7 +106,7 @@ enum AIClient {
                                          schema: [String: Any], as type: T.Type,
                                          images: [Data] = [],
                                          maxTokens: Int = 4096) async throws -> T {
-        guard let key = Keychain.read(), !key.isEmpty else { throw AIError.noKey }
+        guard let key = AIKey.current else { throw AIError.noKey }
         guard let url = URL(string: "https://api.anthropic.com/v1/messages") else { throw AIError.badResponse }
 
         var request = URLRequest(url: url)

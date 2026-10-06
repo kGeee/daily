@@ -3,3 +3,6 @@ xcuserdata/
 DerivedData/
 *.xcuserstate
 build/
+
+# Shared tester key, bundled into local/TestFlight builds only
+Daily/Secrets/TesterKey.txt

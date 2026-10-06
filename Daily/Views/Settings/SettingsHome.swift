@@ -21,8 +21,9 @@ enum SettingsSummary {
         return workdays + " · " + (off == 1 ? "1 day off" : "\(off) days off")
     }
 
-    static func keyStatus(_ key: String) -> String {
-        key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Not added" : "Key added"
+    static func keyStatus(_ key: String, testerKey: Bool = false) -> String {
+        if !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Key added" }
+        return testerKey ? "Tester key" : "Not added"
     }
 }
 
@@ -84,7 +85,7 @@ struct SettingsView: View {
                             MapsSettingsPage()
                         }
                         tile("AI", symbol: "sparkles", tint: Palette.general,
-                             detail: SettingsSummary.keyStatus(Keychain.read() ?? "")) {
+                             detail: SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil)) {
                             AISettingsPage()
                         }
                         #if os(iOS)
@@ -385,7 +386,11 @@ struct AISettingsPage: View {
                     Link("Get a key", destination: url)
                 }
             } footer: {
-                Text("Used to import recipes and invites, estimate calories from photos, plan by voice and coach your workouts. Stored in your Keychain and sent only to Anthropic. Usage is billed to your Anthropic account.")
+                if AIKey.tester != nil {
+                    Text("This test build includes a shared key, so AI features work without adding your own. Add your own key to use your account instead.")
+                } else {
+                    Text("Used to import recipes and invites, estimate calories from photos, plan by voice and coach your workouts. Stored in your Keychain and sent only to Anthropic. Usage is billed to your Anthropic account.")
+                }
             }
         }
     }
