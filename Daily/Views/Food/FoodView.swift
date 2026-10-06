@@ -5,6 +5,7 @@ struct FoodView: View {
     enum Tab: String, CaseIterable, Identifiable {
         case today = "Today"
         case plan = "Groceries"
+        case recipes = "Recipes"
         case places = "Restaurants"
         var id: String { rawValue }
     }
@@ -40,6 +41,9 @@ struct FoodView: View {
                             .transition(.opacity.combined(with: .move(edge: .leading)))
                     case .plan:
                         GroceriesSection()
+                            .transition(.opacity)
+                    case .recipes:
+                        RecipesSection()
                             .transition(.opacity)
                     case .places:
                         RestaurantsSection()

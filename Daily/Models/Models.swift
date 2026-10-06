@@ -92,6 +92,10 @@ final class Recipe {
     var yieldUnit: String = ""
     /// How many of those make one meal (e.g. 6 nuggets).
     var unitsPerMeal: Double = 1
+    /// Your rating, Beli-style like restaurants: loved / fine / disliked ("" = not rated yet)…
+    var feelingRaw: String = ""
+    /// …and position within that group (0 = favorite).
+    var rank: Int = 0
 
     init(name: String, servings: Int, slot: MealSlot, note: String = "", ingredients: String = "") {
         self.name = name

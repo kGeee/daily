@@ -231,6 +231,7 @@ struct JournalView: View {
     enum Layout: String, CaseIterable { case feed = "Feed", grid = "Grid" }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
     @Query(sort: \JournalEntry.date, order: .reverse) private var entries: [JournalEntry]
     @Query(sort: \FoodEntry.date, order: .reverse) private var meals: [FoodEntry]
     @Query private var restaurants: [Restaurant]
@@ -303,8 +304,11 @@ struct JournalView: View {
             }
             .background(Palette.bg.ignoresSafeArea())
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                // Only when it was opened from Today; as a tab there's nothing to close.
+                if isPresented {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
                 }
             }
         }

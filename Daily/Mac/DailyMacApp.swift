@@ -54,7 +54,7 @@ enum MacWindow {
 
 /// Sections in the sidebar.
 enum MacSection: String, CaseIterable, Identifiable {
-    case today, month, commute, gym, food, journal, focus
+    case today, month, commute, gym, food, recipes, restaurants, journal, focus
     var id: String { rawValue }
 
     var title: String {
@@ -64,6 +64,8 @@ enum MacSection: String, CaseIterable, Identifiable {
         case .commute: return "Commute"
         case .gym: return "Gym"
         case .food: return "Food"
+        case .recipes: return "Recipes"
+        case .restaurants: return "Restaurants"
         case .journal: return "Journal"
         case .focus: return "Focus"
         }
@@ -76,12 +78,14 @@ enum MacSection: String, CaseIterable, Identifiable {
         case .commute: return "bus"
         case .gym: return "dumbbell"
         case .food: return "fork.knife"
+        case .recipes: return "book.closed"
+        case .restaurants: return "mappin.and.ellipse"
         case .journal: return "book.pages"
         case .focus: return "timer"
         }
     }
 
-    /// ⌘1…⌘7
+    /// ⌘1…⌘9
     var shortcut: KeyEquivalent { KeyEquivalent(Character(String((MacSection.allCases.firstIndex(of: self) ?? 0) + 1))) }
 }
 
@@ -119,6 +123,8 @@ struct MacRootView: View {
         case .commute: CommuteView()
         case .gym: GymView()
         case .food: FoodView()
+        case .recipes: RecipesPage()
+        case .restaurants: RestaurantsPage()
         case .journal: JournalView()
         case .focus: FocusView()
         }

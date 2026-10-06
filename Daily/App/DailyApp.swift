@@ -13,23 +13,36 @@ struct DailyApp: App {
 }
 #endif
 
-/// The iPhone app: tabs, plus everything that runs in the background.
+/// The iPhone app: the tabs you picked (Settings → Tab bar), plus everything that runs in the background.
 struct RootView: View {
+    @AppStorage(AppTab.key) private var tabsRaw = ""
+    @State private var selected: AppTab = .today
+
     var body: some View {
-        TabView {
-            TodayView()
-                .tabItem { Label("Today", systemImage: "clock") }
-            CommuteView()
-                .tabItem { Label("Commute", systemImage: "bus") }
-            GymView()
-                .tabItem { Label("Gym", systemImage: "dumbbell") }
-            FoodView()
-                .tabItem { Label("Food", systemImage: "fork.knife") }
-            FocusView()
-                .tabItem { Label("Focus", systemImage: "timer") }
+        TabView(selection: $selected) {
+            ForEach(AppTab.parse(tabsRaw)) { tab in
+                page(for: tab)
+                    .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                    .tag(tab)
+            }
         }
         .tint(Palette.commute)
         .modifier(AppLifecycle())
+    }
+
+    @ViewBuilder
+    private func page(for tab: AppTab) -> some View {
+        switch tab {
+        case .today: TodayView()
+        case .commute: CommuteView()
+        case .gym: GymView()
+        case .food: FoodView()
+        case .recipes: RecipesPage()
+        case .restaurants: RestaurantsPage()
+        case .journal: JournalView()
+        case .month: MonthView()
+        case .focus: FocusView()
+        }
     }
 }
 

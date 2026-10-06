@@ -5,7 +5,9 @@ import PhotosUI
 struct RecipeDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Query private var allRecipes: [Recipe]
     @Bindable var recipe: Recipe
+    @State private var rating = false
 
     @State private var cooking = false
     @State private var editing = false
@@ -24,6 +26,8 @@ struct RecipeDetailView: View {
                             .font(.subheadline)
                             .foregroundStyle(Palette.muted)
                     }
+
+                    ratingCard
 
                     Button {
                         cooking = true
@@ -95,6 +99,13 @@ struct RecipeDetailView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Edit") { editing = true }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    ShareLink(item: RecipeShare.text(for: recipe, score: score),
+                              subject: Text(recipe.name),
+                              preview: SharePreview(recipe.name)) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                }
             }
             .fullScreenSheet(isPresented: $cooking) {
                 CookModeView(recipe: recipe)
@@ -102,7 +113,52 @@ struct RecipeDetailView: View {
             .sheet(isPresented: $editing) {
                 AddRecipeSheet(recipe: recipe)
             }
+            .sheet(isPresented: $rating) {
+                RankRecipeSheet(recipe: recipe)
+            }
         }
+    }
+
+    private var score: Double? { Ranking.scores(allRecipes)[ObjectIdentifier(recipe)] }
+
+    /// Your Beli-style rating, or a prompt to rate it.
+    private var ratingCard: some View {
+        Button {
+            rating = true
+        } label: {
+            HStack(spacing: 12) {
+                if recipe.ratedFeeling == nil {
+                    Image(systemName: "star")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Palette.food)
+                        .frame(width: 44, height: 44)
+                        .background(Palette.circle, in: Circle())
+                } else {
+                    ScoreBadge(score: score, feeling: recipe.ratedFeeling)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ratingTitle)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Palette.ink)
+                    Text(recipe.ratedFeeling == nil ? "Compare it with your other recipes" : "Tap to rate it again")
+                        .font(.caption)
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Palette.faint)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var ratingTitle: String {
+        guard recipe.ratedFeeling != nil else { return "Rate this recipe" }
+        let list = Ranking.list(allRecipes)
+        let place = (list.firstIndex { $0 === recipe } ?? 0) + 1
+        return "#\(place) of \(list.count) recipes"
     }
 
     private var nutritionCard: some View {

@@ -277,6 +277,10 @@ struct SettingsView: View {
                     Text("Addresses open in the maps app you pick (Google Maps opens in its app if installed, otherwise the web). Search uses Apple Maps for free. Google search adds Google star ratings and needs a Places API (New) key; Google bills searches beyond its free monthly allowance. A Yelp key adds Yelp stars and review counts; Yelp's API is paid after a trial.")
                 }
 
+                #if os(iOS)
+                TabBarSettingsSection()
+                #endif
+
                 Section {
                     Toggle("Sync with iCloud", isOn: $iCloudSync)
                     HStack {

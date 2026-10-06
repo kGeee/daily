@@ -37,6 +37,7 @@ enum MonthGrid {
 /// Plan the month: see what's on each day and add things ahead of time.
 struct MonthView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
     @Query private var events: [CustomEvent]
     @Query private var overrides: [DayTypeOverride]
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
@@ -60,8 +61,8 @@ struct MonthView: View {
             content
                 .background(Palette.bg.ignoresSafeArea())
                 .toolbar {
-                    // In the Mac sidebar it's a page of its own, so there's nothing to close.
-                    if !Platform.isMac || openDay != nil {
+                    // As a tab or in the Mac sidebar it's a page of its own, so there's nothing to close.
+                    if isPresented {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { dismiss() }
                         }
