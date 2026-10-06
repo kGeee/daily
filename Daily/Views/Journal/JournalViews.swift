@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import AVKit
 
 /// Add or edit a photo check-in.
 struct CheckInSheet: View {
@@ -9,10 +10,15 @@ struct CheckInSheet: View {
     let entry: JournalEntry?
 
     @State private var photo: Data?
+    /// A short clip; `photo` then holds a still from it.
+    @State private var video: Data?
+    @State private var player: AVPlayer?
     @State private var caption: String
     @State private var mood: Mood?
     @State private var date: Date
     @State private var confirmDelete = false
+    @State private var shareCard: Image?
+    @State private var videoFile: URL?
 
     init(entry: JournalEntry? = nil, photo: Data? = nil) {
         self.entry = entry
@@ -69,7 +75,14 @@ struct CheckInSheet: View {
                     Button("Save", action: save)
                         .disabled(photo == nil && caption.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                if photo != nil || !caption.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        shareMenu
+                    }
+                }
             }
+            .onAppear(perform: loadVideo)
+            .onDisappear { player?.pause() }
             .confirmationDialog("Delete this check-in?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     if let entry { context.delete(entry) }
@@ -81,14 +94,32 @@ struct CheckInSheet: View {
 
     @ViewBuilder
     private var photoArea: some View {
-        if let photo {
+        if let player {
+            VideoPlayer(player: player)
+                .frame(height: 420)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    Menu {
+                        Button("Remove video", systemImage: "trash", role: .destructive) {
+                            withAnimation { clearMedia() }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 36, height: 36)
+                            .background(Palette.card.opacity(0.92), in: Circle())
+                    }
+                    .padding(12)
+                }
+        } else if let photo {
             PhotoThumbnail(data: photo, maxPixel: 1400)
                 .frame(height: 340)
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
                     Menu {
                         Button("Remove photo", systemImage: "trash", role: .destructive) {
-                            withAnimation { self.photo = nil }
+                            withAnimation { clearMedia() }
                         }
                     } label: {
                         Image(systemName: "ellipsis")
@@ -106,12 +137,21 @@ struct CheckInSheet: View {
                     .foregroundStyle(Palette.focus)
                     .frame(width: 64, height: 64)
                     .background(Palette.focusTint, in: Circle())
-                Text("Snap whatever's in front of you")
+                Text("Snap a photo or a short clip (up to 30 seconds)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.muted)
-                PhotoSourceButtons(tint: Palette.focus) { data in
+                    .multilineTextAlignment(.center)
+                PhotoSourceButtons(tint: Palette.focus, onPhoto: { data in
                     withAnimation(.snappy) { photo = data }
-                }
+                    renderCard()
+                }, onVideo: { clip, still in
+                    withAnimation(.snappy) {
+                        video = clip
+                        photo = still
+                    }
+                    loadVideo()
+                    renderCard()
+                })
             }
             .padding(20)
             .frame(maxWidth: .infinity)
@@ -120,15 +160,73 @@ struct CheckInSheet: View {
         }
     }
 
+    // MARK: Video and sharing
+
+    /// Shows the saved clip (or the one just added) in a player.
+    private func loadVideo() {
+        if video == nil, let entry, entry.hasVideo { video = entry.video }
+        guard let video, let url = VideoTools.file(for: video, name: "Daily check-in") else {
+            player = nil
+            videoFile = nil
+            return
+        }
+        videoFile = url
+        player = AVPlayer(url: url)
+        renderCard()
+    }
+
+    private func clearMedia() {
+        player?.pause()
+        player = nil
+        video = nil
+        videoFile = nil
+        photo = nil
+        shareCard = nil
+    }
+
+    private func renderCard() {
+        let still = photo.flatMap { ImageTools.cgImage(from: $0, maxDimension: 1920) }
+        shareCard = ShareCard.render(JournalShareCard(photo: still, caption: caption.trimmingCharacters(in: .whitespaces),
+                                                      date: date, mood: mood, isVideo: video != nil))
+    }
+
+    private var shareMenu: some View {
+        Menu {
+            if let shareCard {
+                ShareLink(item: shareCard, preview: SharePreview("Check-in", image: shareCard)) {
+                    Label("Share as a story card", systemImage: "rectangle.portrait")
+                }
+            }
+            if let videoFile {
+                ShareLink(item: videoFile) {
+                    Label("Share the video", systemImage: "video")
+                }
+            } else if let photo, let cg = ImageTools.cgImage(from: photo) {
+                let image = Image(decorative: cg, scale: 1)
+                ShareLink(item: image, preview: SharePreview("Photo", image: image)) {
+                    Label("Share the photo", systemImage: "photo")
+                }
+            }
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .onAppear { if shareCard == nil { renderCard() } }
+        .onChange(of: mood) { _, _ in renderCard() }
+    }
+
     private func save() {
         let text = caption.trimmingCharacters(in: .whitespaces)
+        player?.pause()
         if let entry {
             entry.photo = photo
+            entry.setVideo(video)
             entry.caption = text
             entry.moodRaw = mood?.rawValue ?? ""
             entry.date = date
         } else {
-            context.insert(JournalEntry(date: date, photo: photo, caption: text, mood: mood))
+            let new = JournalEntry(date: date, photo: photo, caption: text, mood: mood)
+            new.setVideo(video)
+            context.insert(new)
         }
         dismiss()
     }
@@ -410,6 +508,15 @@ struct JournalView: View {
                     PhotoThumbnail(data: data, maxPixel: 1200)
                 }
             }
+            .overlay {
+                if item.hasVideo {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(Palette.heroOn)
+                        .frame(width: 58, height: 58)
+                        .background(Palette.scrim.opacity(0.45), in: Circle())
+                }
+            }
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [Palette.scrim.opacity(0), Palette.scrim.opacity(0.65)],
                                startPoint: .top, endPoint: .bottom)
@@ -510,7 +617,14 @@ struct JournalView: View {
                                 }
                             }
                             .overlay(alignment: .topTrailing) {
-                                if item.isMeal {
+                                if item.hasVideo {
+                                    Image(systemName: "play.fill")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(Palette.heroOn)
+                                        .frame(width: 20, height: 20)
+                                        .background(Palette.scrim.opacity(0.45), in: Circle())
+                                        .padding(5)
+                                } else if item.isMeal {
                                     Image(systemName: "fork.knife")
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(Palette.heroOn)

@@ -8,6 +8,7 @@ struct RecipeDetailView: View {
     @Query private var allRecipes: [Recipe]
     @Bindable var recipe: Recipe
     @State private var rating = false
+    @State private var shareCard: Image?
 
     @State private var cooking = false
     @State private var editing = false
@@ -100,9 +101,18 @@ struct RecipeDetailView: View {
                     Button("Edit") { editing = true }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    ShareLink(item: RecipeShare.text(for: recipe, score: score),
-                              subject: Text(recipe.name),
-                              preview: SharePreview(recipe.name)) {
+                    Menu {
+                        if let shareCard {
+                            ShareLink(item: shareCard, preview: SharePreview(recipe.name, image: shareCard)) {
+                                Label("Share as a card", systemImage: "photo")
+                            }
+                        }
+                        ShareLink(item: RecipeShare.text(for: recipe, score: score),
+                                  subject: Text(recipe.name),
+                                  preview: SharePreview(recipe.name)) {
+                            Label("Share the recipe text", systemImage: "text.alignleft")
+                        }
+                    } label: {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -113,13 +123,21 @@ struct RecipeDetailView: View {
             .sheet(isPresented: $editing) {
                 AddRecipeSheet(recipe: recipe)
             }
-            .sheet(isPresented: $rating) {
+            .sheet(isPresented: $rating, onDismiss: renderCard) {
                 RankRecipeSheet(recipe: recipe)
             }
+            .onAppear(perform: renderCard)
         }
     }
 
     private var score: Double? { Ranking.scores(allRecipes)[ObjectIdentifier(recipe)] }
+
+    /// The story-sized card for "Share as a card" (re-made after rating, so the score is current).
+    private func renderCard() {
+        shareCard = ShareCard.render(RecipeShareCard(name: recipe.name, makes: recipe.makesLine,
+                                                     ingredients: recipe.ingredients, macros: recipe.macroLine,
+                                                     score: score, feeling: recipe.ratedFeeling))
+    }
 
     /// Your Beli-style rating, or a prompt to rate it.
     private var ratingCard: some View {

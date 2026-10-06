@@ -38,6 +38,9 @@ struct ScoreInputs: Equatable {
     var timelineTotal = 0
     var checkedIn = false
     var checkInExpected = false
+    /// From Apple Health, when it's turned on (nil = not counted).
+    var steps: Int? = nil
+    var stepGoal = 8000
 }
 
 struct DayScore: Equatable {
@@ -49,6 +52,10 @@ struct DayScore: Equatable {
 
         items.append(ScoreItem(ring: .move, title: "Drink \(inputs.waterGoal) oz of water",
                                progress: fraction(inputs.waterOz, inputs.waterGoal)))
+        if let steps = inputs.steps {
+            items.append(ScoreItem(ring: .move, title: "Walk \(inputs.stepGoal.formatted()) steps",
+                                   progress: fraction(steps, inputs.stepGoal)))
+        }
         if inputs.gymPlanned || inputs.workoutDone {
             items.append(ScoreItem(ring: .move, title: "Finish a workout", progress: inputs.workoutDone ? 1 : 0))
         }

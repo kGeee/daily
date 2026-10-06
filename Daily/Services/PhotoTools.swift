@@ -68,12 +68,20 @@ enum ImageTools {
 struct CameraPicker: UIViewControllerRepresentable {
     @Binding var isPresented: Bool
     let onImage: (UIImage) -> Void
+    /// Allow recording a short clip too (up to `VideoTools.maxSeconds`).
+    var allowsVideo = false
+    var onVideo: ((URL) -> Void)? = nil
 
     static var isAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.sourceType = .camera
+        if allowsVideo {
+            picker.mediaTypes = [UTType.image.identifier, UTType.movie.identifier]
+            picker.videoMaximumDuration = VideoTools.maxSeconds
+            picker.videoQuality = .typeMedium
+        }
         picker.delegate = context.coordinator
         return picker
     }
@@ -89,7 +97,11 @@ struct CameraPicker: UIViewControllerRepresentable {
 
         func imagePickerController(_ picker: UIImagePickerController,
                                    didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-            if let image = info[.originalImage] as? UIImage { parent.onImage(image) }
+            if let url = info[.mediaURL] as? URL {
+                parent.onVideo?(url)
+            } else if let image = info[.originalImage] as? UIImage {
+                parent.onImage(image)
+            }
             parent.isPresented = false
         }
 
@@ -136,9 +148,13 @@ struct PhotoSourceButtons: View {
     var tint: Color = Palette.focus
     var compact = false
     let onPhoto: (Data) -> Void
+    /// Set to accept short videos too: gets (MP4 data, still image).
+    var onVideo: ((Data, Data) -> Void)? = nil
 
     @State private var showCamera = false
     @State private var libraryItem: PhotosPickerItem?
+    @State private var cameraClip: URL?
+    @State private var preparing = false
     /// A camera shot waiting for the camera to finish closing. Handing it over while the camera is still
     /// on screen made the next sheet (e.g. the check-in) silently fail to open.
     @State private var cameraShot: Data?
@@ -149,31 +165,56 @@ struct PhotoSourceButtons: View {
                 Button {
                     showCamera = true
                 } label: {
-                    label("Take a photo", symbol: "camera.fill", filled: true)
+                    label(onVideo == nil ? "Take a photo" : "Camera", symbol: "camera.fill", filled: true)
                 }
                 .buttonStyle(.plain)
             }
-            PhotosPicker(selection: $libraryItem, matching: .images) {
+            PhotosPicker(selection: $libraryItem,
+                         matching: onVideo == nil ? .images : .any(of: [.images, .videos])) {
                 label(CameraPicker.isAvailable ? "From library" : "Add a photo", symbol: "photo.on.rectangle",
                       filled: !CameraPicker.isAvailable)
             }
             .buttonStyle(.plain)
+        }
+        .overlay {
+            if preparing {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Preparing clip…").font(.caption.weight(.bold)).foregroundStyle(Palette.ink)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
         }
         #if canImport(UIKit)
         .fullScreenSheet(isPresented: $showCamera, onDismiss: {
             if let shot = cameraShot {
                 cameraShot = nil
                 onPhoto(shot)
+            } else if let clip = cameraClip {
+                cameraClip = nil
+                handOver(clip)
             }
         }) {
-            CameraPicker(isPresented: $showCamera) { image in
+            CameraPicker(isPresented: $showCamera, onImage: { image in
                 cameraShot = ImageTools.jpeg(from: image)
-            }
+            }, allowsVideo: onVideo != nil, onVideo: { url in
+                cameraClip = url
+            })
             .ignoresSafeArea()
         }
         #endif
         .onChange(of: libraryItem) { _, item in
             guard let item else { return }
+            if onVideo != nil, item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+                Task {
+                    let movie = try? await item.loadTransferable(type: PickedMovie.self)
+                    libraryItem = nil
+                    try? await Task.sleep(for: .milliseconds(450))
+                    if let movie { handOver(movie.url) }
+                }
+                return
+            }
             Task {
                 let raw = try? await item.loadTransferable(type: Data.self)
                 libraryItem = nil
@@ -183,6 +224,18 @@ struct PhotoSourceButtons: View {
                     onPhoto(data)
                 }
             }
+        }
+    }
+
+    /// Trims and shrinks a clip, then hands it (and a still) to `onVideo`.
+    private func handOver(_ url: URL) {
+        guard let onVideo else { return }
+        preparing = true
+        Task {
+            let prepared = await VideoTools.prepare(url)
+            try? FileManager.default.removeItem(at: url)
+            preparing = false
+            if let prepared { onVideo(prepared.video, prepared.still) }
         }
     }
 

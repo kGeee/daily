@@ -16,7 +16,7 @@ struct ScoreBuilder {
     /// Timeline blocks that count toward the Day ring (meals count in Fuel, waking and winding down don't count).
     static let skippedBlocks: Set<String> = ["wake", "wind", "lunch", "dinner"]
 
-    func inputs(for day: Date) -> ScoreInputs {
+    func inputs(for day: Date, steps: Int? = nil) -> ScoreInputs {
         let d = cal.startOfDay(for: day)
         let key = DayKey.of(d)
         let blocks = planner.blocks(for: d, lunchNote: nil, dinnerNote: nil, events: events)
@@ -38,10 +38,12 @@ struct ScoreBuilder {
         inputs.timelineDone = countable.filter { doneIDs.contains($0.id) }.count
         inputs.checkedIn = journal.contains { cal.isDate($0.date, inSameDayAs: d) }
         inputs.checkInExpected = CheckIn.isOn || recentCheckIns
+        inputs.steps = steps
+        inputs.stepGoal = Health.stepGoal
         return inputs
     }
 
-    func score(for day: Date) -> DayScore { DayScore(inputs(for: day)) }
+    func score(for day: Date, steps: Int? = nil) -> DayScore { DayScore(inputs(for: day, steps: steps)) }
 
     // MARK: Streaks
 

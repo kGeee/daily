@@ -32,9 +32,14 @@ enum Mood: String, CaseIterable, Identifiable {
 final class JournalEntry {
     var id: UUID = UUID()
     var date: Date = Date()
+    /// For a video check-in this is a still from the clip, so every photo view still works.
     @Attribute(.externalStorage) var photo: Data?
     var caption: String = ""
     var moodRaw: String = ""
+    /// A short clip (up to 30 s, MP4). Loaded only when played or shared.
+    @Attribute(.externalStorage) var video: Data? = nil
+    /// Set alongside `video` so lists can show a play badge without loading the clip.
+    var hasVideo: Bool = false
 
     init(date: Date = .now, photo: Data?, caption: String = "", mood: Mood? = nil) {
         self.id = UUID()
@@ -45,6 +50,11 @@ final class JournalEntry {
     }
 
     var mood: Mood? { Mood(rawValue: moodRaw) }
+
+    func setVideo(_ data: Data?) {
+        video = data
+        hasVideo = data != nil
+    }
 }
 
 /// One thing in the journal feed: a check-in, or a meal you took a photo of.
@@ -84,6 +94,11 @@ extension JournalItem {
     var mood: Mood? {
         if case .checkIn(let e) = kind { return e.mood }
         return nil
+    }
+
+    var hasVideo: Bool {
+        if case .checkIn(let e) = kind { return e.hasVideo }
+        return false
     }
 
     var isMeal: Bool {

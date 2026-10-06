@@ -31,6 +31,10 @@ struct TodayView: View {
     @State private var showScore = false
     @State private var showStreaks = false
     @State private var celebrating = false
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(Health.enabledKey) private var healthOn = false
+    @State private var steps: Int?
+    @State private var sleep: TimeInterval?
     @AppStorage(Pref.revision) private var revision = 0
 
     private var planner: DayPlanner { DayPlanner(pattern: pattern, overrides: overrides) }
@@ -43,8 +47,8 @@ struct TodayView: View {
     var body: some View {
         let _ = revision
         let builder = scoreBuilder
-        let dayScore = builder.score(for: selectedDay)
-        let todayClosed = builder.score(for: .now).isClosed
+        let dayScore = builder.score(for: selectedDay, steps: healthOn ? steps : nil)
+        let todayClosed = builder.score(for: .now, steps: healthOn && Calendar.current.isDateInToday(selectedDay) ? steps : nil).isClosed
         let streaks = builder.streaks()
         TimelineView(.everyMinute) { tl in
             #if os(macOS)
@@ -124,6 +128,10 @@ struct TodayView: View {
                 .padding(20)
             }
             #endif
+        }
+        .task(id: "\(healthOn)|\(dayKey)") { await loadHealth() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await loadHealth() } }
         }
         .sheet(isPresented: $showWeekPlan) {
             WeekPlanView()
@@ -237,6 +245,17 @@ struct TodayView: View {
                     .background(Palette.foodTint, in: Capsule())
             }
         }
+    }
+
+    /// Steps for the selected day and the sleep that led into it, from Apple Health.
+    private func loadHealth() async {
+        guard healthOn else {
+            steps = nil
+            sleep = nil
+            return
+        }
+        steps = await Health.steps(on: selectedDay)
+        sleep = await Health.sleep(endingOn: selectedDay)
     }
 
     /// Confetti the first time today's rings all close.
@@ -382,8 +401,12 @@ struct TodayView: View {
             .frame(height: 40)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            statPill(label: "Ate out", value: "\(ateOutThisWeek)×", color: Palette.gymText)
-            statPill(label: "Slept", value: "—", color: Palette.sleepText)
+            if healthOn {
+                statPill(label: "Steps", value: steps.map { $0.formatted() } ?? "—", color: Palette.foodText)
+                statPill(label: "Slept", value: sleep.map(Health.sleepLabel) ?? "—", color: Palette.sleepText)
+            } else {
+                statPill(label: "Ate out", value: "\(ateOutThisWeek)×", color: Palette.gymText)
+            }
         }
     }
 

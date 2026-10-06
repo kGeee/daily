@@ -1,0 +1,548 @@
+import SwiftUI
+import SwiftData
+import UniformTypeIdentifiers
+
+/// Short summaries shown on the Settings tiles.
+enum SettingsSummary {
+    /// 420 → "7:00 AM", 1410 → "11:30 PM".
+    static func clock(_ minutes: Int) -> String {
+        let m = ((minutes % 1440) + 1440) % 1440
+        let hour24 = m / 60
+        let hour = hour24 % 12 == 0 ? 12 : hour24 % 12
+        return String(format: "%d:%02d %@", hour, m % 60, hour24 < 12 ? "AM" : "PM")
+    }
+
+    /// "shuttle,gym,gym,shuttle,caltrain" → "5 workdays · 2 days off".
+    static func week(_ pattern: String) -> String {
+        let parts = pattern.split(separator: ",", omittingEmptySubsequences: false).prefix(7)
+        let busy = parts.filter { !$0.isEmpty && $0 != "off" }.count
+        let off = 7 - busy
+        let workdays = busy == 1 ? "1 workday" : "\(busy) workdays"
+        return workdays + " · " + (off == 1 ? "1 day off" : "\(off) days off")
+    }
+
+    static func keyStatus(_ key: String) -> String {
+        key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Not added" : "Key added"
+    }
+}
+
+/// Settings: a header card and a grid of tiles, each opening its own page.
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
+    @AppStorage(Pref.revision) private var revision = 0
+
+    @AppStorage(Pref.wake) private var wake = Pref.wakeDefault
+    @AppStorage(Pref.bedtime) private var bedtime = Pref.bedtimeDefault
+    @AppStorage(Pref.waterGoal) private var waterGoal = Pref.waterGoalDefault
+    @AppStorage(Pref.calorieGoal) private var calorieGoal = Pref.calorieGoalDefault
+    @AppStorage(Pref.proteinGoal) private var proteinGoal = Pref.proteinGoalDefault
+    @AppStorage(CheckIn.onKey) private var checkInOn = false
+    @AppStorage(CheckIn.timeKey) private var checkInTime = CheckIn.defaultTime
+    @AppStorage(MapsApp.prefKey) private var mapsApp = MapsApp.apple.rawValue
+    @AppStorage(AppTab.key) private var tabsRaw = ""
+    @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
+    @AppStorage(Health.enabledKey) private var healthOn = false
+    @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    headerCard
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        tile("Your day", symbol: "sunrise.fill", tint: Palette.sleep,
+                             detail: "Wake " + SettingsSummary.clock(wake) + "\nBed " + SettingsSummary.clock(bedtime)) {
+                            DaySettingsPage()
+                        }
+                        tile("Commute", symbol: "tram.fill", tint: Palette.commute,
+                             detail: "Routines, trains and reminders") {
+                            CommuteSettingsView(embedded: true)
+                        }
+                        tile("Goals", symbol: "target", tint: Palette.food,
+                             detail: "\(waterGoal) oz · \(calorieGoal.formatted()) cal\n\(proteinGoal)g protein") {
+                            GoalsSettingsPage()
+                        }
+                        tile("Gym", symbol: "dumbbell.fill", tint: Palette.gym,
+                             detail: "Body weight, rest timer") {
+                            GymSettingsPage()
+                        }
+                        #if os(iOS)
+                        tile("Health", symbol: "heart.fill", tint: Palette.danger,
+                             detail: healthOn ? "Steps & sleep · goal \(stepGoal.formatted())" : "Off") {
+                            HealthSettingsPage()
+                        }
+                        #endif
+                        tile("Journal", symbol: "camera.fill", tint: Palette.focus,
+                             detail: checkInOn ? "Reminder at " + SettingsSummary.clock(checkInTime) : "Reminder off") {
+                            JournalSettingsPage()
+                        }
+                        tile("Maps & ratings", symbol: "map.fill", tint: Palette.water,
+                             detail: "Opens in " + (MapsApp(rawValue: mapsApp)?.title ?? "Apple Maps")) {
+                            MapsSettingsPage()
+                        }
+                        tile("AI", symbol: "sparkles", tint: Palette.general,
+                             detail: SettingsSummary.keyStatus(Keychain.read() ?? "")) {
+                            AISettingsPage()
+                        }
+                        #if os(iOS)
+                        tile("Tab bar", symbol: "square.grid.2x2.fill", tint: Palette.commute,
+                             detail: AppTab.parse(tabsRaw).map(\.title).joined(separator: ", ")) {
+                            TabBarSettingsPage()
+                        }
+                        #endif
+                    }
+                    wideTile("iCloud & backup", symbol: "icloud.fill", tint: Palette.water, detail: syncLine) {
+                        DataSettingsPage()
+                    }
+                    Text("Daily · version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                        .font(.caption)
+                        .foregroundStyle(Palette.faint)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 6)
+                }
+                .padding(16)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .toolbar {
+                if isPresented {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+            }
+        }
+        .onDisappear { revision += 1 }
+    }
+
+    private var syncLine: String {
+        switch DataStore.mode {
+        case .iCloud: return "Syncing with iCloud · backups"
+        case .local(let reason): return reason + " · backups"
+        }
+    }
+
+    private var headerCard: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Palette.heroOn)
+                .frame(width: 56, height: 56)
+                .background(Palette.heroOn.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Settings")
+                    .font(.system(size: 28, weight: .heavy))
+                    .foregroundStyle(Palette.heroOn)
+                Text(SettingsSummary.week(pattern))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.heroOn.opacity(0.85))
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [Palette.heroCommute, Palette.heroGeneral], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .padding(.top, 8)
+    }
+
+    private func tile<Page: View>(_ title: String, symbol: String, tint: Color, detail: String,
+                                  @ViewBuilder page: @escaping () -> Page) -> some View {
+        NavigationLink {
+            page()
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 40, height: 40)
+                    .background(tint.opacity(0.14), in: Circle())
+                Spacer(minLength: 0)
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(Palette.ink)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func wideTile<Page: View>(_ title: String, symbol: String, tint: Color, detail: String,
+                                      @ViewBuilder page: @escaping () -> Page) -> some View {
+        NavigationLink {
+            page()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 40, height: 40)
+                    .background(tint.opacity(0.14), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline).foregroundStyle(Palette.ink)
+                    Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Palette.faint)
+            }
+            .padding(14)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Pages
+
+/// Shared look for the settings pages: the app's background and card colors instead of grouped gray.
+private struct SettingsPage<Content: View>: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(tint)
+                        .frame(width: 46, height: 46)
+                        .background(tint.opacity(0.14), in: Circle())
+                    Text(title)
+                        .font(.system(size: 26, weight: .heavy))
+                        .foregroundStyle(Palette.ink)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 0, trailing: 4))
+            }
+            content()
+                .listRowBackground(Palette.card)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Palette.bg.ignoresSafeArea())
+        .tint(tint)
+        .inlineNavigationTitle()
+    }
+}
+
+struct DaySettingsPage: View {
+    @AppStorage(Pref.wake) private var wake = Pref.wakeDefault
+    @AppStorage(Pref.workStart) private var workStart = Pref.workStartDefault
+    @AppStorage(Pref.lunch) private var lunch = Pref.lunchDefault
+    @AppStorage(Pref.dinner) private var dinner = Pref.dinnerDefault
+    @AppStorage(Pref.windDown) private var windDown = Pref.windDownDefault
+    @AppStorage(Pref.bedtime) private var bedtime = Pref.bedtimeDefault
+    @AppStorage(Pref.prepStart) private var prepStart = Pref.prepStartDefault
+    @AppStorage(Pref.prepEnd) private var prepEnd = Pref.prepEndDefault
+    @State private var showSetup = false
+
+    var body: some View {
+        SettingsPage(title: "Your day", symbol: "sunrise.fill", tint: Palette.sleep) {
+            Section("Times") {
+                TimeField(title: "Wake up", minutes: $wake)
+                TimeField(title: "Start work", minutes: $workStart)
+                TimeField(title: "Lunch", minutes: $lunch)
+                TimeField(title: "Dinner", minutes: $dinner)
+                TimeField(title: "Wind down", minutes: $windDown)
+                TimeField(title: "Bedtime", minutes: $bedtime)
+            }
+            Section("Sunday meal prep") {
+                TimeField(title: "Start", minutes: $prepStart)
+                TimeField(title: "End", minutes: $prepEnd)
+            }
+            Section {
+                Button {
+                    showSetup = true
+                } label: {
+                    Label("Set up my days again", systemImage: "wand.and.stars")
+                }
+            } footer: {
+                Text("Walks you through your commute, gym days and the week again.")
+            }
+        }
+        .fullScreenSheet(isPresented: $showSetup) {
+            SetupView { showSetup = false }
+        }
+    }
+}
+
+struct GoalsSettingsPage: View {
+    @AppStorage(Pref.waterGoal) private var waterGoal = Pref.waterGoalDefault
+    @AppStorage(Pref.calorieGoal) private var calorieGoal = Pref.calorieGoalDefault
+    @AppStorage(Pref.proteinGoal) private var proteinGoal = Pref.proteinGoalDefault
+    @AppStorage(Pref.eatOutGoal) private var eatOutGoal = Pref.eatOutGoalDefault
+
+    var body: some View {
+        SettingsPage(title: "Goals", symbol: "target", tint: Palette.food) {
+            Section {
+                stepper("Water", value: $waterGoal, in: 32...200, step: 8, label: "\(waterGoal) oz")
+                stepper("Calories", value: $calorieGoal, in: 1200...4500, step: 50, label: calorieGoal.formatted())
+                stepper("Protein", value: $proteinGoal, in: 40...300, step: 5, label: "\(proteinGoal) g")
+                stepper("Eat out at most", value: $eatOutGoal, in: 0...14, step: 1, label: "\(eatOutGoal)× / week")
+            } footer: {
+                Text("These fill your rings on Today and shape the Sunday recap.")
+            }
+        }
+    }
+
+    private func stepper(_ title: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int, label: String) -> some View {
+        Stepper(value: value, in: range, step: step) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(label).foregroundStyle(Palette.muted)
+            }
+        }
+    }
+}
+
+struct GymSettingsPage: View {
+    @AppStorage(Burn.weightKey) private var bodyWeight: Double = 0
+    @AppStorage("pref.restSeconds") private var restSeconds = 90
+
+    var body: some View {
+        SettingsPage(title: "Gym", symbol: "dumbbell.fill", tint: Palette.gym) {
+            Section {
+                HStack {
+                    Text("Body weight")
+                    Spacer()
+                    TextField("lb", value: $bodyWeight, format: .number)
+                        .platformKeyboard(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 70)
+                    Text("lb").foregroundStyle(Palette.muted)
+                }
+                Stepper(value: $restSeconds, in: 30...300, step: 15) {
+                    HStack {
+                        Text("Rest between sets")
+                        Spacer()
+                        Text("\(restSeconds)s").foregroundStyle(Palette.muted)
+                    }
+                }
+            } footer: {
+                Text("Body weight is used for calories burned.")
+            }
+        }
+    }
+}
+
+struct JournalSettingsPage: View {
+    @AppStorage(CheckIn.onKey) private var checkInOn = false
+    @AppStorage(CheckIn.timeKey) private var checkInTime = CheckIn.defaultTime
+
+    var body: some View {
+        SettingsPage(title: "Journal", symbol: "camera.fill", tint: Palette.focus) {
+            Section {
+                Toggle("Midday check-in reminder", isOn: Binding(
+                    get: { checkInOn },
+                    set: { on in
+                        if on {
+                            Task {
+                                checkInOn = await Reminders.requestPermission()
+                                await CheckIn.updateReminder()
+                            }
+                        } else {
+                            checkInOn = false
+                            Task { await CheckIn.updateReminder() }
+                        }
+                    }
+                ))
+                if checkInOn {
+                    TimeField(title: "Remind me at", minutes: $checkInTime)
+                        .onChange(of: checkInTime) { _, _ in Task { await CheckIn.updateReminder() } }
+                }
+            } footer: {
+                Text("A daily nudge to snap a photo or short clip of how the day is going. The check-in card also shows on Today around then.")
+            }
+        }
+    }
+}
+
+struct AISettingsPage: View {
+    @State private var apiKey = Keychain.read() ?? ""
+
+    var body: some View {
+        SettingsPage(title: "AI", symbol: "sparkles", tint: Palette.general) {
+            Section {
+                SecureField("Anthropic API key", text: $apiKey)
+                    .noAutocapitalization()
+                    .autocorrectionDisabled()
+                    .onChange(of: apiKey) { _, newValue in Keychain.save(newValue) }
+                if let url = URL(string: "https://console.anthropic.com/settings/keys") {
+                    Link("Get a key", destination: url)
+                }
+            } footer: {
+                Text("Used to import recipes and invites, estimate calories from photos, plan by voice and coach your workouts. Stored in your Keychain and sent only to Anthropic. Usage is billed to your Anthropic account.")
+            }
+        }
+    }
+}
+
+struct MapsSettingsPage: View {
+    @State private var yelpKey = Keychain.read(PlaceSearch.yelpAccount) ?? ""
+    @State private var googleKey = Keychain.read(PlaceSearch.googleAccount) ?? ""
+    @AppStorage(MapsApp.prefKey) private var mapsApp = MapsApp.apple.rawValue
+    @AppStorage(MapsApp.searchKey) private var placeSearch = MapsApp.apple.rawValue
+
+    var body: some View {
+        SettingsPage(title: "Maps & ratings", symbol: "map.fill", tint: Palette.water) {
+            Section {
+                Picker("Open places in", selection: $mapsApp) {
+                    ForEach(MapsApp.allCases) { app in Text(app.title).tag(app.rawValue) }
+                }
+                Picker("Search with", selection: $placeSearch) {
+                    Text("Apple Maps").tag(MapsApp.apple.rawValue)
+                    Text("Google").tag(MapsApp.google.rawValue)
+                }
+            }
+            Section {
+                SecureField("Google Places API key", text: $googleKey)
+                    .noAutocapitalization()
+                    .autocorrectionDisabled()
+                    .onChange(of: googleKey) { _, newValue in Keychain.save(newValue, account: PlaceSearch.googleAccount) }
+                SecureField("Yelp API key", text: $yelpKey)
+                    .noAutocapitalization()
+                    .autocorrectionDisabled()
+                    .onChange(of: yelpKey) { _, newValue in Keychain.save(newValue, account: PlaceSearch.yelpAccount) }
+                if let url = URL(string: "https://developers.google.com/maps/documentation/places/web-service/get-api-key") {
+                    Link("Get a Google Places key", destination: url)
+                }
+                if let url = URL(string: "https://www.yelp.com/developers/v3/manage_app") {
+                    Link("Get a Yelp key", destination: url)
+                }
+            } header: {
+                Text("Ratings (optional)")
+            } footer: {
+                Text("Search uses Apple Maps for free. A Google key adds Google stars (billed past Google's free monthly allowance); a Yelp key adds Yelp stars (paid after a trial).")
+            }
+        }
+    }
+}
+
+#if os(iOS)
+struct HealthSettingsPage: View {
+    @AppStorage(Health.enabledKey) private var healthOn = false
+    @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
+
+    var body: some View {
+        SettingsPage(title: "Health", symbol: "heart.fill", tint: Palette.danger) {
+            Section {
+                Toggle("Steps and sleep from Apple Health", isOn: Binding(
+                    get: { healthOn },
+                    set: { on in
+                        if on {
+                            Task { healthOn = await Health.requestAccess() }
+                        } else {
+                            healthOn = false
+                        }
+                    }
+                ))
+                .disabled(!Health.isAvailable)
+                if healthOn {
+                    Stepper(value: $stepGoal, in: 2000...30000, step: 500) {
+                        HStack {
+                            Text("Step goal")
+                            Spacer()
+                            Text(stepGoal.formatted()).foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
+            } footer: {
+                Text("Daily only reads your steps and sleep; it never writes to Health. Steps count toward your Move ring and show on Today with last night's sleep. To change access later: Settings app → Health → Data Access & Devices → Daily.")
+            }
+        }
+    }
+}
+
+struct TabBarSettingsPage: View {
+    var body: some View {
+        SettingsPage(title: "Tab bar", symbol: "square.grid.2x2.fill", tint: Palette.commute) {
+            TabBarSettingsSection()
+        }
+    }
+}
+#endif
+
+struct DataSettingsPage: View {
+    @Environment(\.modelContext) private var context
+    @AppStorage(DataStore.syncKey) private var iCloudSync = true
+    @State private var exportURL: URL?
+    @State private var backupMessage: String?
+    @State private var importing = false
+    @State private var pendingRestore: URL?
+
+    private var syncStatus: String {
+        switch DataStore.mode {
+        case .iCloud: return "Syncing"
+        case .local(let reason): return reason
+        }
+    }
+
+    var body: some View {
+        SettingsPage(title: "iCloud & backup", symbol: "icloud.fill", tint: Palette.water) {
+            Section {
+                Toggle("Sync with iCloud", isOn: $iCloudSync)
+                HStack {
+                    Text("Right now")
+                    Spacer()
+                    Text(syncStatus).foregroundStyle(Palette.muted)
+                }
+            } footer: {
+                Text("Keeps your meals, workouts, events, restaurants and journal the same on your iPhone and Mac, through your own iCloud. Turning it on or off takes effect the next time Daily opens.")
+            }
+            Section {
+                Button("Create backup file") {
+                    do {
+                        exportURL = try Backup.export(context: context)
+                        backupMessage = nil
+                    } catch {
+                        backupMessage = error.localizedDescription
+                    }
+                }
+                if let exportURL {
+                    ShareLink(item: exportURL) {
+                        Label("Save or send the backup", systemImage: "square.and.arrow.up")
+                    }
+                }
+                Button("Restore from a backup…") { importing = true }
+                if let backupMessage {
+                    Text(backupMessage).font(.footnote).foregroundStyle(Palette.muted)
+                }
+            } header: {
+                Text("Backup")
+            } footer: {
+                Text("Save the file to iCloud Drive or Files every so often. Restoring replaces everything in the app with the backup.")
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            if case .success(let url) = result { pendingRestore = url }
+        }
+        .confirmationDialog("Replace everything with this backup?",
+                            isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }),
+                            titleVisibility: .visible) {
+            Button("Replace all data", role: .destructive) {
+                guard let url = pendingRestore else { return }
+                do {
+                    let count = try Backup.restore(from: url, context: context)
+                    backupMessage = "Restored (\(count) meals, recipes, workouts and events)."
+                } catch {
+                    backupMessage = "Couldn't restore: " + error.localizedDescription
+                }
+                pendingRestore = nil
+            }
+        }
+    }
+}

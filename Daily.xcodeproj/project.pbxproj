@@ -485,7 +485,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Daily;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos for your journal and meals.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos and short clips for your journal and meals.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your steps and sleep on Today and counts steps toward your Move ring.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into events and coach questions.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
@@ -519,7 +520,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Daily;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos for your journal and meals.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos and short clips for your journal and meals.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your steps and sleep on Today and counts steps toward your Move ring.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into events and coach questions.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
