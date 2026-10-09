@@ -299,6 +299,15 @@ struct GymView: View {
     }
 
     private func start(_ template: WorkoutTemplate) {
+        WorkoutStarter.start(template, allSets: allSets, context: context)
+    }
+}
+
+/// Starts a workout from a template, with each exercise's sets planned from last time and the coach's target.
+/// Used by the Gym tab and the Add page.
+enum WorkoutStarter {
+    @discardableResult
+    static func start(_ template: WorkoutTemplate, allSets: [SetLog], context: ModelContext) -> WorkoutSession {
         let session = WorkoutSession(templateName: template.name, exercises: template.exercises)
         context.insert(session)
         for exercise in template.exercises {
@@ -317,6 +326,7 @@ struct GymView: View {
                 log.session = session
             }
         }
+        return session
     }
 }
 

@@ -112,20 +112,10 @@ struct TodayView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Plan your day by voice")
-                Button {
-                    showNewEvent = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(Palette.onAccent)
-                        .frame(width: 60, height: 60)
-                        .background(Palette.commute, in: Circle())
-                        .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add event")
-                }
-                .padding(20)
+                // Sits just above the shared + button (RootView adds it on every tab).
+                .padding(.trailing, 24)
+                .padding(.bottom, 8)
             }
             #endif
         }

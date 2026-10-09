@@ -17,11 +17,16 @@ struct DailyApp: App {
 struct RootView: View {
     @AppStorage(AppTab.key) private var tabsRaw = ""
     @State private var selected: AppTab = .today
+    @Query(filter: #Predicate<WorkoutSession> { $0.finishedAt == nil }) private var openWorkouts: [WorkoutSession]
 
     var body: some View {
+        let tabs = AppTab.parse(tabsRaw)
         TabView(selection: $selected) {
-            ForEach(AppTab.parse(tabsRaw)) { tab in
+            ForEach(tabs) { tab in
                 page(for: tab)
+                    // The + is on every tab, except over a workout in progress (its own buttons sit there).
+                    .modifier(AddButtonHost(tab: tab, tabs: tabs, onSwitch: { selected = $0 },
+                                            visible: !(tab == .gym && !openWorkouts.isEmpty)))
                     .tabItem { Label(tab.title, systemImage: tab.symbol) }
                     .tag(tab)
             }
