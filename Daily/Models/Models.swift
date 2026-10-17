@@ -96,6 +96,8 @@ final class Recipe {
     var feelingRaw: String = ""
     /// …and position within that group (0 = favorite).
     var rank: Int = 0
+    /// The recipe map (ingredients → steps grid) as JSON; "" until one is made. See `RecipeMap`.
+    var mapJSON: String = ""
 
     init(name: String, servings: Int, slot: MealSlot, note: String = "", ingredients: String = "") {
         self.name = name

@@ -81,6 +81,8 @@ struct RecipeDetailView: View {
                     }
                     .card()
 
+                    RecipeMapCard(recipe: recipe)
+
                     if let url = URL(string: recipe.sourceURL), !recipe.sourceURL.isEmpty {
                         Link(destination: url) {
                             Label("Open original post", systemImage: "arrow.up.right.square")

@@ -29,7 +29,7 @@ enum Backup {
         var name: String; var servings: Int; var slot: String; var note: String; var createdAt: Date
         var ingredients: String; var steps: String; var calories, protein, carbs, fat: Int?; var sourceURL: String
         var yieldUnit: String? = nil; var unitsPerMeal: Double? = nil
-        var feeling: String? = nil; var rank: Int? = nil
+        var feeling: String? = nil; var rank: Int? = nil; var map: String? = nil
     }
     struct PlanDTO: Codable { var dayKey, slot, title: String }
     struct WaterDTO: Codable { var date: Date; var ounces: Int }
@@ -82,7 +82,7 @@ enum Backup {
             RecipeDTO(name: $0.name, servings: $0.servings, slot: $0.slotRaw, note: $0.note, createdAt: $0.createdAt,
                       ingredients: $0.ingredientsRaw, steps: $0.stepsRaw, calories: $0.caloriesPerServing,
                       protein: $0.proteinPerServing, carbs: $0.carbsPerServing, fat: $0.fatPerServing, sourceURL: $0.sourceURL,
-                      yieldUnit: $0.yieldUnit, unitsPerMeal: $0.unitsPerMeal, feeling: $0.feelingRaw, rank: $0.rank)
+                      yieldUnit: $0.yieldUnit, unitsPerMeal: $0.unitsPerMeal, feeling: $0.feelingRaw, rank: $0.rank, map: $0.mapJSON)
         }
         file.plans = try context.fetch(FetchDescriptor<MealPlan>()).map { PlanDTO(dayKey: $0.dayKey, slot: $0.slotRaw, title: $0.title) }
         file.water = try context.fetch(FetchDescriptor<WaterEntry>()).map { WaterDTO(date: $0.date, ounces: $0.ounces) }
@@ -165,6 +165,7 @@ enum Backup {
             recipe.yieldUnit = r.yieldUnit ?? ""
             recipe.unitsPerMeal = r.unitsPerMeal ?? 1
             recipe.feelingRaw = r.feeling ?? ""
+            recipe.mapJSON = r.map ?? ""
             recipe.rank = r.rank ?? 0
             context.insert(recipe)
         }
