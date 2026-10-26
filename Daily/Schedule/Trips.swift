@@ -141,6 +141,20 @@ enum TripPlanner {
         }
     }
 
+    /// The routine without its travel on one side of work: before the first Work step (the way there)
+    /// or after the last one (the way home). Used when a found route replaces the old one.
+    static func removingTravel(from steps: [RoutineStep], direction: TripDirection) -> [RoutineStep] {
+        guard let first = steps.firstIndex(where: { $0.kind == .work }),
+              let last = steps.lastIndex(where: { $0.kind == .work }) else { return steps }
+        return steps.enumerated().filter { i, step in
+            guard step.kind.isTransit else { return true }
+            switch direction {
+            case .arriveBy: return i > first
+            case .leaveAfter: return i < last
+            }
+        }.map(\.element)
+    }
+
     /// Starting legs for the common Bay Area pattern: Caltrain plus VTA at the work end.
     static func template(_ direction: TripDirection, home: String, station: String, office: String) -> [TripLeg] {
         let train = TripLeg(kind: .caltrain, from: home, to: station, minutes: 45, transfer: 10,
@@ -151,5 +165,31 @@ enum TripPlanner {
         case .arriveBy: return [train, light]
         case .leaveAfter: return [light.reversed, train.reversed]
         }
+    }
+}
+
+/// Work hours as the routines have them.
+enum CommuteTimes {
+    static func workEnd(in steps: [RoutineStep]) -> Int? {
+        steps.first { $0.kind == .work }?.endTime
+    }
+
+    /// When work usually ends (the first routine with a Work end time), else 5:00 PM.
+    static var workEnd: Int {
+        for type in DayType.allCases {
+            if let end = workEnd(in: Routines.steps(for: type)) { return end }
+        }
+        return 17 * 60
+    }
+
+    /// The next day you'd commute (today if it's a weekday and work hasn't started), at a time of day.
+    static func nextCommute(at minutes: Int, now: Date = .now, calendar: Calendar = .current) -> Date {
+        var day = calendar.startOfDay(for: now)
+        let nowMinutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        if nowMinutes >= minutes { day = calendar.date(byAdding: .day, value: 1, to: day) ?? day }
+        while calendar.isDateInWeekend(day) {
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        }
+        return calendar.date(byAdding: .minute, value: minutes, to: day) ?? day
     }
 }

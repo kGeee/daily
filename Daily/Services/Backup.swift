@@ -54,7 +54,8 @@ enum Backup {
     static let stringKeys = [Pref.shuttleStop, Pref.homeStation, Pref.morningTrains, Pref.eveningTrains,
                              Pref.liveStationName, Pref.liveHomeStops, Pref.liveSunnyvaleStops, Pref.liveMountainViewStops,
                              Pref.directionToWork, "weekPattern", SetupGoal.key]
-    static let dataKeys = ["pref.routines", "pref.timetableList", "pref.stepOverrides", DayTypes.key]
+    static let dataKeys = ["pref.routines", "pref.timetableList", "pref.stepOverrides", DayTypes.key,
+                            SavedPlaces.homeKey, SavedPlaces.workKey]
 
     /// Times for every timetable (the built-in Caltrain ones are already in stringKeys).
     static var timetableKeys: [String] {

@@ -115,7 +115,17 @@ enum TransitFill {
     static func fill(_ tables: [Timetable], dayType: DayType? = nil) async -> String {
         var filled: [String] = []
         var failed: String?
-        for table in tables {
+        for var table in tables {
+            // Routes found by name (from a route search) need 511 stop codes first.
+            if let route = table.route, route.fromStops.isEmpty || route.toStops.isEmpty,
+               let stations = try? await Transit511.stations(agency: route.agency) {
+                let resolved = StopMatcher.resolve(route, stations: stations)
+                if resolved != route {
+                    table.route = resolved
+                    var all = Timetables.all
+                    if let i = all.firstIndex(where: { $0.id == table.id }) { all[i] = table; Timetables.save(all) }
+                }
+            }
             guard let route = table.liveRoute, route.isUsable else { continue }
             do {
                 let trips = try await Transit511.scheduledTrips(route)
@@ -346,13 +356,6 @@ struct TripBuilderView: View {
     @State private var addReturn = true
     @State private var started = false
 
-    private var anchor: Int {
-        switch direction {
-        case .arriveBy: return MySchedule.workStart.totalMinutes
-        case .leaveAfter: return MySchedule.shuttleHome.totalMinutes
-        }
-    }
-
     var body: some View {
         Form {
             Section {
@@ -437,18 +440,42 @@ struct TripBuilderView: View {
     }
 
     private func save() {
+        TripSaver.add(legs, direction: direction, to: type, addReturn: addReturn)
+        onSaved()
+        dismiss()
+    }
+}
+
+/// Adds a trip (and optionally the way back) to a routine, then fills its timetables in the background.
+enum TripSaver {
+    static func anchor(_ direction: TripDirection) -> Int {
+        switch direction {
+        case .arriveBy: return MySchedule.workStart.totalMinutes
+        case .leaveAfter: return CommuteTimes.workEnd
+        }
+    }
+
+    @MainActor
+    static func add(_ legs: [TripLeg], direction: TripDirection, to type: DayType, addReturn: Bool,
+                    replacing: Bool = false) {
         var steps = Routines.steps(for: type)
         var tables = Timetables.all
+        if replacing {
+            // Swap out the old way there/back: drop the travel steps on that side of Work.
+            steps = TripPlanner.removingTravel(from: steps, direction: direction)
+            if addReturn {
+                steps = TripPlanner.removingTravel(from: steps, direction: direction == .arriveBy ? .leaveAfter : .arriveBy)
+            }
+        }
 
-        let there = TripPlanner.build(legs, direction: direction, anchor: anchor)
+        let there = TripPlanner.build(legs, direction: direction, anchor: anchor(direction))
         steps.insert(contentsOf: there.steps, at: TripPlanner.insertionIndex(in: steps, direction: direction))
         tables += there.timetables
         var newTables = there.timetables
 
         if addReturn {
             let backDirection: TripDirection = direction == .arriveBy ? .leaveAfter : .arriveBy
-            let backAnchor = backDirection == .leaveAfter ? MySchedule.shuttleHome.totalMinutes : MySchedule.workStart.totalMinutes
-            let back = TripPlanner.build(TripPlanner.returnTrip(legs), direction: backDirection, anchor: backAnchor)
+            let back = TripPlanner.build(TripPlanner.returnTrip(legs), direction: backDirection, anchor: anchor(backDirection))
             steps.insert(contentsOf: back.steps, at: TripPlanner.insertionIndex(in: steps, direction: backDirection))
             tables += back.timetables
             newTables += back.timetables
@@ -457,10 +484,7 @@ struct TripBuilderView: View {
         Timetables.save(tables)
         Routines.save(steps, for: type)
         Pref.bump()
-        let dayType = type
-        Task { _ = await TransitFill.fill(newTables, dayType: dayType) }
-        onSaved()
-        dismiss()
+        Task { _ = await TransitFill.fill(newTables, dayType: type) }
     }
 }
 

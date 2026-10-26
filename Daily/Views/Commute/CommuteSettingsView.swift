@@ -39,6 +39,25 @@ struct CommuteSettingsView: View {
         let _ = revision
         return Form {
             Section {
+                NavigationLink {
+                    CommutePlannerView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label("Find routes from home to work", systemImage: "map.fill")
+                            .font(.body.weight(.semibold))
+                        Text(SavedPlaces.home.isSet && SavedPlaces.work.isSet
+                             ? SavedPlaces.home.label + " ⇄ " + SavedPlaces.work.label
+                             : "Add your addresses to compare bus, train and walking routes")
+                            .font(.caption)
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(2)
+                    }
+                }
+            } header: {
+                Text("Door to door")
+            }
+
+            Section {
                 ForEach(DayType.allCases) { type in
                     NavigationLink {
                         RoutineEditorView(type: type)
@@ -269,6 +288,11 @@ struct RoutineEditorView: View {
                     }
                 } label: {
                     Label("Plan a trip (train, light rail, bus…)", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill")
+                }
+                NavigationLink {
+                    CommutePlannerView()
+                } label: {
+                    Label("Find a route from your address", systemImage: "map.fill")
                 }
                 NavigationLink {
                     StepEditorView(step: RoutineStep(title: "", kind: .vta, time: 17 * 60), isNew: true) { added in

@@ -32,7 +32,9 @@ APP = {
 FEATURES = [
     "Day timeline built from your routine: wake, commute, work, gym, meals and wind down",
     "Leave-by times for driving, work shuttles, trains, buses, biking or working from home",
-    "Live Caltrain departures from 511.org",
+    "Live Caltrain, VTA, BART and Muni departures from 511.org, between any two stops, either direction",
+    "Door-to-door transit routes from your home and work addresses: walk, bus, light rail and train, with the best options ranked",
+    "Multi-leg commutes (e.g. Caltrain then VTA) timed so each connection makes the next",
     "Apple Calendar events on the timeline, with clash warnings before you need to leave",
     "Events made in Daily added to a Daily calendar in Apple Calendar",
     "Import invites from Partiful, Luma and Eventbrite links",
