@@ -144,7 +144,7 @@ struct WeekReviewView: View {
                 SectionLabel(text: "Going well", color: Palette.foodText)
                 ForEach(wins, id: \.self) { line in
                     Label(line, systemImage: "checkmark.circle.fill")
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.ink)
                 }
             }
@@ -153,13 +153,13 @@ struct WeekReviewView: View {
                     .padding(.top, wins.isEmpty ? 0 : 6)
                 ForEach(focus, id: \.self) { line in
                     Label(line, systemImage: "arrow.right.circle")
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.ink)
                 }
             }
             if wins.isEmpty && focus.isEmpty {
                 Text("Not much logged yet this week.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -168,8 +168,8 @@ struct WeekReviewView: View {
 
     private func stat(_ value: String, _ label: String, _ color: Color = Palette.ink) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title3.weight(.heavy)).foregroundStyle(color)
-            Text(label).font(.caption).foregroundStyle(Palette.muted)
+            Text(value).font(.daily(.title3).weight(.heavy)).foregroundStyle(color)
+            Text(label).font(.daily(.caption)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -226,7 +226,7 @@ struct WeekReviewView: View {
             }
             .frame(height: 140)
             Text("Green weeks are at or under your goal of \(MySchedule.eatOutGoalPerWeek).")
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
         }
         .card()

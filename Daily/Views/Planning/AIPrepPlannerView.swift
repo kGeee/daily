@@ -83,7 +83,7 @@ struct AIPrepPlannerView: View {
                 if !Keychain.hasKey {
                     Section {
                         Text("This uses Claude. Add your Anthropic API key in Commute → Settings first.")
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .foregroundStyle(Palette.gymText)
                     }
                 }
@@ -126,21 +126,21 @@ struct AIPrepPlannerView: View {
                     }
                     .disabled(working || openSlots.isEmpty)
                     if let errorText {
-                        Text(errorText).font(.footnote).foregroundStyle(Palette.gymText)
+                        Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.gymText)
                     }
                 }
 
                 if let result {
                     Section("The plan") {
-                        Text(result.summary).font(.subheadline)
+                        Text(result.summary).font(.daily(.subheadline))
                     }
                     Section("Cook on Sunday") {
                         ForEach(result.recipes, id: \.name) { r in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(r.name + ((r.isExisting ?? false) ? " · saved" : " · new"))
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.daily(.subheadline).weight(.semibold))
                                 Text("Makes \(Int(r.servings ?? 1))" + (r.calories.map { " · \(Int($0)) cal, \(Int(r.protein ?? 0))g protein per serving" } ?? ""))
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                             }
                         }
@@ -149,10 +149,10 @@ struct AIPrepPlannerView: View {
                         ForEach(Array(result.assignments.enumerated()), id: \.offset) { _, a in
                             HStack {
                                 Text(dayLabel(a.day) + " " + a.slot.capitalized)
-                                    .font(.footnote)
+                                    .font(.daily(.footnote))
                                     .foregroundStyle(Palette.muted)
                                 Spacer()
-                                Text(a.recipe).font(.footnote.weight(.semibold))
+                                Text(a.recipe).font(.daily(.footnote).weight(.semibold))
                             }
                         }
                     }

@@ -180,7 +180,7 @@ struct PhotoSourceButtons: View {
             if preparing {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Preparing clip…").font(.caption.weight(.bold)).foregroundStyle(Palette.ink)
+                    Text("Preparing clip…").font(.daily(.caption).weight(.bold)).foregroundStyle(Palette.ink)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -241,7 +241,7 @@ struct PhotoSourceButtons: View {
 
     private func label(_ title: String, symbol: String, filled: Bool) -> some View {
         Label(title, systemImage: symbol)
-            .font((compact ? Font.caption : Font.subheadline).weight(.bold))
+            .font((compact ? Font.daily(.caption) : Font.daily(.subheadline)).weight(.bold))
             .foregroundStyle(filled ? Palette.onAccent : Palette.ink)
             .frame(maxWidth: .infinity)
             .frame(height: compact ? 36 : 44)

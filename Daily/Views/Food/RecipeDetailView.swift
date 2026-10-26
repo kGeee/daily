@@ -23,10 +23,10 @@ struct RecipeDetailView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(recipe.name)
-                            .font(.system(size: 28, weight: .heavy))
+                            .font(.daily(size: 28, weight: .heavy))
                             .foregroundStyle(Palette.ink)
                         Text(recipe.makesLine)
-                            .font(.subheadline)
+                            .font(.daily(.subheadline))
                             .foregroundStyle(Palette.muted)
                     }
 
@@ -38,12 +38,12 @@ struct RecipeDetailView: View {
                         SectionLabel(text: "Ingredients")
                         if recipe.ingredients.isEmpty {
                             Text("None yet. Tap Edit to add them.")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.faint)
                         }
                         ForEach(recipe.ingredients, id: \.self) { line in
                             Text("• " + line)
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.ink)
                         }
                     }
@@ -53,18 +53,18 @@ struct RecipeDetailView: View {
                         SectionLabel(text: "Steps")
                         if recipe.steps.isEmpty {
                             Text("None yet. Tap Edit to add them, one per line.")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.faint)
                         }
                         ForEach(Array(recipe.steps.enumerated()), id: \.offset) { i, step in
                             HStack(alignment: .top, spacing: 10) {
                                 Text("\(i + 1)")
-                                    .font(.caption.weight(.heavy))
+                                    .font(.daily(.caption).weight(.heavy))
                                     .foregroundStyle(Palette.onAccent)
                                     .frame(width: 22, height: 22)
                                     .background(Palette.food, in: Circle())
                                 Text(step)
-                                    .font(.subheadline)
+                                    .font(.daily(.subheadline))
                                     .foregroundStyle(Palette.ink)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -77,7 +77,7 @@ struct RecipeDetailView: View {
                     if let url = URL(string: recipe.sourceURL), !recipe.sourceURL.isEmpty {
                         Link(destination: url) {
                             Label("Open original post", systemImage: "arrow.up.right.square")
-                                .font(.subheadline.weight(.bold))
+                                .font(.daily(.subheadline).weight(.bold))
                                 .foregroundStyle(Palette.commuteText)
                         }
                     }
@@ -90,7 +90,7 @@ struct RecipeDetailView: View {
                     cooking = true
                 } label: {
                     Label("Start cooking", systemImage: "play.fill")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.onAccent)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(Palette.food, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -157,7 +157,7 @@ struct RecipeDetailView: View {
             HStack(spacing: 12) {
                 if recipe.ratedFeeling == nil {
                     Image(systemName: "star")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.daily(size: 16, weight: .semibold))
                         .foregroundStyle(Palette.food)
                         .frame(width: 44, height: 44)
                         .background(Palette.circle, in: Circle())
@@ -166,15 +166,15 @@ struct RecipeDetailView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ratingTitle)
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                         .foregroundStyle(Palette.ink)
                     Text(recipe.ratedFeeling == nil ? "Compare it with your other recipes" : "Tap to rate it again")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.muted)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.faint)
             }
             .card()
@@ -198,7 +198,7 @@ struct RecipeDetailView: View {
                     ProgressView()
                 } else {
                     Button(recipe.hasNutrition ? "Re-estimate" : "Estimate with AI") { estimate() }
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.foodText)
                         .disabled(recipe.ingredients.isEmpty)
                 }
@@ -211,18 +211,18 @@ struct RecipeDetailView: View {
                     MacroTile(label: "Fat", value: recipe.fatPerServing.map { "\($0)g" } ?? "—", color: Palette.gymText)
                 }
                 Text("Estimates. Logging this recipe as a meal fills these in.")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             } else {
                 Text(recipe.ingredients.isEmpty
                      ? "Add ingredients, then estimate calories and macros."
                      : "No nutrition yet. Estimate it, or enter it under Edit.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.faint)
             }
             if let errorText {
                 Text(errorText)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.gymText)
             }
         }
@@ -256,10 +256,10 @@ struct MacroTile: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.headline.weight(.heavy))
+                .font(.daily(.headline).weight(.heavy))
                 .foregroundStyle(color)
             Text(label)
-                .font(.caption2.weight(.bold))
+                .font(.daily(.caption2).weight(.bold))
                 .foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity)
@@ -296,7 +296,7 @@ struct ImportRecipeView: View {
                 if !Keychain.hasKey {
                     Section {
                         Text("Importing uses Claude to read the post. Add your Anthropic API key in Commute → Settings first.")
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .foregroundStyle(Palette.gymText)
                     }
                 }
@@ -347,25 +347,25 @@ struct ImportRecipeView: View {
                     .disabled(working || (link.isEmpty && text.trimmingCharacters(in: .whitespaces).isEmpty))
                     if let status {
                         Text(status)
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .foregroundStyle(Palette.muted)
                     }
                 }
 
                 if let parsed {
                     Section("Preview") {
-                        Text(parsed.name).font(.headline)
+                        Text(parsed.name).font(.daily(.headline))
                         Text("Makes \(Int(parsed.servings ?? 1)) \(parsed.yieldUnit ?? "servings") · \(parsed.ingredients.count) ingredients · \(parsed.steps.count) steps")
-                            .font(.subheadline)
+                            .font(.daily(.subheadline))
                             .foregroundStyle(Palette.muted)
                         if let cal = parsed.calories {
                             Text("~\(Int(cal.rounded())) cal · \(Int((parsed.protein ?? 0).rounded()))g protein · \(Int((parsed.carbs ?? 0).rounded()))g carbs · \(Int((parsed.fat ?? 0).rounded()))g fat per serving")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                         }
                         Picker("For", selection: $slot) {
                             ForEach(MealSlot.allCases) { s in Text(s.title).tag(s) }
                         }
-                        ForEach(parsed.ingredients, id: \.self) { Text("• " + $0).font(.footnote) }
+                        ForEach(parsed.ingredients, id: \.self) { Text("• " + $0).font(.daily(.footnote)) }
                     }
                 }
             }

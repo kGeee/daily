@@ -30,11 +30,11 @@ struct KitchenCard: View {
                 Spacer()
                 if urgent > 0 {
                     Text("\(urgent) to use soon")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.gymText)
                 } else if !items.isEmpty {
                     Text("\(items.count) item\(items.count == 1 ? "" : "s")")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.muted)
                 }
             }
@@ -43,7 +43,7 @@ struct KitchenCard: View {
 
             if items.isEmpty {
                 Text("Add what you have, put away checked groceries, or snap a photo of your fridge. Then get ideas that use it up.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.faint)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -55,7 +55,7 @@ struct KitchenCard: View {
                 Button(showAll ? "Show less" : "Show all \(sorted.count)") {
                     withAnimation(.snappy) { showAll.toggle() }
                 }
-                .font(.footnote.weight(.bold))
+                .font(.daily(.footnote).weight(.bold))
                 .foregroundStyle(Palette.foodText)
             }
 
@@ -73,7 +73,7 @@ struct KitchenCard: View {
                 showScan = true
             } label: {
                 Label("Snap your fridge to fill this in", systemImage: "camera.fill")
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                     .foregroundStyle(Keychain.hasKey ? Palette.foodText : Palette.faint)
             }
             .buttonStyle(.plain)
@@ -81,7 +81,7 @@ struct KitchenCard: View {
 
             if !Keychain.hasKey {
                 Text("Ideas, leftover plans and photo reading need an Anthropic key (Settings → AI).")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.faint)
             }
         }
@@ -105,9 +105,9 @@ struct KitchenCard: View {
             } label: {
                 HStack(spacing: 3) {
                     Image(systemName: newLeftover ? "takeoutbag.and.cup.and.straw.fill" : newPlace.symbol)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
+                    Image(systemName: "chevron.up.chevron.down").font(.daily(size: 9, weight: .bold))
                 }
-                .font(.caption.weight(.bold))
+                .font(.daily(.caption).weight(.bold))
                 .foregroundStyle(Palette.foodText)
                 .padding(.horizontal, 10)
                 .frame(height: 28)
@@ -116,7 +116,7 @@ struct KitchenCard: View {
             .accessibilityLabel("Where it is: \(newLeftover ? "leftover" : newPlace.title)")
             Button(action: add) {
                 Image(systemName: "plus")
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(.daily(size: 13, weight: .heavy))
                     .foregroundStyle(Palette.onAccent)
                     .frame(width: 30, height: 30)
                     .background(Palette.food, in: Circle())
@@ -126,7 +126,7 @@ struct KitchenCard: View {
             .opacity(trimmed.isEmpty ? 0.45 : 1)
             .accessibilityLabel("Add to kitchen")
         }
-        .font(.subheadline)
+        .font(.daily(.subheadline))
         .padding(.leading, 14)
         .padding(.trailing, 8)
         .frame(height: 48)
@@ -150,12 +150,12 @@ struct KitchenCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.daily(size: 14, weight: .bold))
                     .foregroundStyle(Palette.onAccent)
                     .frame(width: 30, height: 30)
                     .background(Palette.food, in: Circle())
                 Text(title)
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -198,20 +198,20 @@ struct FridgeItemRow: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.isLeftover ? "takeoutbag.and.cup.and.straw.fill" : item.place.symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.daily(size: 12, weight: .semibold))
                     .foregroundStyle(item.isLeftover ? Palette.general : Palette.food)
                     .frame(width: 28, height: 28)
                     .background(item.isLeftover ? Palette.generalTint : Palette.foodTint, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     let detail = [item.quantity, item.isLeftover && !item.note.isEmpty ? "from " + item.note : item.note]
                         .filter { !$0.isEmpty }.joined(separator: " · ")
                     if !detail.isEmpty {
                         Text(detail)
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                     }
@@ -219,14 +219,14 @@ struct FridgeItemRow: View {
                 Spacer(minLength: 0)
                 if let label = status.label {
                     Text(label)
-                        .font(.caption2.weight(.heavy))
+                        .font(.daily(.caption2).weight(.heavy))
                         .foregroundStyle(status <= .today ? Palette.focusText : Palette.gymText)
                         .padding(.horizontal, 8)
                         .frame(height: 22)
                         .background(status <= .today ? Palette.focusTint : Palette.gymTint, in: Capsule())
                 } else if item.isLeftover {
                     Text("Leftover")
-                        .font(.caption2.weight(.heavy))
+                        .font(.daily(.caption2).weight(.heavy))
                         .foregroundStyle(Palette.general)
                         .padding(.horizontal, 8)
                         .frame(height: 22)
@@ -302,12 +302,12 @@ struct FridgeScanSheet: View {
                     } else {
                         VStack(spacing: 14) {
                             Image(systemName: "refrigerator.fill")
-                                .font(.system(size: 28, weight: .semibold))
+                                .font(.daily(size: 28, weight: .semibold))
                                 .foregroundStyle(Palette.food)
                                 .frame(width: 64, height: 64)
                                 .background(Palette.foodTint, in: Circle())
                             Text("Open the fridge, freezer or pantry and take a photo. You'll pick what to keep.")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.muted)
                                 .multilineTextAlignment(.center)
                             PhotoSourceButtons(tint: Palette.food) { data in
@@ -323,7 +323,7 @@ struct FridgeScanSheet: View {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Looking at what you've got…")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.muted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 60)
@@ -338,20 +338,20 @@ struct FridgeScanSheet: View {
                                 } label: {
                                     HStack(spacing: 12) {
                                         Image(systemName: picked.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                            .font(.title3)
+                                            .font(.daily(.title3))
                                             .foregroundStyle(picked.contains(item.id) ? Palette.food : Palette.idle)
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(item.name)
-                                                .font(.subheadline.weight(.semibold))
+                                                .font(.daily(.subheadline).weight(.semibold))
                                                 .foregroundStyle(Palette.ink)
                                             Text([item.quantity ?? "", place(of: item).title].filter { !$0.isEmpty }.joined(separator: " · "))
-                                                .font(.caption)
+                                                .font(.daily(.caption))
                                                 .foregroundStyle(Palette.muted)
                                         }
                                         Spacer()
                                         if Fridge.have(item.name, in: items.map(\.name)) {
                                             Text("Already listed")
-                                                .font(.caption2.weight(.bold))
+                                                .font(.daily(.caption2).weight(.bold))
                                                 .foregroundStyle(Palette.faint)
                                         }
                                     }
@@ -368,13 +368,13 @@ struct FridgeScanSheet: View {
                             found = []
                             picked = []
                         }
-                        .font(.footnote.weight(.bold))
+                        .font(.daily(.footnote).weight(.bold))
                         .foregroundStyle(Palette.foodText)
                     }
 
                     if let errorText {
                         Text(errorText)
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .foregroundStyle(Palette.danger)
                     }
                 }
@@ -448,7 +448,7 @@ struct FridgeIdeasSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Cooking from \(items.count) thing\(items.count == 1 ? "" : "s") at home, using what needs using first.")
-                            .font(.subheadline)
+                            .font(.daily(.subheadline))
                             .foregroundStyle(Palette.muted)
                         TextField("In the mood for… (optional)", text: $wish)
                             .padding(.horizontal, 14)
@@ -466,13 +466,13 @@ struct FridgeIdeasSheet: View {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Thinking about dinner…")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.muted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 60)
                     }
                     if let errorText {
-                        Text(errorText).font(.footnote).foregroundStyle(Palette.danger)
+                        Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.danger)
                     }
 
                     ForEach(ideas) { idea in
@@ -497,35 +497,35 @@ struct FridgeIdeasSheet: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(idea.name)
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.ink)
                 Spacer()
                 if let minutes = idea.minutes, minutes > 0 {
                     Label("\(Int(minutes)) min", systemImage: "clock")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.muted)
                 }
             }
             Text(idea.why)
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
             if !idea.uses.isEmpty {
                 Text("Uses " + idea.uses.joined(separator: ", "))
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.foodText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !missing.isEmpty {
                 Text("Need " + missing.joined(separator: ", "))
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.gymText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             DisclosureGroup("Recipe") {
                 RecipeText(ingredients: idea.ingredients, steps: idea.steps)
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.daily(.subheadline).weight(.semibold))
             .tint(Palette.foodText)
             HStack(spacing: 8) {
                 smallButton(saved.contains(idea.id) ? "Saved" : "Save recipe",
@@ -605,17 +605,17 @@ struct LeftoverChainSheet: View {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Planning a week that builds on itself…")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.muted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 60)
                     }
                     if let errorText {
-                        Text(errorText).font(.footnote).foregroundStyle(Palette.danger)
+                        Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.danger)
                     }
                     if let chain {
                         Text(chain.summary)
-                            .font(.headline)
+                            .font(.daily(.headline))
                             .foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         groceriesCard(chain)
@@ -629,7 +629,7 @@ struct LeftoverChainSheet: View {
                         }
                         .disabled(planned)
                         Text("Saves each dish as a recipe and puts it on that night's dinner in your meal plan.")
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.faint)
                     }
                 }
@@ -649,13 +649,13 @@ struct LeftoverChainSheet: View {
     private var setupCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Buy a few versatile things, cook a base early, and turn the extras into new dishes as the week goes on. Uses what's already in your kitchen first.")
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
             PillSegment([3, 4, 5, 7], selection: $days) { "\($0) nights" }
             HStack {
                 Text("Servings")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                 Spacer()
                 Stepper("\(servings)", value: $servings, in: 1...6)
@@ -683,14 +683,14 @@ struct LeftoverChainSheet: View {
             SectionLabel(text: "Shopping · \(buy.count) to buy")
             ForEach(buy) { g in
                 HStack {
-                    Text(g.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Text(g.name).font(.daily(.subheadline).weight(.semibold)).foregroundStyle(Palette.ink)
                     Spacer()
-                    Text(g.quantity ?? "").font(.caption).foregroundStyle(Palette.muted)
+                    Text(g.quantity ?? "").font(.daily(.caption)).foregroundStyle(Palette.muted)
                 }
             }
             if !have.isEmpty {
                 Text("Already home: " + have.map(\.name).joined(separator: ", "))
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.foodText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -704,7 +704,7 @@ struct LeftoverChainSheet: View {
                 } label: {
                     Label(groceriesAdded.map { "Added \($0) to the list" } ?? "Add to shopping list",
                           systemImage: groceriesAdded == nil ? "cart.fill" : "checkmark")
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                         .foregroundStyle(Palette.foodText)
                         .frame(maxWidth: .infinity, minHeight: 42)
                         .background(Palette.foodTint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -720,26 +720,26 @@ struct LeftoverChainSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(date(for: index).formatted(.dateTime.weekday(.wide)).uppercased())
-                    .font(.caption.weight(.heavy))
+                    .font(.daily(.caption).weight(.heavy))
                     .tracking(0.7)
                     .foregroundStyle(Palette.foodText)
                 Spacer()
                 if let minutes = day.minutes, minutes > 0 {
                     Label("\(Int(minutes)) min", systemImage: "clock")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.muted)
                 }
             }
             Text(day.dish)
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.ink)
             Text(day.cook)
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
             if let from = day.usesLeftover, !from.isEmpty {
                 Label("Uses " + from, systemImage: "arrow.turn.down.right")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.general)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
@@ -747,7 +747,7 @@ struct LeftoverChainSheet: View {
             }
             if let save = day.saveForLater, !save.isEmpty, !isLast {
                 Label("Set aside: " + save, systemImage: "takeoutbag.and.cup.and.straw.fill")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.foodText)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
@@ -757,7 +757,7 @@ struct LeftoverChainSheet: View {
             DisclosureGroup("Recipe") {
                 RecipeText(ingredients: day.ingredients, steps: day.steps)
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.daily(.subheadline).weight(.semibold))
             .tint(Palette.foodText)
         }
         .card()
@@ -814,7 +814,7 @@ private struct RecipeText: View {
             }
             .padding(.top, 2)
         }
-        .font(.subheadline)
+        .font(.daily(.subheadline))
         .foregroundStyle(Palette.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 6)
@@ -825,7 +825,7 @@ private struct RecipeText: View {
 private func smallButton(_ title: String, symbol: String, done: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         Label(title, systemImage: symbol)
-            .font(.footnote.weight(.bold))
+            .font(.daily(.footnote).weight(.bold))
             .foregroundStyle(done ? Palette.muted : Palette.foodText)
             .padding(.horizontal, 12)
             .frame(height: 34)

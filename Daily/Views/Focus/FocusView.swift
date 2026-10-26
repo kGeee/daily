@@ -31,7 +31,7 @@ struct FocusView: View {
                         showSettings = true
                     } label: {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.headline)
+                            .font(.daily(.headline))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 36, height: 36)
                             .background(Palette.card, in: Circle())
@@ -88,7 +88,7 @@ struct FocusView: View {
         VStack(spacing: 18) {
             HStack {
                 Label(phase.title, systemImage: phase.symbol)
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(color)
                 Spacer()
                 roundDots
@@ -104,11 +104,11 @@ struct FocusView: View {
                     .animation(.linear(duration: 1), value: progress)
                 VStack(spacing: 4) {
                     Text(Pomodoro.clock(remaining))
-                        .font(.system(size: 54, weight: .heavy).monospacedDigit())
+                        .font(.daily(size: 54, weight: .heavy).monospacedDigit())
                         .foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
                     Text(statusLine)
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
             }
@@ -118,7 +118,7 @@ struct FocusView: View {
             if phase == .focus {
                 if active == nil {
                     TextField("What are you working on?", text: $label)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .multilineTextAlignment(.center)
                         .focused($labelFocused)
                         .submitLabel(.done)
@@ -127,7 +127,7 @@ struct FocusView: View {
                         .background(Palette.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 } else if let active, !active.label.isEmpty {
                     Text(active.label)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.ink)
                 }
             }
@@ -203,7 +203,7 @@ struct FocusView: View {
                         }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.headline)
+                            .font(.daily(.headline))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 52, height: 50)
                             .background(Palette.card2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -218,7 +218,7 @@ struct FocusView: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(text)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
@@ -241,12 +241,12 @@ struct FocusView: View {
     private func stat(_ value: String, _ caption: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 22, weight: .heavy))
+                .font(.daily(size: 22, weight: .heavy))
                 .foregroundStyle(color)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
             Text(caption)
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
         }
         .card(padding: 14)
@@ -264,7 +264,7 @@ struct FocusView: View {
                 SectionLabel(text: "Last 7 days")
                 Spacer()
                 Text(minutesLabel(total))
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.ink)
             }
             Chart(week) { entry in
@@ -295,29 +295,29 @@ struct FocusView: View {
             SectionLabel(text: "Today's focus")
             if today.isEmpty {
                 Text("No focus rounds yet today")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
             } else {
                 ForEach(today) { session in
                     HStack(spacing: 12) {
                         Image(systemName: session.completed ? "checkmark" : "stop.fill")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.daily(size: 13, weight: .bold))
                             .foregroundStyle(session.completed ? Palette.focus : Palette.faint)
                             .frame(width: 32, height: 32)
                             .background(Palette.circle, in: Circle())
                         VStack(alignment: .leading, spacing: 1) {
                             Text(session.label.isEmpty ? "Focus" : session.label)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.daily(.subheadline).weight(.semibold))
                                 .foregroundStyle(Palette.ink)
                                 .lineLimit(1)
                             Text(session.start.formatted(date: .omitted, time: .shortened) + " – "
                                  + session.end.formatted(date: .omitted, time: .shortened))
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                         }
                         Spacer()
                         Text("\(session.minutes) min")
-                            .font(.subheadline.weight(.bold))
+                            .font(.daily(.subheadline).weight(.bold))
                             .foregroundStyle(Palette.ink)
                     }
                     .contextMenu {

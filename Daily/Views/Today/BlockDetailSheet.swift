@@ -120,7 +120,7 @@ struct BlockDetailSheet: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Palette.gymText)
                             Text("\(clash.title) runs until \(clash.end.formatted(date: .omitted, time: .shortened)) in your calendar.")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -164,7 +164,7 @@ struct BlockDetailSheet: View {
                         .buttonStyle(.plain)
                     }
                     Text("Moving or skipping only changes " + dayLabel + ". Later steps that follow this one move with it.")
-                        .font(.footnote)
+                        .font(.daily(.footnote))
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 6)

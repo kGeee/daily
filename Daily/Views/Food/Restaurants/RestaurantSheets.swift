@@ -52,7 +52,7 @@ struct RestaurantSearchSheet: View {
                             group(PlaceSearch.searchesGoogle ? "Google" : (yelpResults.isEmpty ? "Places" : "Apple Maps"), results)
                         }
                         if let message {
-                            Text(message).font(.footnote).foregroundStyle(Palette.muted)
+                            Text(message).font(.daily(.footnote)).foregroundStyle(Palette.muted)
                         }
                         let typed = query.trimmingCharacters(in: .whitespaces)
                         if !typed.isEmpty && !loading {
@@ -60,7 +60,7 @@ struct RestaurantSearchSheet: View {
                                 choose(PlaceResult(name: typed))
                             } label: {
                                 Label("Just add \"\(typed)\"", systemImage: "plus.circle.fill")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.daily(.subheadline).weight(.semibold))
                                     .foregroundStyle(Palette.foodText)
                             }
                             .buttonStyle(.plain)
@@ -99,17 +99,17 @@ struct RestaurantSearchSheet: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "fork.knife")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.daily(size: 13, weight: .semibold))
                                 .foregroundStyle(Palette.food)
                                 .frame(width: 34, height: 34)
                                 .background(Palette.foodTint, in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(place.name)
-                                    .font(.subheadline.weight(.bold))
+                                    .font(.daily(.subheadline).weight(.bold))
                                     .foregroundStyle(Palette.ink)
                                     .lineLimit(1)
                                 Text([place.cuisine, place.price, place.address].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                                     .lineLimit(1)
                             }
@@ -117,10 +117,10 @@ struct RestaurantSearchSheet: View {
                             if let rating = place.yelp?.rating ?? place.google?.rating, rating > 0 {
                                 VStack(alignment: .trailing, spacing: 0) {
                                     Label(String(format: "%.1f", rating), systemImage: "star.fill")
-                                        .font(.caption.weight(.bold))
+                                        .font(.daily(.caption).weight(.bold))
                                         .foregroundStyle(Palette.gymText)
                                     Text("\(place.yelp?.reviews ?? place.google?.reviews ?? 0)")
-                                        .font(.caption2)
+                                        .font(.daily(.caption2))
                                         .foregroundStyle(Palette.faint)
                                 }
                             }
@@ -214,7 +214,7 @@ struct RankRestaurantSheet: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.daily(size: 15, weight: .bold))
                         .foregroundStyle(Palette.ink)
                         .frame(width: 36, height: 36)
                         .background(Palette.card, in: Circle())
@@ -227,10 +227,10 @@ struct RankRestaurantSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(restaurant.name)
-                        .font(.system(size: 28, weight: .heavy))
+                        .font(.daily(size: 28, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                     if !restaurant.subtitle.isEmpty {
-                        Text(restaurant.subtitle).font(.subheadline).foregroundStyle(Palette.muted)
+                        Text(restaurant.subtitle).font(.daily(.subheadline)).foregroundStyle(Palette.muted)
                     }
                 }
                 if finished {
@@ -256,7 +256,7 @@ struct RankRestaurantSheet: View {
     private var feelingView: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How was it?")
-                .font(.title3.weight(.bold))
+                .font(.daily(.title3).weight(.bold))
                 .foregroundStyle(Palette.ink)
             ForEach(RestaurantFeeling.allCases) { f in
                 Button {
@@ -264,12 +264,12 @@ struct RankRestaurantSheet: View {
                 } label: {
                     HStack(spacing: 14) {
                         Image(systemName: f.symbol)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.daily(size: 18, weight: .semibold))
                             .foregroundStyle(f.color)
                             .frame(width: 44, height: 44)
                             .background(Palette.circle, in: Circle())
                         Text(f.title)
-                            .font(.headline)
+                            .font(.daily(.headline))
                             .foregroundStyle(Palette.ink)
                         Spacer()
                     }
@@ -282,7 +282,7 @@ struct RankRestaurantSheet: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Toggle(isOn: $logIt) {
                         Text("Also log it as a meal today")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.daily(.subheadline).weight(.semibold))
                             .foregroundStyle(Palette.ink)
                     }
                     .tint(Palette.food)
@@ -310,16 +310,16 @@ struct RankRestaurantSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("Which did you like more?")
-                        .font(.title3.weight(.bold))
+                        .font(.daily(.title3).weight(.bold))
                         .foregroundStyle(Palette.ink)
                     Spacer()
                     Text(remaining <= 1 ? "Last one" : "About \(remaining) more")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
                 compareCard(restaurant, highlight: true) { answer(newIsBetter: true) }
                 Text("or")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.faint)
                     .frame(maxWidth: .infinity)
                 compareCard(other, highlight: false) { answer(newIsBetter: false) }
@@ -333,7 +333,7 @@ struct RankRestaurantSheet: View {
                         feeling = nil
                     }
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.muted)
                 .padding(.top, 4)
             }
@@ -346,11 +346,11 @@ struct RankRestaurantSheet: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(r.name)
-                    .font(.title3.weight(.heavy))
+                    .font(.daily(.title3).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
                 Text(r.subtitle.isEmpty ? (highlight ? "Just now" : " ") : r.subtitle)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
@@ -371,11 +371,11 @@ struct RankRestaurantSheet: View {
             ScoreBadge(score: score, feeling: feeling, size: 120)
                 .padding(.top, 20)
             Text("#\(place) of \(list.count) places")
-                .font(.title3.weight(.heavy))
+                .font(.daily(.title3).weight(.heavy))
                 .foregroundStyle(Palette.ink)
             if logIt && offerLog {
                 Label("Logged as today's \(slot.title.lowercased())", systemImage: "checkmark.circle.fill")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.foodText)
             }
             DetailPrimaryButton(title: "Done", fill: Palette.food) { dismiss() }
@@ -489,28 +489,28 @@ struct RestaurantDetailSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let feeling {
                     Text(Self.rankLine(position: position, count: group.count, feeling: feeling))
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.ink)
                 } else {
                     Text(restaurant.wantToTry ? "On your want-to-try list" : "Not ranked yet")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.ink)
                 }
                 if let rating = restaurant.yelpRating, rating > 0 {
                     Label("\(String(format: "%.1f", rating)) on Yelp · \(restaurant.yelpReviews ?? 0) reviews", systemImage: "star.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.gymText)
                 }
                 if let rating = restaurant.googleRating, rating > 0 {
                     Label("\(String(format: "%.1f", rating)) on Google · \(restaurant.googleReviews ?? 0) reviews", systemImage: "star.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.gymText)
                 }
                 Button(feeling == nil ? (restaurant.wantToTry ? "I've been – rank it" : "Rank it") : "Rank again") {
                     if feeling != nil { RestaurantRanking.remove(restaurant, among: restaurants) }
                     ranking = restaurant
                 }
-                .font(.subheadline.weight(.bold))
+                .font(.daily(.subheadline).weight(.bold))
                 .foregroundStyle(Palette.foodText)
                 .padding(.top, 2)
             }
@@ -555,7 +555,7 @@ struct RestaurantDetailSheet: View {
             }
             HStack(spacing: 14) {
                 Image(systemName: "tag.fill")
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.daily(size: 19, weight: .semibold))
                     .foregroundStyle(Palette.food)
                     .frame(width: 30)
                 TextField("Cuisine", text: $restaurant.cuisine)
@@ -577,7 +577,7 @@ struct RestaurantDetailSheet: View {
                                      restaurantID: restaurant.id)
                 } label: {
                     Label("Log a visit", systemImage: "plus")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.onAccent)
                         .padding(.horizontal, 12)
                         .frame(height: 30)
@@ -587,7 +587,7 @@ struct RestaurantDetailSheet: View {
             }
             if visits.isEmpty {
                 Text("No meals logged here yet.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
             }
             let photos = visits.filter { $0.photo != nil }
@@ -604,7 +604,7 @@ struct RestaurantDetailSheet: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .overlay(alignment: .bottomLeading) {
                                         Text(visit.date.formatted(.dateTime.month(.abbreviated).day()))
-                                            .font(.system(size: 10, weight: .bold))
+                                            .font(.daily(size: 10, weight: .bold))
                                             .foregroundStyle(Palette.onAccent)
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 2)
@@ -625,17 +625,17 @@ struct RestaurantDetailSheet: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(visit.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()))
-                                .font(.caption.weight(.semibold))
+                                .font(.daily(.caption).weight(.semibold))
                                 .foregroundStyle(Palette.muted)
                             Text(visit.name)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.daily(.subheadline).weight(.semibold))
                                 .foregroundStyle(Palette.ink)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                         }
                         Spacer()
                         if let cal = visit.calories {
-                            Text("\(cal) cal").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted)
+                            Text("\(cal) cal").font(.daily(.caption).weight(.semibold)).foregroundStyle(Palette.muted)
                         }
                     }
                     .padding(.vertical, 4)

@@ -50,7 +50,7 @@ struct GymView: View {
                         showCoach = true
                     } label: {
                         Label("Ask coach", systemImage: "bubble.left.and.text.bubble.right.fill")
-                            .font(.footnote.weight(.bold))
+                            .font(.daily(.footnote).weight(.bold))
                             .foregroundStyle(Palette.gymText)
                             .padding(.horizontal, 12)
                             .frame(height: 34)
@@ -74,10 +74,10 @@ struct GymView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("+ New template")
-                                .font(.subheadline.weight(.heavy))
+                                .font(.daily(.subheadline).weight(.heavy))
                                 .foregroundStyle(Palette.ink)
                             Text("Your own split")
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
@@ -90,7 +90,7 @@ struct GymView: View {
                     .buttonStyle(.plain)
                 }
                 Text("Long-press a workout to edit its exercises.")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
 
                 history
@@ -110,20 +110,20 @@ struct GymView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(template.name)
-                        .font(.headline.weight(.heavy))
+                        .font(.daily(.headline).weight(.heavy))
                         .foregroundStyle(Palette.ink)
                     Spacer()
                     if isNext {
                         Text("NEXT")
-                            .font(.caption2.weight(.heavy))
+                            .font(.daily(.caption2).weight(.heavy))
                             .foregroundStyle(Palette.gymText)
                     }
                 }
                 Text(template.isCardio ? "Cardio" : "\(template.exercises.count) exercises")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                 Text(last.map { "Last: " + $0.date.formatted(.dateTime.month(.abbreviated).day()) } ?? "Not done yet")
-                    .font(.caption2.weight(.bold))
+                    .font(.daily(.caption2).weight(.bold))
                     .foregroundStyle(Palette.faint)
             }
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
@@ -150,7 +150,7 @@ struct GymView: View {
                 .padding(.bottom, 6)
             if finished.isEmpty {
                 Text("Finished workouts show up here.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.faint)
                     .padding(.vertical, 8)
             }
@@ -160,19 +160,19 @@ struct GymView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(session.templateName)
-                            .font(.subheadline.weight(.bold))
+                            .font(.daily(.subheadline).weight(.bold))
                             .foregroundStyle(Palette.ink)
                         Text(session.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("\(doneSets) sets")
-                            .font(.caption.weight(.bold))
+                            .font(.daily(.caption).weight(.bold))
                             .foregroundStyle(Palette.ink)
                         Text("\(minutes) min · \(Burn.calories(for: session)) cal")
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                     }
                 }
@@ -197,7 +197,7 @@ struct GymView: View {
             if week.workouts == 0 {
                 // A row of zeros reads as failure; say what fills this instead.
                 Text("Your first workout this week fills this in.")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.muted)
             } else {
             HStack(spacing: 0) {
@@ -214,7 +214,7 @@ struct GymView: View {
                             .fill(entry.calories > 0 ? Palette.gym : Palette.idle)
                             .frame(width: 24, height: max(4, 70 * CGFloat(entry.calories) / CGFloat(maxCalories)))
                         Text(entry.day.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2)
+                            .font(.daily(.caption2))
                             .foregroundStyle(Calendar.current.isDateInToday(entry.day) ? Palette.gymText : Palette.muted)
                     }
                     .frame(maxWidth: .infinity)
@@ -223,7 +223,7 @@ struct GymView: View {
             .frame(height: 92, alignment: .bottom)
             if !Burn.hasBodyWeight {
                 Text("Calories assume 170 lb. Set your weight in Settings → Goals for better numbers.")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -233,14 +233,14 @@ struct GymView: View {
     private func weekStat(_ value: String, _ label: String, color: Color, symbol: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.gym) }
+                if let symbol { Image(systemName: symbol).font(.daily(size: 15, weight: .bold)).foregroundStyle(Palette.gym) }
                 Text(value)
-                    .font(.system(size: 22, weight: .heavy))
+                    .font(.daily(size: 22, weight: .heavy))
                     .foregroundStyle(color)
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
             }
-            Text(label).font(.caption).foregroundStyle(Palette.muted)
+            Text(label).font(.daily(.caption)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -250,7 +250,7 @@ struct GymView: View {
         if !template.isCardio && !template.exercises.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Coach · today's \(template.name.lowercased())", systemImage: "bolt.fill")
-                    .font(.caption.weight(.heavy))
+                    .font(.daily(.caption).weight(.heavy))
                     .foregroundStyle(Palette.gymText)
                     .textCase(.uppercase)
                 ForEach(template.exercises.prefix(4), id: \.self) { exercise in
@@ -258,19 +258,19 @@ struct GymView: View {
                     let target = Coach.target(lastSets: last)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(exercise).font(.subheadline.weight(.bold)).foregroundStyle(Palette.ink)
+                            Text(exercise).font(.daily(.subheadline).weight(.bold)).foregroundStyle(Palette.ink)
                             Text(GymHistory.summary(last) ?? "First time: pick a weight you can do 10 times")
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                         }
                         Spacer(minLength: 6)
                         if let target {
                             VStack(alignment: .trailing, spacing: 1) {
                                 Text("\(Coach.format(target.weight)) × \(target.reps)")
-                                    .font(.subheadline.weight(.heavy))
+                                    .font(.daily(.subheadline).weight(.heavy))
                                     .foregroundStyle(Palette.gymText)
                                 Text(target.reason)
-                                    .font(.caption2)
+                                    .font(.daily(.caption2))
                                     .foregroundStyle(Palette.muted)
                                     .multilineTextAlignment(.trailing)
                             }
@@ -282,7 +282,7 @@ struct GymView: View {
                     start(template)
                 } label: {
                     Label("Start \(template.name)", systemImage: "play.fill")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.onAccent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 46)

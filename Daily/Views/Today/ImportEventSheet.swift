@@ -65,10 +65,10 @@ struct ImportEventSheet: View {
                 .controlSize(.large)
                 .tint(Palette.general)
             Text("Reading the invite…")
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.ink)
             Text(EventImporter.sourceName(for: link))
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,14 +78,14 @@ struct ImportEventSheet: View {
     private func failedView(message: String, title: String?) -> some View {
         VStack(spacing: 14) {
             Image(systemName: "ticket")
-                .font(.system(size: 36, weight: .semibold))
+                .font(.daily(size: 36, weight: .semibold))
                 .foregroundStyle(Palette.general)
             Text(title ?? "Couldn't read that invite")
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
             DetailPrimaryButton(title: "Add it myself", symbol: "plus", fill: Palette.general) {
@@ -93,10 +93,10 @@ struct ImportEventSheet: View {
                 withAnimation(.snappy) { phase = .loaded(draft) }
             }
             Button("Cancel") { dismiss() }
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.muted)
             Text("Private invites sometimes hide the details until you RSVP.")
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.faint)
                 .multilineTextAlignment(.center)
                 .padding(.top, 10)

@@ -84,7 +84,7 @@ struct PaywallView: View {
                     if showsTrial { timeline }
                     if let message = store.message {
                         Text(message)
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .foregroundStyle(Palette.danger)
                     }
                 }
@@ -98,7 +98,7 @@ struct PaywallView: View {
 
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.daily(size: 14, weight: .bold))
                     .foregroundStyle(Palette.muted)
                     .frame(width: 34, height: 34)
                     .background(Palette.card, in: Circle())
@@ -115,10 +115,10 @@ struct PaywallView: View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: "Daily Pro", color: Palette.foodText)
             Text("Your day, planned for you")
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .font(.daily(size: 30, weight: .heavy, design: .rounded))
                 .foregroundStyle(Palette.ink)
             Text("The timeline, habits and journal stay free. Pro adds the parts that think for you.")
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
         }
     }
@@ -128,16 +128,16 @@ struct PaywallView: View {
             ForEach(ProFeature.allCases) { f in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: f.symbol)
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.daily(size: 15, weight: .bold))
                         .foregroundStyle(Palette.onAccent)
                         .frame(width: 34, height: 34)
                         .background(f.tint, in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(f.title)
-                            .font(.subheadline.weight(.heavy))
+                            .font(.daily(.subheadline).weight(.heavy))
                             .foregroundStyle(Palette.ink)
                         Text(f.detail)
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -163,11 +163,11 @@ struct PaywallView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(yearly ? "Yearly" : "Monthly")
-                        .font(.subheadline.weight(.heavy))
+                        .font(.daily(.subheadline).weight(.heavy))
                     Spacer(minLength: 4)
                     if yearly, let save = savings {
                         Text("Save \(save)%")
-                            .font(.caption2.weight(.heavy))
+                            .font(.daily(.caption2).weight(.heavy))
                             .foregroundStyle(Palette.onAccent)
                             .padding(.horizontal, 7)
                             .frame(height: 20)
@@ -175,9 +175,9 @@ struct PaywallView: View {
                     }
                 }
                 Text(product.map { $0.displayPrice + (yearly ? " / year" : " / month") } ?? "—")
-                    .font(.headline.monospacedDigit())
+                    .font(.daily(.headline).monospacedDigit())
                 Text(yearly ? (perMonth.map { $0 + " a month" } ?? " ") : "Cancel any time")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
             .foregroundStyle(Palette.ink)
@@ -221,7 +221,7 @@ struct PaywallView: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 0) {
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.daily(size: 12, weight: .bold))
                     .foregroundStyle(Palette.onAccent)
                     .frame(width: 28, height: 28)
                     .background(Palette.food, in: Circle())
@@ -231,10 +231,10 @@ struct PaywallView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(when)
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Text(what)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -270,7 +270,7 @@ struct PaywallView: View {
                         Text(showsTrial ? "Start \(trialDays)-day free trial" : "Subscribe")
                     }
                 }
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.bg)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
@@ -280,7 +280,7 @@ struct PaywallView: View {
             .disabled(selected == nil || working)
 
             Text(finePrint)
-                .font(.caption2)
+                .font(.daily(.caption2))
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -292,7 +292,7 @@ struct PaywallView: View {
                 Text("·")
                 Link("Privacy", destination: Legal.privacy)
             }
-            .font(.caption.weight(.semibold))
+            .font(.daily(.caption).weight(.semibold))
             .foregroundStyle(Palette.muted)
             .buttonStyle(.plain)
         }
@@ -312,16 +312,16 @@ struct AIConsentSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Image(systemName: "sparkles")
-                .font(.system(size: 22, weight: .bold))
+                .font(.daily(size: 22, weight: .bold))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 48, height: 48)
                 .background(Palette.general, in: Circle())
             VStack(alignment: .leading, spacing: 6) {
                 Text("Turn on AI features?")
-                    .font(.title2.weight(.heavy))
+                    .font(.daily(.title2).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Text("Daily uses Claude Haiku, an AI model made by Anthropic, to read meals, plan your day and coach workouts. Only what you send for that one request is shared, and Anthropic doesn't train on it.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -332,7 +332,7 @@ struct AIConsentSheet: View {
                 onAnswer(true)
             } label: {
                 Text("Allow")
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.bg)
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
@@ -340,12 +340,12 @@ struct AIConsentSheet: View {
             }
             .buttonStyle(.plain)
             Button("Not now") { onAnswer(false) }
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity)
                 .buttonStyle(.plain)
             Text("Change this any time in Settings → AI. [Privacy policy](\(Legal.privacy.absoluteString))")
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
@@ -360,7 +360,7 @@ struct AIConsentSheet: View {
             SectionLabel(text: title)
             ForEach(items, id: \.self) { item in
                 Label {
-                    Text(item).font(.subheadline).foregroundStyle(Palette.ink)
+                    Text(item).font(.daily(.subheadline)).foregroundStyle(Palette.ink)
                 } icon: {
                     Image(systemName: symbol).foregroundStyle(tint)
                 }

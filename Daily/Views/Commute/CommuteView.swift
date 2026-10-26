@@ -36,7 +36,7 @@ struct CommuteView: View {
                         dayPlanCard(type: type, day: today, now: tl.date)
                     } else {
                         Text("No commute today. Enjoy the weekend.")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.daily(.subheadline).weight(.semibold))
                             .foregroundStyle(Palette.muted)
                             .card()
                     }
@@ -72,7 +72,7 @@ struct CommuteView: View {
                 showSettings = true
             } label: {
                 Image(systemName: "gearshape")
-                    .font(.title3)
+                    .font(.daily(.title3))
                     .foregroundStyle(Palette.muted)
                     .frame(width: 44, height: 44)
             }
@@ -117,26 +117,26 @@ struct CommuteView: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text((block.isEstimate ? "~" : "") + block.start.formatted(date: .omitted, time: .shortened))
-                            .font(.system(size: 34, weight: .heavy))
+                            .font(.daily(size: 34, weight: .heavy))
                         Text(block.title)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.daily(.subheadline).weight(.semibold))
                         Text(block.subtitle)
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .opacity(0.85)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(minutes <= 0 ? "Leave" : "Leave in").font(.caption).opacity(0.85)
+                        Text(minutes <= 0 ? "Leave" : "Leave in").font(.daily(.caption)).opacity(0.85)
                         Text(minutes <= 0 ? "now" : durationLabel(minutes))
-                            .font(.system(size: 24, weight: .heavy))
+                            .font(.daily(size: 24, weight: .heavy))
                         Text("at " + leaveAt.formatted(date: .omitted, time: .shortened))
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .opacity(0.85)
                     }
                 }
                 if block.isEstimate {
                     Text("Estimated. Add times to this timetable in Commute settings for exact departures.")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .opacity(0.85)
                 }
                 if minutes > -5 && minutes < 180 && WidgetSync.canShowLiveActivities {
@@ -147,7 +147,7 @@ struct CommuteView: View {
                         }
                     } label: {
                         Label("Show countdown on Lock Screen", systemImage: "lock.iphone")
-                            .font(.footnote.weight(.bold))
+                            .font(.daily(.footnote).weight(.bold))
                             .foregroundStyle(Palette.commute)
                             .padding(.horizontal, 12)
                             .frame(height: 34)
@@ -157,7 +157,7 @@ struct CommuteView: View {
                 }
             } else {
                 Text("Nothing scheduled this week.")
-                    .font(.headline)
+                    .font(.daily(.headline))
             }
         }
         .foregroundStyle(Palette.onAccent)
@@ -183,7 +183,7 @@ struct CommuteView: View {
                 SectionLabel(text: "Today · " + type.title)
                 Spacer()
                 Button("Edit routine") { editingRoutine = type }
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.commuteText)
             }
             ForEach(legs) { leg in
@@ -193,17 +193,17 @@ struct CommuteView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: leg.symbol)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.daily(size: 15, weight: .semibold))
                             .foregroundStyle(leg.category.color)
                             .frame(width: 32, height: 32)
                             .background(Palette.circle, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(leg.title)
-                                .font(.subheadline.weight(.bold))
+                                .font(.daily(.subheadline).weight(.bold))
                                 .foregroundStyle(past ? Palette.faint : Palette.ink)
                             if !leg.subtitle.isEmpty {
                                 Text(leg.subtitle)
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                                     .multilineTextAlignment(.leading)
                             }
@@ -211,11 +211,11 @@ struct CommuteView: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 1) {
                             Text((leg.isEstimate ? "~" : "") + leg.start.formatted(date: .omitted, time: .shortened))
-                                .font(.subheadline.weight(.heavy).monospacedDigit())
+                                .font(.daily(.subheadline).weight(.heavy).monospacedDigit())
                                 .foregroundStyle(past ? Palette.faint : Palette.ink)
                             if changed[leg.id] != nil {
                                 Text("changed")
-                                    .font(.caption2.weight(.bold))
+                                    .font(.daily(.caption2).weight(.bold))
                                     .foregroundStyle(Palette.gymText)
                             }
                         }
@@ -230,13 +230,13 @@ struct CommuteView: View {
                     Pref.bump()
                 } label: {
                     Label("Skipped: \(step.title) · bring it back", systemImage: "arrow.uturn.backward")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.commuteText)
                 }
                 .buttonStyle(.plain)
             }
             Text("Tap a step to change it just for today.")
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.faint)
         }
         .card()

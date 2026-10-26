@@ -61,7 +61,7 @@ struct AddressSearchView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(result.title).foregroundStyle(Palette.ink)
                             if !result.subtitle.isEmpty {
-                                Text(result.subtitle).font(.caption).foregroundStyle(Palette.muted)
+                                Text(result.subtitle).font(.daily(.caption)).foregroundStyle(Palette.muted)
                             }
                         }
                     }
@@ -186,7 +186,7 @@ struct CommutePlannerView: View {
                     }
                     .disabled(loading || !home.isSet || !work.isSet)
                     if let errorText {
-                        Text(errorText).font(.footnote).foregroundStyle(Palette.gymText)
+                        Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.gymText)
                     }
                 }
             } else {
@@ -232,9 +232,9 @@ struct CommutePlannerView: View {
                     .foregroundStyle(Palette.commute)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.body.weight(.semibold))
+                    Text(title).font(.daily(.body).weight(.semibold))
                     Text(place.isSet ? place.label : "Add an address")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(2)
                 }
@@ -282,25 +282,25 @@ struct RouteOptionRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(timeText)
-                    .font(.subheadline.weight(.heavy).monospacedDigit())
+                    .font(.daily(.subheadline).weight(.heavy).monospacedDigit())
                     .foregroundStyle(Palette.ink)
                 Spacer()
                 Text("\(option.minutes) min")
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.commuteText)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(Array(option.legs.enumerated()), id: \.offset) { i, leg in
                         if i > 0 {
-                            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Palette.faint)
+                            Image(systemName: "chevron.right").font(.daily(.caption2)).foregroundStyle(Palette.faint)
                         }
                         HStack(spacing: 3) {
                             Image(systemName: leg.isWalk ? "figure.walk" : leg.kind.symbol)
                             Text(leg.isWalk ? "\(leg.minutes)" : (leg.line.isEmpty ? leg.agency : leg.line))
                                 .lineLimit(1)
                         }
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(leg.isWalk ? Palette.muted : Palette.commuteText)
                         .padding(.horizontal, leg.isWalk ? 2 : 7)
                         .frame(height: 24)
@@ -309,10 +309,10 @@ struct RouteOptionRow: View {
                 }
             }
             HStack(spacing: 6) {
-                Text(summary).font(.caption).foregroundStyle(Palette.muted)
+                Text(summary).font(.daily(.caption)).foregroundStyle(Palette.muted)
                 ForEach(badges, id: \.self) { badge in
                     Text(badge)
-                        .font(.caption2.weight(.bold))
+                        .font(.daily(.caption2).weight(.bold))
                         .foregroundStyle(Palette.foodText)
                         .padding(.horizontal, 6)
                         .frame(height: 18)
@@ -359,20 +359,20 @@ struct RouteDetailView: View {
                             .foregroundStyle(leg.isWalk ? Palette.muted : Palette.commute)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(leg.title).font(.body.weight(.semibold))
+                            Text(leg.title).font(.daily(.body).weight(.semibold))
                             if !leg.isWalk {
                                 Text(leg.from + " → " + leg.to)
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                                 Text(legDetail(leg))
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                             }
                         }
                         Spacer()
                         if let departs = leg.departs {
                             Text(departs.formatted(date: .omitted, time: .shortened))
-                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .font(.daily(.subheadline).weight(.bold).monospacedDigit())
                                 .foregroundStyle(Palette.ink)
                         }
                     }

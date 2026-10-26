@@ -14,7 +14,7 @@ struct RecipeMapView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(map.prep.enumerated()), id: \.offset) { _, line in
                         Text(line)
-                            .font(.footnote.weight(.semibold))
+                            .font(.daily(.footnote).weight(.semibold))
                             .foregroundStyle(Palette.foodText)
                             .multilineTextAlignment(.center)
                             .padding(.vertical, 8)
@@ -45,7 +45,7 @@ private struct RecipeMapNodeView: View {
         HStack(spacing: 0) {
             if node.isIngredient {
                 Text(node.text)
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 8)
@@ -63,7 +63,7 @@ private struct RecipeMapNodeView: View {
                     }
                 }
                 Text(node.text)
-                    .font(.footnote.weight(.semibold))
+                    .font(.daily(.footnote).weight(.semibold))
                     .foregroundStyle(Palette.foodText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -104,7 +104,7 @@ struct RecipeMapCard: View {
                         Button("Remove map", systemImage: "trash", role: .destructive) { recipe.mapJSON = "" }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.daily(size: 14, weight: .bold))
                             .foregroundStyle(Palette.muted)
                             .frame(width: 30, height: 30)
                     }
@@ -115,7 +115,7 @@ struct RecipeMapCard: View {
                 HStack(spacing: 8) {
                     ProgressView()
                     Text("Mapping the steps…")
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity, minHeight: 60)
@@ -124,14 +124,14 @@ struct RecipeMapCard: View {
                     .onTapGesture { fullScreen = true }
             } else {
                 Text("See the whole recipe at a glance: ingredients on the left, each step spanning what it combines.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     Task { await make() }
                 } label: {
                     Label("Make a recipe map", systemImage: "square.grid.3x3.square")
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                         .foregroundStyle(Palette.foodText)
                         .frame(maxWidth: .infinity, minHeight: 42)
                         .background(Palette.foodTint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -141,17 +141,17 @@ struct RecipeMapCard: View {
                 .opacity(canMake ? 1 : 0.5)
                 if !Keychain.hasKey {
                     Text("Needs an Anthropic key (Settings → AI).")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.faint)
                 } else if recipe.steps.isEmpty || recipe.ingredients.isEmpty {
                     Text("Add ingredients and steps first.")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.faint)
                 }
             }
             if let errorText {
                 Text(errorText)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.danger)
             }
         }

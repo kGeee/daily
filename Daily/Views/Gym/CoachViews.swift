@@ -110,17 +110,17 @@ struct CoachSheet: View {
                         VStack(alignment: .leading, spacing: 4) {
                             SectionLabel(text: "AI coach", color: Palette.gymText)
                             Text("Ask your coach")
-                                .font(.system(size: 26, weight: .heavy))
+                                .font(.daily(size: 26, weight: .heavy))
                                 .foregroundStyle(Palette.ink)
                             Text("Knows your splits, recent lifts and weight.")
-                                .font(.subheadline)
+                                .font(.daily(.subheadline))
                                 .foregroundStyle(Palette.muted)
                         }
                         if turns.isEmpty {
                             ForEach(suggestions, id: \.self) { s in
                                 Button { send(s) } label: {
                                     Text(s)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.daily(.subheadline).weight(.semibold))
                                         .foregroundStyle(Palette.ink)
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 10)
@@ -159,14 +159,14 @@ struct CoachSheet: View {
             HStack {
                 Spacer(minLength: 50)
                 Text(turn.question)
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.onAccent)
                     .padding(12)
                     .background(Palette.commute, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             if let reply = turn.reply {
                 Text(reply.answer)
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.ink)
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -176,7 +176,7 @@ struct CoachSheet: View {
                 }
             } else if let error = turn.error {
                 Text(error)
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.gymText)
             }
         }
@@ -185,14 +185,14 @@ struct CoachSheet: View {
     private func workoutCard(_ workout: CoachReply.Workout) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(workout.name.uppercased())
-                .font(.caption.weight(.heavy))
+                .font(.daily(.caption).weight(.heavy))
                 .foregroundStyle(Palette.gymText)
             ForEach(workout.exercises, id: \.self) { ex in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(ex.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Text(ex.name).font(.daily(.subheadline).weight(.semibold)).foregroundStyle(Palette.ink)
                     Spacer()
                     Text("\(ex.sets) × \(ex.reps)" + (ex.weight.map { " · \(Coach.format($0)) lb" } ?? ""))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
             }
@@ -200,7 +200,7 @@ struct CoachSheet: View {
                 start(workout)
             } label: {
                 Label("Start this workout", systemImage: "play.fill")
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.onAccent)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
@@ -223,7 +223,7 @@ struct CoachSheet: View {
                 speech.toggle()
             } label: {
                 Image(systemName: speech.isListening ? "stop.fill" : "mic.fill")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.daily(size: 15, weight: .bold))
                     .foregroundStyle(speech.isListening ? Palette.onAccent : Palette.ink)
                     .frame(width: 36, height: 36)
                     .background(speech.isListening ? Palette.danger : Palette.card2, in: Circle())
@@ -234,7 +234,7 @@ struct CoachSheet: View {
                 send(speech.transcript)
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 15, weight: .heavy))
+                    .font(.daily(size: 15, weight: .heavy))
                     .foregroundStyle(Palette.onAccent)
                     .frame(width: 36, height: 36)
                     .background(Palette.gym, in: Circle())
@@ -305,15 +305,15 @@ struct WorkoutSummarySheet: View {
             VStack(spacing: 14) {
                 VStack(spacing: 8) {
                     Image(systemName: "trophy.fill")
-                        .font(.system(size: 30, weight: .semibold))
+                        .font(.daily(size: 30, weight: .semibold))
                         .foregroundStyle(Palette.gym)
                         .frame(width: 72, height: 72)
                         .background(Palette.gymTint, in: Circle())
                     Text("\(session.templateName) done")
-                        .font(.system(size: 26, weight: .heavy))
+                        .font(.daily(size: 26, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                     Text(timeRange)
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.muted)
                 }
                 .padding(.top, 24)
@@ -327,12 +327,12 @@ struct WorkoutSummarySheet: View {
                                 set: { session.caloriesBurned = $0 }
                             ), format: .number)
                             .platformKeyboard(.numberPad)
-                            .font(.system(size: 22, weight: .heavy))
+                            .font(.daily(size: 22, weight: .heavy))
                             .foregroundStyle(Palette.gymText)
                             .fixedSize()
-                            Image(systemName: "pencil").font(.caption).foregroundStyle(Palette.faint)
+                            Image(systemName: "pencil").font(.daily(.caption)).foregroundStyle(Palette.faint)
                         }
-                        Text("cal burned").font(.caption).foregroundStyle(Palette.muted)
+                        Text("cal burned").font(.daily(.caption)).foregroundStyle(Palette.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -348,10 +348,10 @@ struct WorkoutSummarySheet: View {
                         ForEach(bests, id: \.exercise) { best in
                             HStack {
                                 Image(systemName: "trophy.fill").foregroundStyle(Palette.gym)
-                                Text(best.exercise).font(.subheadline.weight(.bold)).foregroundStyle(Palette.ink)
+                                Text(best.exercise).font(.daily(.subheadline).weight(.bold)).foregroundStyle(Palette.ink)
                                 Spacer()
                                 Text("\(Coach.format(best.weight)) lb × \(best.reps)")
-                                    .font(.subheadline.weight(.bold))
+                                    .font(.daily(.subheadline).weight(.bold))
                                     .foregroundStyle(Palette.gymText)
                             }
                         }
@@ -359,7 +359,7 @@ struct WorkoutSummarySheet: View {
                     .card()
                 }
                 Text("Calories are an estimate from your weight (\(Int(Burn.bodyWeightLb)) lb) and time lifting vs. on cardio. Tap the number to change it.")
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .card()
@@ -382,11 +382,11 @@ struct WorkoutSummarySheet: View {
     private func tile(_ value: String, _ label: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 22, weight: .heavy))
+                .font(.daily(size: 22, weight: .heavy))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(label).font(.caption).foregroundStyle(Palette.muted)
+            Text(label).font(.daily(.caption)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)

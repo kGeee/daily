@@ -115,7 +115,7 @@ struct SettingsView: View {
                         DataSettingsPage()
                     }
                     Text("Daily · version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.faint)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 6)
@@ -144,16 +144,16 @@ struct SettingsView: View {
     private var headerCard: some View {
         HStack(spacing: 14) {
             Image(systemName: "gearshape.fill")
-                .font(.system(size: 24, weight: .semibold))
+                .font(.daily(size: 24, weight: .semibold))
                 .foregroundStyle(Palette.heroOn)
                 .frame(width: 56, height: 56)
                 .background(Palette.heroOn.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("Settings")
-                    .font(.system(size: 28, weight: .heavy))
+                    .font(.daily(size: 28, weight: .heavy))
                     .foregroundStyle(Palette.heroOn)
                 Text(SettingsSummary.week(pattern))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.heroOn.opacity(0.85))
                     .lineLimit(2)
             }
@@ -174,16 +174,16 @@ struct SettingsView: View {
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.daily(size: 17, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: 40, height: 40)
                     .background(tint.opacity(0.14), in: Circle())
                 Spacer(minLength: 0)
                 Text(title)
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.ink)
                 Text(detail)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -202,16 +202,16 @@ struct SettingsView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.daily(size: 17, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: 40, height: 40)
                     .background(tint.opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline).foregroundStyle(Palette.ink)
-                    Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(title).font(.daily(.headline)).foregroundStyle(Palette.ink)
+                    Text(detail).font(.daily(.caption)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Palette.faint)
+                Image(systemName: "chevron.right").font(.daily(.caption).weight(.bold)).foregroundStyle(Palette.faint)
             }
             .padding(14)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -234,12 +234,12 @@ private struct SettingsPage<Content: View>: View {
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: symbol)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.daily(size: 20, weight: .semibold))
                         .foregroundStyle(tint)
                         .frame(width: 46, height: 46)
                         .background(tint.opacity(0.14), in: Circle())
                     Text(title)
-                        .font(.system(size: 26, weight: .heavy))
+                        .font(.daily(size: 26, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                 }
                 .listRowBackground(Color.clear)
@@ -455,7 +455,7 @@ struct CalendarSettingsPage: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(calendar.title)
                                     Text(calendar.source.title)
-                                        .font(.caption)
+                                        .font(.daily(.caption))
                                         .foregroundStyle(Palette.muted)
                                 }
                             }
@@ -492,7 +492,7 @@ struct AISettingsPage: View {
                 }
                 Button("Restore purchases") { Task { await store.restore() } }
                 if let message = store.message {
-                    Text(message).font(.footnote).foregroundStyle(Palette.muted)
+                    Text(message).font(.daily(.footnote)).foregroundStyle(Palette.muted)
                 }
             } footer: {
                 Text("Pro unlocks the AI features: the gym coach, meal estimates from photos, planning by voice, fridge ideas and meal plans.")
@@ -656,7 +656,7 @@ struct DataSettingsPage: View {
                 }
                 Button("Restore from a backup…") { importing = true }
                 if let backupMessage {
-                    Text(backupMessage).font(.footnote).foregroundStyle(Palette.muted)
+                    Text(backupMessage).font(.daily(.footnote)).foregroundStyle(Palette.muted)
                 }
             } header: {
                 Text("Backup")

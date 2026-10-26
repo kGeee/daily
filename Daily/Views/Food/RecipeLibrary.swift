@@ -51,7 +51,7 @@ struct RecipesSection: View {
                 emptyState
             } else if list.isEmpty {
                 Text(query.isEmpty ? "Nothing here yet." : "No recipes match \u{201C}\(query)\u{201D}.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 30)
@@ -115,7 +115,7 @@ struct RecipesSection: View {
             } label: {
                 if recipe.ratedFeeling == nil {
                     Image(systemName: "star")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.daily(size: 15, weight: .semibold))
                         .foregroundStyle(Palette.faint)
                         .frame(width: 44, height: 44)
                         .background(Palette.circle, in: Circle())
@@ -132,17 +132,17 @@ struct RecipesSection: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(recipe.name)
-                            .font(.subheadline.weight(.bold))
+                            .font(.daily(.subheadline).weight(.bold))
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                         Text([recipe.cardLine, recipe.macroLine].compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.faint)
                 }
                 .contentShape(Rectangle())
@@ -155,13 +155,13 @@ struct RecipesSection: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "book.closed")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.daily(size: 30, weight: .semibold))
                 .foregroundStyle(Palette.food)
             Text("No recipes yet")
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.ink)
             Text("Add one, or import from an Instagram reel, a screenshot or a friend's shared recipe.")
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
         }
@@ -173,7 +173,7 @@ struct RecipesSection: View {
     private func actionButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.bold))
+                .font(.daily(.subheadline).weight(.bold))
                 .foregroundStyle(Palette.foodText)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
@@ -203,7 +203,7 @@ struct RankRecipeSheet: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.daily(size: 15, weight: .bold))
                         .foregroundStyle(Palette.ink)
                         .frame(width: 36, height: 36)
                         .background(Palette.card, in: Circle())
@@ -216,10 +216,10 @@ struct RankRecipeSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(recipe.name)
-                        .font(.system(size: 28, weight: .heavy))
+                        .font(.daily(size: 28, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                     Text(recipe.cardLine)
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.muted)
                 }
                 if finished {
@@ -245,7 +245,7 @@ struct RankRecipeSheet: View {
     private var feelingView: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How was it?")
-                .font(.title3.weight(.bold))
+                .font(.daily(.title3).weight(.bold))
                 .foregroundStyle(Palette.ink)
             ForEach(RestaurantFeeling.allCases) { f in
                 Button {
@@ -253,12 +253,12 @@ struct RankRecipeSheet: View {
                 } label: {
                     HStack(spacing: 14) {
                         Image(systemName: f.symbol)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.daily(size: 18, weight: .semibold))
                             .foregroundStyle(f.color)
                             .frame(width: 44, height: 44)
                             .background(Palette.circle, in: Circle())
                         Text(f.title)
-                            .font(.headline)
+                            .font(.daily(.headline))
                             .foregroundStyle(Palette.ink)
                         Spacer()
                     }
@@ -272,7 +272,7 @@ struct RankRecipeSheet: View {
                     Ranking.remove(recipe, among: recipes)
                     dismiss()
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.muted)
             }
         }
@@ -284,11 +284,11 @@ struct RankRecipeSheet: View {
             let other = group[insertion.middle]
             VStack(alignment: .leading, spacing: 12) {
                 Text("Which did you like more?")
-                    .font(.title3.weight(.bold))
+                    .font(.daily(.title3).weight(.bold))
                     .foregroundStyle(Palette.ink)
                 compareCard(recipe, highlight: true) { answer(newIsBetter: true) }
                 Text("or")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.faint)
                     .frame(maxWidth: .infinity)
                 compareCard(other, highlight: false) { answer(newIsBetter: false) }
@@ -300,7 +300,7 @@ struct RankRecipeSheet: View {
                     Spacer()
                     Button("Change rating") { feeling = nil }
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.muted)
                 .padding(.top, 4)
             }
@@ -313,11 +313,11 @@ struct RankRecipeSheet: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(r.rankTitle)
-                    .font(.title3.weight(.heavy))
+                    .font(.daily(.title3).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
                 Text(r.rankSubtitle)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
@@ -338,7 +338,7 @@ struct RankRecipeSheet: View {
             ScoreBadge(score: score, feeling: feeling, size: 120)
                 .padding(.top, 20)
             Text("#\(place) of \(list.count) recipes")
-                .font(.title3.weight(.heavy))
+                .font(.daily(.title3).weight(.heavy))
                 .foregroundStyle(Palette.ink)
             DetailPrimaryButton(title: "Done", fill: Palette.food) { dismiss() }
                 .padding(.top, 10)

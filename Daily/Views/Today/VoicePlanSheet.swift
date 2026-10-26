@@ -78,7 +78,7 @@ struct VoicePlanSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 SectionLabel(text: "Plan out loud", color: Palette.commuteText)
                 Text("What's on " + (choice == .today ? "today" : day.formatted(.dateTime.weekday(.wide))) + "?")
-                    .font(.system(size: 28, weight: .heavy))
+                    .font(.daily(size: 28, weight: .heavy))
                     .foregroundStyle(Palette.ink)
             }
             PillSegment(DayChoice.allCases, selection: $choice) { $0.rawValue }
@@ -90,7 +90,7 @@ struct VoicePlanSheet: View {
             }
             TextField("e.g. Niners game from 1 to 4, then groceries and meal prep, gym, laundry, and some work at night",
                       text: $speech.transcript, axis: .vertical)
-                .font(.system(size: 19))
+                .font(.daily(size: 19))
                 .lineLimit(6...14)
                 .foregroundStyle(Palette.ink)
                 .padding(18)
@@ -103,7 +103,7 @@ struct VoicePlanSheet: View {
 
             if let message = speech.errorText ?? errorText {
                 Text(message)
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.gymText)
             }
         }
@@ -134,7 +134,7 @@ struct VoicePlanSheet: View {
                                 RoundedRectangle(cornerRadius: 5).fill(Palette.onAccent).frame(width: 22, height: 22)
                             } else {
                                 Image(systemName: "mic.fill")
-                                    .font(.system(size: 26, weight: .semibold))
+                                    .font(.daily(size: 26, weight: .semibold))
                                     .foregroundStyle(Palette.onAccent)
                             }
                         }
@@ -180,10 +180,10 @@ struct VoicePlanSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 SectionLabel(text: day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()), color: Palette.commuteText)
                 Text("Here's your plan")
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.daily(size: 26, weight: .heavy))
                     .foregroundStyle(Palette.ink)
                 if !summary.isEmpty {
-                    Text(summary).font(.subheadline).foregroundStyle(Palette.muted)
+                    Text(summary).font(.daily(.subheadline)).foregroundStyle(Palette.muted)
                 }
             }
             VStack(spacing: 0) {
@@ -197,7 +197,7 @@ struct VoicePlanSheet: View {
             .padding(.horizontal, 16)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             Text("Tap a time to change it. Untick anything you don't want.")
-                .font(.footnote)
+                .font(.daily(.footnote))
                 .foregroundStyle(Palette.muted)
         }
     }
@@ -208,7 +208,7 @@ struct VoicePlanSheet: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Image(systemName: d.kind.symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.daily(size: 17, weight: .semibold))
                     .foregroundStyle(d.kind.category.color)
                     .frame(width: 46, height: 46)
                     .background(Palette.circle, in: Circle())
@@ -217,15 +217,15 @@ struct VoicePlanSheet: View {
                         withAnimation(.snappy) { editing = open ? nil : d.id }
                     } label: {
                         Text(d.start.formatted(date: .omitted, time: .shortened) + " – " + d.end.formatted(date: .omitted, time: .shortened))
-                            .font(.caption.weight(.semibold))
+                            .font(.daily(.caption).weight(.semibold))
                             .foregroundStyle(Palette.commuteText)
                     }
                     .buttonStyle(.plain)
                     TextField("Title", text: draft.title)
-                        .font(.body.weight(.bold))
+                        .font(.daily(.body).weight(.bold))
                         .foregroundStyle(d.include ? Palette.ink : Palette.faint)
                     if !d.note.isEmpty {
-                        Text(d.note).font(.caption).foregroundStyle(Palette.muted).lineLimit(2)
+                        Text(d.note).font(.daily(.caption)).foregroundStyle(Palette.muted).lineLimit(2)
                     }
                 }
                 Spacer(minLength: 6)
@@ -233,7 +233,7 @@ struct VoicePlanSheet: View {
                     draft.wrappedValue.include.toggle()
                 } label: {
                     Image(systemName: d.include ? "checkmark.square.fill" : "square")
-                        .font(.title2)
+                        .font(.daily(.title2))
                         .foregroundStyle(d.include ? Palette.commute : Palette.idle)
                 }
                 .buttonStyle(.plain)

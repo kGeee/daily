@@ -29,11 +29,11 @@ struct ScoreBadge: View {
                 .strokeBorder(feeling?.color ?? Palette.idle, lineWidth: size > 50 ? 4 : 2.5)
             if let score {
                 Text(String(format: "%.1f", score))
-                    .font(.system(size: size * 0.34, weight: .heavy).monospacedDigit())
+                    .font(.daily(size: size * 0.34, weight: .heavy).monospacedDigit())
                     .foregroundStyle(feeling?.color ?? Palette.muted)
             } else {
                 Image(systemName: "bookmark.fill")
-                    .font(.system(size: size * 0.34, weight: .semibold))
+                    .font(.daily(size: size * 0.34, weight: .semibold))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -113,12 +113,12 @@ struct RestaurantsSection: View {
             Rectangle().fill(Palette.line).frame(width: 1, height: 36)
             VStack(spacing: 2) {
                 Text(favorite?.name ?? "—")
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text("your #1")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity)
@@ -131,11 +131,11 @@ struct RestaurantsSection: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 22, weight: .heavy))
+                .font(.daily(size: 22, weight: .heavy))
                 .foregroundStyle(Palette.ink)
                 .contentTransition(.numericText())
             Text(label)
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
         }
@@ -145,7 +145,7 @@ struct RestaurantsSection: View {
     private func addButton(_ title: String, symbol: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.bold))
+                .font(.daily(.subheadline).weight(.bold))
                 .foregroundStyle(filled ? Palette.onAccent : Palette.foodText)
                 .frame(maxWidth: .infinity)
                 .frame(height: 46)
@@ -169,7 +169,7 @@ struct RestaurantsSection: View {
             TextField("Search your places", text: $filter)
                 .submitLabel(.search)
         }
-        .font(.subheadline)
+        .font(.daily(.subheadline))
         .padding(.horizontal, 14)
         .frame(height: 44)
         .background(Palette.card, in: Capsule())
@@ -205,7 +205,7 @@ struct RestaurantsSection: View {
                             }
                             .buttonStyle(.plain)
                             Button("Rank") { ranking = r }
-                                .font(.caption.weight(.heavy))
+                                .font(.daily(.caption).weight(.heavy))
                                 .foregroundStyle(Palette.onAccent)
                                 .padding(.horizontal, 12)
                                 .frame(height: 30)
@@ -249,23 +249,23 @@ struct RestaurantsSection: View {
     private func rowLabel(_ r: Restaurant, rank: Int?, score: Double?, visits: Int) -> some View {
         HStack(spacing: 12) {
             Text(rank.map { "\($0)" } ?? "–")
-                .font(.subheadline.weight(.heavy).monospacedDigit())
+                .font(.daily(.subheadline).weight(.heavy).monospacedDigit())
                 .foregroundStyle(Palette.faint)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.name)
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 Text(Self.rowSubtitle(r, visits: visits))
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             if let rating = r.yelpRating ?? r.googleRating, rating > 0 {
                 Label(String(format: "%.1f", rating), systemImage: "star.fill")
-                    .font(.caption2.weight(.bold))
+                    .font(.daily(.caption2).weight(.bold))
                     .foregroundStyle(Palette.gymText)
                     .labelStyle(.titleAndIcon)
             }
@@ -290,8 +290,8 @@ struct RestaurantsSection: View {
                                     .foregroundStyle(Palette.food)
                                     .frame(width: 26)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.name).font(.subheadline.weight(.bold)).foregroundStyle(Palette.ink)
-                                    Text(r.subtitle).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                                    Text(r.name).font(.daily(.subheadline).weight(.bold)).foregroundStyle(Palette.ink)
+                                    Text(r.subtitle).font(.daily(.caption)).foregroundStyle(Palette.muted).lineLimit(1)
                                 }
                                 Spacer(minLength: 6)
                             }
@@ -299,7 +299,7 @@ struct RestaurantsSection: View {
                         }
                         .buttonStyle(.plain)
                         Button("Been") { ranking = r }
-                            .font(.caption.weight(.heavy))
+                            .font(.daily(.caption).weight(.heavy))
                             .foregroundStyle(Palette.foodText)
                             .padding(.horizontal, 12)
                             .frame(height: 30)
@@ -343,7 +343,7 @@ struct RestaurantsSection: View {
                 legend(Palette.danger, "Didn't like")
                 legend(Palette.idle, "Want to try")
             }
-            .font(.caption2.weight(.semibold))
+            .font(.daily(.caption2).weight(.semibold))
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -361,8 +361,8 @@ struct RestaurantsSection: View {
 
     private func emptyCard(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline).foregroundStyle(Palette.ink)
-            Text(text).font(.subheadline).foregroundStyle(Palette.muted)
+            Text(title).font(.daily(.headline)).foregroundStyle(Palette.ink)
+            Text(text).font(.daily(.subheadline)).foregroundStyle(Palette.muted)
         }
         .card()
     }

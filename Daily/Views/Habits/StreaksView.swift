@@ -21,7 +21,7 @@ struct StreaksView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         SectionLabel(text: "Keep it going", color: Palette.gymText)
                         Text("Streaks")
-                            .font(.system(size: 30, weight: .heavy))
+                            .font(.daily(size: 30, weight: .heavy))
                             .foregroundStyle(Palette.ink)
                     }
                     if let s = current, s.unit == "days" {
@@ -43,7 +43,7 @@ struct StreaksView: View {
                         Image(systemName: "snowflake")
                             .foregroundStyle(Palette.waterText)
                         Text("Each week you hit a streak's goal most days, you earn a freeze (up to 2). A missed day uses one instead of breaking the streak.")
-                            .font(.footnote)
+                            .font(.daily(.footnote))
                             .foregroundStyle(Palette.waterText)
                     }
                     .padding(14)
@@ -64,20 +64,20 @@ struct StreaksView: View {
     private func row(_ s: ScoreBuilder.StreakSummary) -> some View {
         HStack(spacing: 12) {
             Image(systemName: s.symbol)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.daily(size: 16, weight: .semibold))
                 .foregroundStyle(s.current > 0 ? Palette.gym : Palette.faint)
                 .frame(width: 42, height: 42)
                 .background(Palette.circle, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
-                Text(s.title).font(.subheadline.weight(.bold)).foregroundStyle(Palette.ink)
-                Text("Best \(s.best) \(s.unit)").font(.caption).foregroundStyle(Palette.muted)
+                Text(s.title).font(.daily(.subheadline).weight(.bold)).foregroundStyle(Palette.ink)
+                Text("Best \(s.best) \(s.unit)").font(.daily(.caption)).foregroundStyle(Palette.muted)
             }
             Spacer()
             if s.unit == "days" {
                 HStack(spacing: 3) {
                     ForEach(0..<Streaks.maxFreezes, id: \.self) { i in
                         Image(systemName: "snowflake")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.daily(size: 10, weight: .bold))
                             .foregroundStyle(i < s.freezes ? Palette.waterText : Palette.faint)
                             .frame(width: 22, height: 22)
                             .background(i < s.freezes ? Palette.waterTint : Palette.circle, in: Circle())
@@ -86,7 +86,7 @@ struct StreaksView: View {
                 .accessibilityLabel("\(s.freezes) freezes saved")
             }
             Text("\(s.current)")
-                .font(.system(size: 22, weight: .heavy))
+                .font(.daily(size: 22, weight: .heavy))
                 .foregroundStyle(Palette.ink)
                 .frame(minWidth: 40, alignment: .trailing)
         }
@@ -103,10 +103,10 @@ struct StreaksView: View {
         let days = (0..<42).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(s.title).font(.headline).foregroundStyle(Palette.ink)
+                Text(s.title).font(.daily(.headline)).foregroundStyle(Palette.ink)
                 Spacer()
                 Label("\(s.current)", systemImage: "flame.fill")
-                    .font(.title2.weight(.heavy))
+                    .font(.daily(.title2).weight(.heavy))
                     .foregroundStyle(Palette.gymText)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 14), spacing: 4) {
@@ -139,7 +139,7 @@ struct StreaksView: View {
     private func legend(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 10, height: 10)
-            Text(text).font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
+            Text(text).font(.daily(.caption2).weight(.semibold)).foregroundStyle(Palette.muted)
         }
     }
 }
@@ -223,21 +223,21 @@ struct DayClosedOverlay: View {
             VStack(spacing: 12) {
                 ScoreRings(score: score, size: 150) {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 40, weight: .heavy))
+                        .font(.daily(size: 40, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                 }
                 Text("Perfect day")
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.daily(size: 26, weight: .heavy))
                     .foregroundStyle(Palette.ink)
                 Text(closedThisWeek > 1
                      ? "Every point today. That's \(closedThisWeek) perfect days this week."
                      : "Every point today. Nice work.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
                     .multilineTextAlignment(.center)
                 if streak > 1 {
                     Label("\(streak)-day streak", systemImage: "flame.fill")
-                        .font(.footnote.weight(.bold))
+                        .font(.daily(.footnote).weight(.bold))
                         .foregroundStyle(Palette.gymText)
                         .padding(.horizontal, 12)
                         .frame(height: 32)

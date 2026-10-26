@@ -113,7 +113,7 @@ struct MonthView: View {
             HStack(spacing: 6) {
                 ForEach(Array(MonthGrid.weekdaySymbols().enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.leading, 6)
@@ -146,7 +146,7 @@ struct MonthView: View {
         return VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(day.formatted(.dateTime.day()))
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(.daily(size: 13, weight: .heavy))
                     .foregroundStyle(isToday ? Palette.onAccent : Palette.ink)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(isToday ? Palette.commute : Color.clear))
@@ -157,7 +157,7 @@ struct MonthView: View {
             }
             ForEach(Array(dayEvents.prefix(3).enumerated()), id: \.offset) { _, event in
                 Text(event.title)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.daily(size: 11, weight: .bold))
                     .foregroundStyle(Palette.onAccent)
                     .lineLimit(1)
                     .padding(.horizontal, 6)
@@ -167,7 +167,7 @@ struct MonthView: View {
             }
             if dayEvents.count > 3 {
                 Text("+\(dayEvents.count - 3) more")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.daily(size: 10, weight: .semibold))
                     .foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 0)
@@ -197,7 +197,7 @@ struct MonthView: View {
             VStack(alignment: .leading, spacing: 2) {
                 SectionLabel(text: month.formatted(.dateTime.year()))
                 Text(month.formatted(.dateTime.month(.wide)))
-                    .font(.system(size: 30, weight: .heavy))
+                    .font(.daily(size: 30, weight: .heavy))
                     .foregroundStyle(Palette.ink)
             }
             Spacer()
@@ -212,7 +212,7 @@ struct MonthView: View {
     private func circleButton(_ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.ink)
                 .frame(width: 36, height: 36)
                 .background(Palette.card, in: Circle())
@@ -227,7 +227,7 @@ struct MonthView: View {
             LazyVGrid(columns: columns, spacing: 2) {
                 ForEach(Array(MonthGrid.weekdaySymbols().enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption2.weight(.bold))
+                        .font(.daily(.caption2).weight(.bold))
                         .foregroundStyle(Palette.faint)
                 }
             }
@@ -254,7 +254,7 @@ struct MonthView: View {
         } label: {
             VStack(spacing: 3) {
                 Text(day.formatted(.dateTime.day()))
-                    .font(.system(size: 15, weight: isToday || isSelected ? .heavy : .semibold))
+                    .font(.daily(size: 15, weight: isToday || isSelected ? .heavy : .semibold))
                     .foregroundStyle(isSelected ? Palette.onAccent : (isToday ? Palette.commuteText : Palette.ink))
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(isSelected ? Palette.commute : Color.clear))
@@ -283,10 +283,10 @@ struct MonthView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(selected.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .font(.system(size: 20, weight: .heavy))
+                        .font(.daily(size: 20, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                     Text(type?.title ?? "Day off")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(type?.color ?? Palette.muted)
                 }
                 Spacer()
@@ -295,13 +295,13 @@ struct MonthView: View {
                         openDay(selected)
                         dismiss()
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.commuteText)
                 }
             }
             if dayEvents.isEmpty {
                 Text("Nothing scheduled yet")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
             } else {
                 ForEach(dayEvents) { event in
@@ -317,7 +317,7 @@ struct MonthView: View {
                 newEventDay = DayRef(date: selected)
             } label: {
                 Label("Add to " + selected.formatted(.dateTime.month(.abbreviated).day()), systemImage: "plus")
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -332,22 +332,22 @@ struct MonthView: View {
         let block = event.block(on: selected)
         return HStack(spacing: 12) {
             Image(systemName: event.kind.symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.daily(size: 15, weight: .semibold))
                 .foregroundStyle(event.kind.category.color)
                 .frame(width: 36, height: 36)
                 .background(Palette.circle, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 Text(timeLabel(block) + (event.repeats == .none ? "" : " · " + event.repeats.title))
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
+                .font(.daily(.caption).weight(.bold))
                 .foregroundStyle(Palette.faint)
         }
         .contentShape(Rectangle())

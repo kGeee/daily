@@ -105,7 +105,7 @@ struct CheckInSheet: View {
                         }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.daily(size: 15, weight: .bold))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 36, height: 36)
                             .background(Palette.card.opacity(0.92), in: Circle())
@@ -123,7 +123,7 @@ struct CheckInSheet: View {
                         }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.daily(size: 15, weight: .bold))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 36, height: 36)
                             .background(Palette.card.opacity(0.92), in: Circle())
@@ -133,12 +133,12 @@ struct CheckInSheet: View {
         } else {
             VStack(spacing: 14) {
                 Image(systemName: "camera.fill")
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.daily(size: 28, weight: .semibold))
                     .foregroundStyle(Palette.focus)
                     .frame(width: 64, height: 64)
                     .background(Palette.focusTint, in: Circle())
                 Text("Snap a photo or a short clip (up to 30 seconds)")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.muted)
                     .multilineTextAlignment(.center)
                 PhotoSourceButtons(tint: Palette.focus, onPhoto: { data in
@@ -264,16 +264,16 @@ struct CheckInCard: View {
                 if prompt {
                     HStack(spacing: 12) {
                         Image(systemName: "camera.fill")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.daily(size: 18, weight: .semibold))
                             .foregroundStyle(Palette.focus)
                             .frame(width: 44, height: 44)
                             .background(Palette.focusTint, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Midday check-in")
-                                .font(.headline)
+                                .font(.daily(.headline))
                                 .foregroundStyle(Palette.ink)
                             Text("How's today going? Snap whatever's in front of you.")
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                         }
                     }
@@ -286,10 +286,10 @@ struct CheckInCard: View {
                             SectionLabel(text: "This week")
                             Spacer()
                             Text("Journal")
-                                .font(.subheadline.weight(.bold))
+                                .font(.daily(.subheadline).weight(.bold))
                                 .foregroundStyle(Palette.commuteText)
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
+                                .font(.daily(.caption).weight(.bold))
                                 .foregroundStyle(Palette.commuteText)
                         }
                     }
@@ -304,7 +304,7 @@ struct CheckInCard: View {
                                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                             .overlay(alignment: .bottomLeading) {
                                                 Text(item.date.formatted(.dateTime.weekday(.abbreviated)))
-                                                    .font(.system(size: 10, weight: .bold))
+                                                    .font(.daily(size: 10, weight: .bold))
                                                     .foregroundStyle(Palette.onAccent)
                                                     .padding(.horizontal, 5)
                                                     .padding(.vertical, 2)
@@ -393,7 +393,7 @@ struct JournalView: View {
                 newPhoto = PhotoDraft(data: nil)
             } label: {
                 Label("Check in", systemImage: "camera.fill")
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.onAccent)
                     .padding(.horizontal, 16)
                     .frame(height: 40)
@@ -413,7 +413,7 @@ struct JournalView: View {
                 SectionLabel(text: "Last 7 days")
                 Spacer()
                 Text(checkIns == 1 ? "1 check-in" : "\(checkIns) check-ins")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.muted)
             }
             HStack(spacing: 0) {
@@ -424,11 +424,11 @@ struct JournalView: View {
                                 .fill(d.mood?.color.opacity(0.18) ?? Palette.circle)
                             if let mood = d.mood {
                                 Image(systemName: mood.symbol)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.daily(size: 13, weight: .semibold))
                                     .foregroundStyle(mood.color)
                             } else if d.photoCount > 0 {
                                 Image(systemName: "photo")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.daily(size: 12, weight: .semibold))
                                     .foregroundStyle(Palette.muted)
                             }
                         }
@@ -439,7 +439,7 @@ struct JournalView: View {
                             }
                         }
                         Text(d.day.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2.weight(.bold))
+                            .font(.daily(.caption2).weight(.bold))
                             .foregroundStyle(Calendar.current.isDateInToday(d.day) ? Palette.ink : Palette.faint)
                     }
                     .frame(maxWidth: .infinity)
@@ -452,15 +452,15 @@ struct JournalView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Image(systemName: "camera.on.rectangle")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.daily(size: 30, weight: .semibold))
                 .foregroundStyle(Palette.focus)
                 .frame(width: 66, height: 66)
                 .background(Palette.focusTint, in: Circle())
             Text("Your days, in photos")
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.ink)
             Text("Check in around midday with whatever's in front of you. Meal photos show up here too.")
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
             DetailPrimaryButton(title: "First check-in", symbol: "camera.fill", fill: Palette.focus) {
@@ -479,11 +479,11 @@ struct JournalView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(JournalItem.dayLabel(for: day))
-                    .font(.title3.weight(.heavy))
+                    .font(.daily(.title3).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Spacer()
                 Text(items.count == 1 ? "1 moment" : "\(items.count) moments")
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.faint)
             }
             .padding(.top, 6)
@@ -512,7 +512,7 @@ struct JournalView: View {
             .overlay {
                 if item.hasVideo {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.daily(size: 22, weight: .bold))
                         .foregroundStyle(Palette.heroOn)
                         .frame(width: 58, height: 58)
                         .background(Palette.scrim.opacity(0.45), in: Circle())
@@ -528,13 +528,13 @@ struct JournalView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Text(item.date.formatted(date: .omitted, time: .shortened))
-                            .font(.caption.weight(.bold))
+                            .font(.daily(.caption).weight(.bold))
                             .foregroundStyle(Palette.heroOn.opacity(0.85))
                         tag(item, onPhoto: true)
                     }
                     if !item.caption.isEmpty {
                         Text(item.caption)
-                            .font(.headline)
+                            .font(.daily(.headline))
                             .foregroundStyle(Palette.heroOn)
                             .lineLimit(3)
                             .multilineTextAlignment(.leading)
@@ -555,12 +555,12 @@ struct JournalView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text(item.date.formatted(date: .omitted, time: .shortened))
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.muted)
                     tag(item, onPhoto: false)
                 }
                 Text(item.caption.isEmpty ? "Checked in" : item.caption)
-                    .font(.body.weight(.semibold))
+                    .font(.daily(.body).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.leading)
             }
@@ -578,7 +578,7 @@ struct JournalView: View {
         case .checkIn(let e):
             if let mood = e.mood {
                 Label(mood.title, systemImage: mood.symbol)
-                    .font(.caption2.weight(.bold))
+                    .font(.daily(.caption2).weight(.bold))
                     .foregroundStyle(onPhoto ? Palette.heroOn : mood.color)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -587,7 +587,7 @@ struct JournalView: View {
         case .meal(let m):
             let place = m.restaurantID.flatMap { id in restaurants.first { $0.id == id }?.name }
             Label(place ?? m.slot.title, systemImage: "fork.knife")
-                .font(.caption2.weight(.bold))
+                .font(.daily(.caption2).weight(.bold))
                 .foregroundStyle(onPhoto ? Palette.heroOn : Palette.foodText)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
@@ -601,7 +601,7 @@ struct JournalView: View {
     private func grid(_ items: [JournalItem]) -> some View {
         if items.isEmpty {
             Text("No photos yet. Check-ins without a photo show in Feed.")
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 30)
@@ -620,14 +620,14 @@ struct JournalView: View {
                             .overlay(alignment: .topTrailing) {
                                 if item.hasVideo {
                                     Image(systemName: "play.fill")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .font(.daily(size: 9, weight: .bold))
                                         .foregroundStyle(Palette.heroOn)
                                         .frame(width: 20, height: 20)
                                         .background(Palette.scrim.opacity(0.45), in: Circle())
                                         .padding(5)
                                 } else if item.isMeal {
                                     Image(systemName: "fork.knife")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .font(.daily(size: 9, weight: .bold))
                                         .foregroundStyle(Palette.heroOn)
                                         .frame(width: 20, height: 20)
                                         .background(Palette.scrim.opacity(0.45), in: Circle())

@@ -115,7 +115,7 @@ struct DayScoreCard: View {
                 HStack(spacing: 16) {
                     ScoreRings(score: score, size: 84) {
                         Text(score.label)
-                            .font(.system(size: 19, weight: .heavy).monospacedDigit())
+                            .font(.daily(size: 19, weight: .heavy).monospacedDigit())
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
@@ -127,13 +127,13 @@ struct DayScoreCard: View {
                         }
                         if let hint = score.hint {
                             Text(hint)
-                                .font(.caption.weight(.semibold))
+                                .font(.daily(.caption).weight(.semibold))
                                 .foregroundStyle(Palette.muted)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                         } else {
                             Label("Every point today", systemImage: "checkmark.seal.fill")
-                                .font(.caption.weight(.bold))
+                                .font(.daily(.caption).weight(.bold))
                                 .foregroundStyle(Palette.foodText)
                         }
                     }
@@ -150,7 +150,7 @@ struct DayScoreCard: View {
                     HStack(spacing: 8) {
                         ForEach(going.prefix(3)) { s in
                             Label("\(s.current) " + shortLabel(s), systemImage: s.symbol)
-                                .font(.footnote.weight(.bold))
+                                .font(.daily(.footnote).weight(.bold))
                                 .foregroundStyle(Palette.gymText)
                                 .lineLimit(1)
                                 .padding(.horizontal, 12)
@@ -182,11 +182,11 @@ struct DayScoreCard: View {
         HStack(spacing: 8) {
             Circle().fill(ring.color).frame(width: 8, height: 8)
             Text(ring.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.ink)
             Spacer(minLength: 4)
             Text("\(score.points(in: ring))/\(score.items(in: ring).count)")
-                .font(.subheadline.weight(.heavy).monospacedDigit())
+                .font(.daily(.subheadline).weight(.heavy).monospacedDigit())
                 .foregroundStyle(Palette.ink)
         }
     }
@@ -204,12 +204,12 @@ struct ScoreDetailSheet: View {
                 ScoreRings(score: score, size: 170) {
                     VStack(spacing: 0) {
                         Text(score.label)
-                            .font(.system(size: 34, weight: .heavy).monospacedDigit())
+                            .font(.daily(size: 34, weight: .heavy).monospacedDigit())
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
                         Text("POINTS")
-                            .font(.caption2.weight(.bold))
+                            .font(.daily(.caption2).weight(.bold))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -218,17 +218,17 @@ struct ScoreDetailSheet: View {
                 .padding(.top, 24)
                 if let best = bestThisWeek {
                     Text("Best this week: \(best.score)% on \(best.day.formatted(.dateTime.weekday(.wide)))")
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.muted)
                 }
                 ForEach(ScoreRing.allCases.filter { !score.items(in: $0).isEmpty }) { ring in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
                             Circle().fill(ring.color).frame(width: 10, height: 10)
-                            Text(ring.title).font(.headline).foregroundStyle(Palette.ink)
+                            Text(ring.title).font(.daily(.headline)).foregroundStyle(Palette.ink)
                             Spacer()
                             Text("\(score.points(in: ring))/\(score.items(in: ring).count)")
-                                .font(.subheadline.weight(.heavy).monospacedDigit())
+                                .font(.daily(.subheadline).weight(.heavy).monospacedDigit())
                                 .foregroundStyle(ring.color)
                         }
                         ForEach(score.items(in: ring)) { item in
@@ -239,18 +239,18 @@ struct ScoreDetailSheet: View {
                                         .background(Circle().fill(item.isDone ? ring.color : Color.clear))
                                     if item.isDone {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 11, weight: .heavy))
+                                            .font(.daily(size: 11, weight: .heavy))
                                             .foregroundStyle(Palette.onAccent)
                                     }
                                 }
                                 .frame(width: 22, height: 22)
                                 Text(item.title)
-                                    .font(.subheadline)
+                                    .font(.daily(.subheadline))
                                     .foregroundStyle(item.isDone ? Palette.ink : Palette.muted)
                                 Spacer()
                                 if !item.isDone && item.progress > 0 {
                                     Text("\(Int((item.progress * 100).rounded()))%")
-                                        .font(.caption.weight(.bold))
+                                        .font(.daily(.caption).weight(.bold))
                                         .foregroundStyle(Palette.faint)
                                 }
                             }

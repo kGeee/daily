@@ -37,7 +37,7 @@ struct ActiveWorkoutView: View {
                     onFinish(session)
                 } label: {
                     Text("Finish workout")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.onAccent)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Palette.gym, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -59,21 +59,21 @@ struct ActiveWorkoutView: View {
             VStack(alignment: .leading, spacing: 2) {
                 SectionLabel(text: "Gym · started " + session.date.formatted(date: .omitted, time: .shortened))
                 Text("\(session.templateName) day")
-                    .font(.system(size: 30, weight: .heavy))
+                    .font(.daily(size: 30, weight: .heavy))
                     .foregroundStyle(Palette.ink)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 SectionLabel(text: "Elapsed")
                 Text(session.date, style: .timer)
-                    .font(.title3.weight(.heavy).monospacedDigit())
+                    .font(.daily(.title3).weight(.heavy).monospacedDigit())
                     .foregroundStyle(Palette.gymText)
             }
             Menu {
                 Button("Discard workout", role: .destructive) { confirmDiscard = true }
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.title3)
+                    .font(.daily(.title3))
                     .foregroundStyle(Palette.muted)
                     .frame(width: 44, height: 44)
             }
@@ -100,9 +100,9 @@ struct ActiveWorkoutView: View {
             HStack(spacing: 12) {
                 if let restEnd, restEnd > tl.date {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("REST").font(.caption2.weight(.heavy)).opacity(0.7)
+                        Text("REST").font(.daily(.caption2).weight(.heavy)).opacity(0.7)
                         Text(Pomodoro.clock(restEnd.timeIntervalSince(tl.date)))
-                            .font(.system(size: 26, weight: .heavy).monospacedDigit())
+                            .font(.daily(size: 26, weight: .heavy).monospacedDigit())
                     }
                     Spacer()
                     Button("+30s") {
@@ -116,27 +116,27 @@ struct ActiveWorkoutView: View {
                             }
                         }
                     }
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .padding(.horizontal, 12)
                     .frame(height: 34)
                     .background(Palette.bg.opacity(0.15), in: Capsule())
                     Button("Skip") { self.restEnd = nil }
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                         .padding(.horizontal, 12)
                         .frame(height: 34)
                         .background(Palette.bg.opacity(0.15), in: Capsule())
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("BURNED SO FAR").font(.caption2.weight(.heavy)).opacity(0.7)
+                        Text("BURNED SO FAR").font(.daily(.caption2).weight(.heavy)).opacity(0.7)
                         HStack(spacing: 4) {
                             Image(systemName: "flame.fill").foregroundStyle(Palette.gym)
                             Text("\(Burn.estimate(for: session, until: tl.date)) cal")
-                                .font(.system(size: 22, weight: .heavy).monospacedDigit())
+                                .font(.daily(size: 22, weight: .heavy).monospacedDigit())
                         }
                     }
                     Spacer()
                     Text("Check off a set to start a \(restSeconds)s rest")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .opacity(0.7)
                         .multilineTextAlignment(.trailing)
                 }
@@ -161,9 +161,9 @@ struct ActiveWorkoutView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(next.title + " · " + (next.isEstimate ? "~" : "") + next.start.formatted(date: .omitted, time: .shortened))
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                     Text("Wrap up by " + leaveBy.formatted(date: .omitted, time: .shortened) + " to make it")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .opacity(0.75)
                 }
                 Spacer()
@@ -187,11 +187,11 @@ struct ActiveWorkoutView: View {
             }
             Stepper(value: $session.cardioMinutes, in: 0...180, step: 5) {
                 Text(session.cardioMinutes == 0 ? "None" : "\(session.cardioMinutes) min")
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.ink)
             }
             TextField("e.g. Incline walk, 12%, 3.0 mph", text: $session.cardioNote)
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .padding(10)
                 .background(Palette.card2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
@@ -216,11 +216,11 @@ struct ExerciseCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(exercise)
-                    .font(.headline.weight(.heavy))
+                    .font(.daily(.headline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Spacer()
                 Text(GymHistory.summary(last) ?? "First time")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
             HStack(spacing: 8) {
@@ -229,7 +229,7 @@ struct ExerciseCard: View {
                 Text("REPS").frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(width: 44, height: 1)
             }
-            .font(.caption2.weight(.bold))
+            .font(.daily(.caption2).weight(.bold))
             .foregroundStyle(Palette.muted)
 
             if let target = Coach.target(lastSets: last),
@@ -245,9 +245,9 @@ struct ExerciseCard: View {
                         Text("Coach: \(Coach.format(target.weight)) × \(target.reps) · \(target.reason)")
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 4)
-                        Text("Apply").font(.footnote.weight(.heavy))
+                        Text("Apply").font(.daily(.footnote).weight(.heavy))
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(.daily(.footnote).weight(.semibold))
                     .foregroundStyle(Palette.gymText)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
@@ -264,7 +264,7 @@ struct ExerciseCard: View {
                 addSet()
             } label: {
                 Text("+ Add set")
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                     .foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .background(
@@ -294,18 +294,18 @@ struct SetRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("\(entry.index + 1)")
-                .font(.subheadline.weight(.heavy))
+                .font(.daily(.subheadline).weight(.heavy))
                 .foregroundStyle(Palette.ink)
                 .frame(width: 34, alignment: .leading)
             TextField("0", value: $entry.weight, format: .number)
                 .platformKeyboard(.decimalPad)
-                .font(.body.weight(.bold))
+                .font(.daily(.body).weight(.bold))
                 .padding(.horizontal, 10)
                 .frame(height: 40)
                 .background(Palette.card2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             TextField("0", value: $entry.reps, format: .number)
                 .platformKeyboard(.numberPad)
-                .font(.body.weight(.bold))
+                .font(.daily(.body).weight(.bold))
                 .padding(.horizontal, 10)
                 .frame(height: 40)
                 .background(Palette.card2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -317,7 +317,7 @@ struct SetRow: View {
                 }
             } label: {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 16, weight: .heavy))
+                    .font(.daily(size: 16, weight: .heavy))
                     .foregroundStyle(entry.isDone ? Palette.onAccent : Palette.gym)
                     .frame(width: 44, height: 40)
                     .background(entry.isDone ? Palette.gym : Color.clear,

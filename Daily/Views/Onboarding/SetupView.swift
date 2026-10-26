@@ -76,7 +76,7 @@ struct SetupView: View {
             Button(page == .calendar || page == .alerts ? "Not now" : "Skip") {
                 if page == .calendar || page == .alerts { go(1) } else { onFinish() }
             }
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.muted)
         }
         .padding(.horizontal, 20)
@@ -100,7 +100,7 @@ struct SetupView: View {
                     go(-1)
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.ink)
                         .frame(width: 56, height: 56)
                         .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -201,11 +201,11 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: eyebrow, color: Palette.commuteText)
             Text(text)
-                .font(.system(size: 30, weight: .heavy))
+                .font(.daily(size: 30, weight: .heavy))
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(sub)
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -218,7 +218,7 @@ struct SetupView: View {
             HStack(spacing: -10) {
                 ForEach(Array(["car.fill", "tram.fill", "bus.fill", "bicycle", "dumbbell.fill"].enumerated()), id: \.offset) { i, symbol in
                     Image(systemName: symbol)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.daily(size: 20, weight: .semibold))
                         .foregroundStyle([Palette.water, Palette.caltrain, Palette.commute, Palette.food, Palette.gym][i])
                         .frame(width: 56, height: 56)
                         .background(Palette.card, in: Circle())
@@ -241,11 +241,11 @@ struct SetupView: View {
     private func bullet(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.daily(size: 15, weight: .semibold))
                 .foregroundStyle(Palette.commute)
                 .frame(width: 30)
             Text(text)
-                .font(.subheadline.weight(.medium))
+                .font(.daily(.subheadline).weight(.medium))
                 .foregroundStyle(Palette.ink)
         }
     }
@@ -287,20 +287,20 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Image(systemName: mode.symbol)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.daily(size: 18, weight: .semibold))
                         .foregroundStyle(isOn ? Palette.onAccent : Palette.commute)
                         .frame(width: 42, height: 42)
                         .background(isOn ? Palette.commute : Palette.commuteTint, in: Circle())
                     Spacer()
                     Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
+                        .font(.daily(.title3))
                         .foregroundStyle(isOn ? Palette.commute : Palette.idle)
                 }
                 Text(mode.title)
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.ink)
                 Text(mode.blurb)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -329,11 +329,11 @@ struct SetupView: View {
     private func sectionHeader(_ mode: CommuteMode) -> some View {
         HStack(spacing: 10) {
             Image(systemName: mode.symbol)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.daily(size: 14, weight: .semibold))
                 .foregroundStyle(Palette.commute)
                 .frame(width: 32, height: 32)
                 .background(Palette.commuteTint, in: Circle())
-            Text(mode.title).font(.headline).foregroundStyle(Palette.ink)
+            Text(mode.title).font(.daily(.headline)).foregroundStyle(Palette.ink)
         }
         .padding(.top, 14)
         .padding(.bottom, 4)
@@ -378,7 +378,7 @@ struct SetupView: View {
                 DetailDivider()
                 VStack(alignment: .leading, spacing: 10) {
                     Text("From the station to work")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.ink)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -414,7 +414,7 @@ struct SetupView: View {
             DetailCard {
                 sectionHeader(mode)
                 Text("Nothing to set up: home days just have work on the timeline.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.muted)
                     .padding(.bottom, 14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -437,7 +437,7 @@ struct SetupView: View {
 
     private func chipRow(_ label: String, _ selection: Binding<CommuteMode>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+            Text(label).font(.daily(.subheadline).weight(.semibold)).foregroundStyle(Palette.ink)
             modeChips(selection)
         }
         .padding(.vertical, 12)
@@ -493,13 +493,13 @@ struct SetupView: View {
     private func toggleLabel(_ symbol: String, _ tint: Color, _ title: String, _ sub: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.daily(size: 15, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 36, height: 36)
                 .background(Palette.circle, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(Palette.ink)
-                Text(sub).font(.caption).foregroundStyle(Palette.muted)
+                Text(title).font(.daily(.headline)).foregroundStyle(Palette.ink)
+                Text(sub).font(.daily(.caption)).foregroundStyle(Palette.muted)
             }
         }
     }
@@ -516,7 +516,7 @@ struct SetupView: View {
                 ForEach(0..<7, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Self.weekdayNames[i])
-                            .font(.subheadline.weight(.bold))
+                            .font(.daily(.subheadline).weight(.bold))
                             .foregroundStyle(Palette.ink)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -552,16 +552,16 @@ struct SetupView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: goal.symbol)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.daily(size: 15, weight: .semibold))
                                 .foregroundStyle(on ? Palette.onAccent : Palette.commute)
                                 .frame(width: 38, height: 38)
                                 .background(on ? Palette.commute : Palette.commuteTint, in: Circle())
                             Text(goal.title)
-                                .font(.headline)
+                                .font(.daily(.headline))
                                 .foregroundStyle(Palette.ink)
                             Spacer()
                             Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
+                                .font(.daily(.title3))
                                 .foregroundStyle(on ? Palette.commute : Palette.idle)
                         }
                         .padding(14)
@@ -576,7 +576,7 @@ struct SetupView: View {
                 }
             }
             Text("\(answers.goals.count) of \(SetupGoal.maxPicked) picked")
-                .font(.caption.weight(.semibold))
+                .font(.daily(.caption).weight(.semibold))
                 .foregroundStyle(Palette.muted)
         }
     }
@@ -602,13 +602,13 @@ struct SetupView: View {
     private func pitchRow(_ symbol: String, _ tint: Color, _ title: String, _ sub: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.daily(size: 15, weight: .semibold))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 36, height: 36)
                 .background(tint, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(Palette.ink)
-                Text(sub).font(.caption).foregroundStyle(Palette.muted)
+                Text(title).font(.daily(.headline)).foregroundStyle(Palette.ink)
+                Text(sub).font(.daily(.caption)).foregroundStyle(Palette.muted)
             }
             Spacer()
         }
@@ -621,10 +621,10 @@ struct SetupView: View {
             DetailCard {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Body weight").font(.body).foregroundStyle(Palette.ink)
+                        Text("Body weight").font(.daily(.body)).foregroundStyle(Palette.ink)
                         Spacer()
                         Text("\(answers.bodyWeight) lb")
-                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .font(.daily(.subheadline).weight(.bold).monospacedDigit())
                             .foregroundStyle(Palette.ink)
                     }
                     Slider(value: Binding(get: { Double(answers.bodyWeight) },
@@ -636,10 +636,10 @@ struct SetupView: View {
                 .padding(.vertical, 12)
                 DetailDivider()
                 HStack {
-                    Text("Protein a day").font(.body).foregroundStyle(Palette.ink)
+                    Text("Protein a day").font(.daily(.body)).foregroundStyle(Palette.ink)
                     Spacer()
                     Text("\(answers.proteinTarget) g")
-                        .font(.headline.monospacedDigit())
+                        .font(.daily(.headline).monospacedDigit())
                         .foregroundStyle(Palette.foodText)
                         .contentTransition(.numericText())
                 }
@@ -652,7 +652,7 @@ struct SetupView: View {
             Text(answers.goals.contains(.train)
                  ? "1 g per pound because training is one of your goals."
                  : "About 0.8 g per pound of body weight.")
-                .font(.footnote)
+                .font(.daily(.footnote))
                 .foregroundStyle(Palette.muted)
         }
     }
@@ -661,7 +661,7 @@ struct SetupView: View {
                         rows: [(String, String)]) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             Image(systemName: symbol)
-                .font(.system(size: 26, weight: .bold))
+                .font(.daily(size: 26, weight: .bold))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 64, height: 64)
                 .background(tint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -700,10 +700,10 @@ struct SetupView: View {
                 .controlSize(.large)
                 .tint(Palette.commute)
             Text("Building your week…")
-                .font(.title3.weight(.heavy))
+                .font(.daily(.title3).weight(.heavy))
                 .foregroundStyle(Palette.ink)
             Text("Routines, leave-by times and targets")
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
             Spacer()
         }
@@ -738,9 +738,9 @@ struct SetupView: View {
                     ForEach(others) { type in
                         HStack(spacing: 8) {
                             Circle().fill(type.color.color).frame(width: 10, height: 10)
-                            Text(type.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                            Text(type.name).font(.daily(.subheadline).weight(.semibold)).foregroundStyle(Palette.ink)
                             Spacer()
-                            Text(daysLabel(for: type.id)).font(.caption).foregroundStyle(Palette.muted)
+                            Text(daysLabel(for: type.id)).font(.daily(.caption)).foregroundStyle(Palette.muted)
                         }
                     }
                 }
@@ -749,7 +749,7 @@ struct SetupView: View {
             if !plan.timetables.isEmpty {
                 Label("Add your usual departure times in Commute settings → Timetables so Daily can pick the right train.",
                       systemImage: "tram.fill")
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.commuteText)
                     .padding(14)
                     .background(Palette.commuteTint, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -759,7 +759,7 @@ struct SetupView: View {
 
     private func targetChip(_ symbol: String, _ text: String, _ bg: Color, _ fg: Color) -> some View {
         Label(text, systemImage: symbol)
-            .font(.footnote.weight(.bold))
+            .font(.daily(.footnote).weight(.bold))
             .foregroundStyle(fg)
             .padding(.horizontal, 12)
             .frame(height: 34)
@@ -770,7 +770,7 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 20) {
             Spacer(minLength: 40)
             Image(systemName: "checkmark")
-                .font(.system(size: 30, weight: .heavy))
+                .font(.daily(size: 30, weight: .heavy))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 72, height: 72)
                 .background(Palette.commute, in: Circle())
@@ -788,25 +788,25 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Circle().fill(type.color.color).frame(width: 10, height: 10)
-                Text(type.name).font(.headline).foregroundStyle(Palette.ink)
+                Text(type.name).font(.daily(.headline)).foregroundStyle(Palette.ink)
                 Spacer()
                 Text(daysLabel(for: type.id))
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.muted)
             }
             let resolved = RoutineResolver.resolve(plan.routines[type.id] ?? [], timesFor: { _ in [] })
             ForEach(resolved, id: \.step.id) { r in
                 HStack(spacing: 10) {
                     Text(ClockTime(minutes: r.start).label)
-                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .font(.daily(.caption).weight(.semibold).monospacedDigit())
                         .foregroundStyle(Palette.muted)
                         .frame(width: 66, alignment: .leading)
                     Image(systemName: r.step.kind.symbol)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.daily(size: 12, weight: .semibold))
                         .foregroundStyle(r.step.kind.category.color)
                         .frame(width: 18)
                     Text(r.step.title)
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                 }
@@ -834,11 +834,11 @@ struct SetupTimeRow: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.daily(size: 17, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 30)
             Text(title)
-                .font(.body)
+                .font(.daily(.body))
                 .foregroundStyle(Palette.ink)
             Spacer(minLength: 8)
             DatePicker(title, selection: Binding(
@@ -865,14 +865,14 @@ struct SetupMinutesRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(title)
-                .font(.body)
+                .font(.daily(.body))
                 .foregroundStyle(Palette.ink)
             Spacer(minLength: 8)
             stepButton("minus", enabled: minutes > range.lowerBound) {
                 minutes = max(range.lowerBound, minutes - step)
             }
             Text(label)
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.daily(.subheadline).weight(.bold).monospacedDigit())
                 .foregroundStyle(Palette.ink)
                 .frame(minWidth: 62)
                 .contentTransition(.numericText())
@@ -895,7 +895,7 @@ struct SetupMinutesRow: View {
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .heavy))
+                .font(.daily(size: 13, weight: .heavy))
                 .foregroundStyle(Palette.ink)
                 .frame(width: 34, height: 34)
                 .background(Palette.card2, in: Circle())
@@ -914,7 +914,7 @@ struct SetupTextRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(title)
-                .font(.body)
+                .font(.daily(.body))
                 .foregroundStyle(Palette.ink)
             TextField(placeholder, text: $text)
                 .multilineTextAlignment(.trailing)

@@ -4,9 +4,12 @@ import SwiftData
 #if os(iOS)
 @main
 struct DailyApp: App {
+    init() { AppFont.register() }
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .font(.daily(.body))
         }
         .modelContainer(DataStore.shared)
     }

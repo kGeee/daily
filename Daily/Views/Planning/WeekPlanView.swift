@@ -47,13 +47,13 @@ struct WeekPlanView: View {
                         HStack(spacing: 10) {
                             Image(systemName: "sparkles")
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("Plan my prep with AI").font(.subheadline.weight(.bold))
+                                Text("Plan my prep with AI").font(.daily(.subheadline).weight(.bold))
                                 Text("Picks recipes, fills empty meals, builds the grocery list")
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .opacity(0.85)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                            Image(systemName: "chevron.right").font(.daily(.caption).weight(.bold))
                         }
                         .foregroundStyle(Palette.onAccent)
                         .padding(14)
@@ -115,11 +115,11 @@ struct WeekPlanView: View {
                     ForEach(usage, id: \.name) { item in
                         HStack {
                             Text(item.name)
-                                .font(.footnote.weight(.semibold))
+                                .font(.daily(.footnote).weight(.semibold))
                                 .foregroundStyle(Palette.ink)
                             Spacer()
                             Text("\(item.planned) planned · makes \(item.servings)")
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(item.planned > item.servings ? Palette.gymText : Palette.muted)
                         }
                     }
@@ -129,7 +129,7 @@ struct WeekPlanView: View {
                     addIngredientsToList(usage.map { $0.name })
                 } label: {
                     Label("Add ingredients to grocery list", systemImage: "cart.badge.plus")
-                        .font(.footnote.weight(.bold))
+                        .font(.daily(.footnote).weight(.bold))
                         .foregroundStyle(Palette.onAccent)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Palette.food, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -137,12 +137,12 @@ struct WeekPlanView: View {
                 .buttonStyle(.plain)
                 if let groceryMessage {
                     Text(groceryMessage)
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.foodText)
                 }
             } else {
                 Text("Pick lunches and dinners below. Add recipes in Food → Groceries.")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -151,8 +151,8 @@ struct WeekPlanView: View {
 
     private func summaryChip(_ value: String, _ label: String, _ color: Color) -> some View {
         HStack(spacing: 4) {
-            Text(value).font(.subheadline.weight(.heavy)).foregroundStyle(color)
-            Text(label).font(.caption).foregroundStyle(Palette.muted)
+            Text(value).font(.daily(.subheadline).weight(.heavy)).foregroundStyle(color)
+            Text(label).font(.daily(.caption)).foregroundStyle(Palette.muted)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -239,10 +239,10 @@ struct WeekPlanView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(day.formatted(.dateTime.weekday(.wide)))
-                        .font(.headline.weight(.heavy))
+                        .font(.daily(.headline).weight(.heavy))
                         .foregroundStyle(isPast ? Palette.faint : Palette.ink)
                     Text(day.formatted(.dateTime.month(.abbreviated).day()) + (isToday ? " · Today" : ""))
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(isToday ? Palette.commuteText : Palette.muted)
                 }
                 Spacer()
@@ -254,8 +254,8 @@ struct WeekPlanView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Circle().fill(type.color).frame(width: 8, height: 8)
-                            Text(type.short).font(.footnote.weight(.bold))
-                            Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                            Text(type.short).font(.daily(.footnote).weight(.bold))
+                            Image(systemName: "chevron.down").font(.daily(.caption2).weight(.bold))
                         }
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 10)
@@ -264,13 +264,13 @@ struct WeekPlanView: View {
                     }
                 } else {
                     Text("Weekend")
-                        .font(.footnote.weight(.bold))
+                        .font(.daily(.footnote).weight(.bold))
                         .foregroundStyle(Palette.muted)
                 }
             }
 
             Text(commuteLine(for: day, type: type, gymName: gymName))
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
 
             HStack(spacing: 8) {
@@ -283,7 +283,7 @@ struct WeekPlanView: View {
                 .reduce(0, +)
             if plannedCalories > 0 {
                 Text("~\(plannedCalories) cal planned for lunch + dinner")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
 
@@ -293,7 +293,7 @@ struct WeekPlanView: View {
                         HStack(spacing: 6) {
                             Circle().fill(event.category.color).frame(width: 6, height: 6)
                             Text(event.start.formatted(date: .omitted, time: .shortened) + " · " + event.title)
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.ink)
                         }
                     }
@@ -326,10 +326,10 @@ struct WeekPlanView: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(slot.title.uppercased())
-                    .font(.caption2.weight(.bold))
+                    .font(.daily(.caption2).weight(.bold))
                     .foregroundStyle(Palette.muted)
                 Text(current?.title ?? "Plan…")
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                     .foregroundStyle(current == nil ? Palette.faint : (current?.isEatingOut == true ? Palette.gymText : Palette.foodText))
                     .lineLimit(1)
             }

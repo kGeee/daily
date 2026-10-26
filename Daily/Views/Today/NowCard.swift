@@ -33,7 +33,7 @@ struct NowCard: View {
                 upcomingView(next)
             } else {
                 Text("Nothing else on today")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -51,12 +51,12 @@ struct NowCard: View {
                 icon(item.symbol, color: color, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
-                        .font(.system(size: 20, weight: .heavy))
+                        .font(.daily(size: 20, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     Text("Until " + end.formatted(date: .omitted, time: .shortened)
                          + (item.subtitle.isEmpty ? "" : " · " + item.subtitle))
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                 }
@@ -64,17 +64,17 @@ struct NowCard: View {
             }
             HStack(alignment: .lastTextBaseline) {
                 Text(timerInterval: item.start...end, countsDown: true)
-                    .font(.system(size: 40, weight: .heavy).monospacedDigit())
+                    .font(.daily(size: 40, weight: .heavy).monospacedDigit())
                     .foregroundStyle(Palette.ink)
                 Text("left")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.muted)
                 Spacer()
                 Button {
                     onDone(item)
                 } label: {
                     Label("Done", systemImage: "checkmark")
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                         .foregroundStyle(Palette.onAccent)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
@@ -93,7 +93,7 @@ struct NowCard: View {
                 Spacer()
                 Text(end.formatted(date: .omitted, time: .shortened))
             }
-            .font(.caption2.weight(.semibold))
+            .font(.daily(.caption2).weight(.semibold))
             .foregroundStyle(Palette.faint)
         }
     }
@@ -104,21 +104,21 @@ struct NowCard: View {
             icon(item.symbol, color: color, size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
-                    .font(.system(size: 20, weight: .heavy))
+                    .font(.daily(size: 20, weight: .heavy))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 Text(startLabel(item))
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 4)
             if Calendar.current.isDate(item.start, inSameDayAs: now) {
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(timerInterval: now...item.start, countsDown: true)
-                        .font(.system(size: 22, weight: .heavy).monospacedDigit())
+                        .font(.daily(size: 22, weight: .heavy).monospacedDigit())
                         .foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.trailing)
-                    Text("free time").font(.caption2).foregroundStyle(Palette.muted)
+                    Text("free time").font(.daily(.caption2)).foregroundStyle(Palette.muted)
                 }
             }
         }
@@ -128,12 +128,12 @@ struct NowCard: View {
         HStack(spacing: 10) {
             icon(item.symbol, color: Self.color(for: item.category), size: 30)
             Text("Then " + item.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
             Spacer()
             Text(startLabel(item))
-                .font(.caption.weight(.semibold))
+                .font(.daily(.caption).weight(.semibold))
                 .foregroundStyle(Palette.muted)
         }
     }
@@ -144,7 +144,7 @@ struct NowCard: View {
             Task { await NowActivity.sync() }
         } label: {
             Label(onLockScreen ? "On Lock Screen" : "Lock Screen", systemImage: onLockScreen ? "lock.fill" : "lock.open")
-                .font(.caption.weight(.bold))
+                .font(.daily(.caption).weight(.bold))
                 .foregroundStyle(onLockScreen ? Palette.commuteText : Palette.muted)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -156,7 +156,7 @@ struct NowCard: View {
 
     private func icon(_ symbol: String, color: Color, size: CGFloat) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.4, weight: .semibold))
+            .font(.daily(size: size * 0.4, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
             .background(Palette.circle, in: Circle())

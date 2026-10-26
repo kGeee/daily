@@ -24,7 +24,7 @@ struct FoodView: View {
                         showReview = true
                     } label: {
                         Label("Review", systemImage: "chart.bar.xaxis")
-                            .font(.footnote.weight(.bold))
+                            .font(.daily(.footnote).weight(.bold))
                             .foregroundStyle(Palette.foodText)
                             .padding(.horizontal, 12)
                             .frame(height: 34)
@@ -152,13 +152,13 @@ struct FoodTodaySection: View {
                     .animation(.snappy(duration: 0.5), value: progress)
                 VStack(spacing: 0) {
                     Text(calories.formatted())
-                        .font(.system(size: 26, weight: .heavy))
+                        .font(.daily(size: 26, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text("of \(goal.formatted()) cal")
-                        .font(.caption2.weight(.semibold))
+                        .font(.daily(.caption2).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
                 .padding(.horizontal, 14)
@@ -170,11 +170,11 @@ struct FoodTodaySection: View {
                 macroRow("Carbs", grams: carbs, goal: nil, color: Palette.water)
                 macroRow("Fat", grams: fat, goal: nil, color: Palette.gym)
                 Text(left >= 0 ? "\(left.formatted()) cal left" : "\((-left).formatted()) cal over")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(left >= 0 ? Palette.foodText : Palette.gymText)
                 if burnedToday > 0 {
                     Label("\(burnedToday) burned at the gym", systemImage: "flame.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.gymText)
                 }
             }
@@ -187,11 +187,11 @@ struct FoodTodaySection: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(name)
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.muted)
                 Spacer()
-                (Text("\(grams)g").font(.subheadline.weight(.heavy)).foregroundStyle(Palette.ink)
-                 + Text(goal.map { " / \($0)g" } ?? "").font(.caption).foregroundStyle(Palette.muted))
+                (Text("\(grams)g").font(.daily(.subheadline).weight(.heavy)).foregroundStyle(Palette.ink)
+                 + Text(goal.map { " / \($0)g" } ?? "").font(.daily(.caption)).foregroundStyle(Palette.muted))
                     .contentTransition(.numericText())
             }
             if let goal {
@@ -209,13 +209,13 @@ struct FoodTodaySection: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 SectionLabel(text: "This week")
-                (Text("\(home)").font(.headline.weight(.heavy)).foregroundStyle(Palette.food)
-                 + Text(" home").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted))
-                (Text("\(out)").font(.headline.weight(.heavy)).foregroundStyle(Palette.work)
-                 + Text(" out").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted))
+                (Text("\(home)").font(.daily(.headline).weight(.heavy)).foregroundStyle(Palette.food)
+                 + Text(" home").font(.daily(.caption).weight(.semibold)).foregroundStyle(Palette.muted))
+                (Text("\(out)").font(.daily(.headline).weight(.heavy)).foregroundStyle(Palette.work)
+                 + Text(" out").font(.daily(.caption).weight(.semibold)).foregroundStyle(Palette.muted))
                 Spacer()
                 Text("goal ≤ \(MySchedule.eatOutGoalPerWeek) out")
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(over ? Palette.gymText : Palette.muted)
             }
             GeometryReader { geo in
@@ -257,16 +257,16 @@ struct FoodTodaySection: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: slot.symbol)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.daily(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.food)
                     .frame(width: 32, height: 32)
                     .background(Palette.foodTint, in: Circle())
                 Text(slot.title)
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.ink)
                 if subtotal > 0 {
                     Text("\(subtotal) cal")
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
                 Spacer()
@@ -278,7 +278,7 @@ struct FoodTodaySection: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .heavy))
+                        .font(.daily(size: 14, weight: .heavy))
                         .foregroundStyle(Palette.onAccent)
                         .frame(width: 32, height: 32)
                         .background(Palette.food, in: Circle())
@@ -291,7 +291,7 @@ struct FoodTodaySection: View {
                     plannedRow(planned, slot: slot)
                 } else {
                     Text("Nothing logged yet")
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.faint)
                         .padding(.leading, 42)
                 }
@@ -308,10 +308,10 @@ struct FoodTodaySection: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Planned")
-                    .font(.caption2.weight(.bold))
+                    .font(.daily(.caption2).weight(.bold))
                     .foregroundStyle(Palette.muted)
                 Text(planned.isEatingOut ? "Eating out" : planned.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
             }
@@ -332,7 +332,7 @@ struct FoodTodaySection: View {
                                              carbs: n?.carbs, fat: n?.fat))
                 }
             }
-            .font(.caption.weight(.heavy))
+            .font(.daily(.caption).weight(.heavy))
             .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
@@ -351,7 +351,7 @@ struct FoodTodaySection: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -359,7 +359,7 @@ struct FoodTodaySection: View {
                         sourceTag(entry.source)
                         if let line = macroLine(entry) {
                             Text(line)
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                                 .lineLimit(1)
                         }
@@ -367,7 +367,7 @@ struct FoodTodaySection: View {
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.faint)
             }
             .padding(.leading, 42)
@@ -396,7 +396,7 @@ struct FoodTodaySection: View {
 
     private func sourceTag(_ source: MealSource) -> some View {
         Text(source.title)
-            .font(.caption2.weight(.bold))
+            .font(.daily(.caption2).weight(.bold))
             .foregroundStyle(source.isHome ? Palette.foodText : Palette.muted)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -413,19 +413,19 @@ struct FoodTodaySection: View {
         let meals = recipes.reduce(0) { $0 + $1.mealCount }
         return HStack(spacing: 14) {
             Image(systemName: "frying.pan.fill")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.daily(size: 18, weight: .semibold))
                 .foregroundStyle(Palette.food)
                 .frame(width: 44, height: 44)
                 .background(Palette.card, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 SectionLabel(text: "Next prep block", color: Palette.foodText)
                 Text("Sunday · \(MySchedule.prepStart.label) – \(MySchedule.prepEnd.label)")
-                    .font(.headline.weight(.heavy))
+                    .font(.daily(.headline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Text(recipes.isEmpty
                      ? "Add recipes in Groceries to plan what you'll cook."
                      : "Makes \(meals) meals from \(recipes.count) recipe\(recipes.count == 1 ? "" : "s").")
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.ink)
             }
             Spacer(minLength: 0)
@@ -505,7 +505,7 @@ struct LogMealSheet: View {
         let step = recipe.hasCustomUnit && recipe.unitsPerMeal >= 2 ? 1.0 : 0.5
         return HStack(spacing: 10) {
             Text("How much")
-                .font(.subheadline.weight(.semibold))
+                .font(.daily(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.ink)
             Spacer()
             amountButton("minus", enabled: amount > step) {
@@ -513,7 +513,7 @@ struct LogMealSheet: View {
                 applyAmount(recipe)
             }
             Text(recipe.amountLabel(amount))
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.daily(.subheadline).weight(.bold).monospacedDigit())
                 .foregroundStyle(Palette.ink)
                 .frame(minWidth: 96)
                 .contentTransition(.numericText())
@@ -530,7 +530,7 @@ struct LogMealSheet: View {
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .heavy))
+                .font(.daily(size: 13, weight: .heavy))
                 .foregroundStyle(Palette.ink)
                 .frame(width: 34, height: 34)
                 .background(Palette.card2, in: Circle())
@@ -577,7 +577,7 @@ struct LogMealSheet: View {
                        trailing: {
                            // A clear Save, not a faint checkmark.
                            Button("Save", action: save)
-                               .font(.headline)
+                               .font(.daily(.headline))
                                .foregroundStyle(Palette.ink)
                                .padding(.horizontal, 18)
                                .frame(height: 46)
@@ -690,21 +690,21 @@ struct LogMealSheet: View {
             VStack(alignment: .leading, spacing: 1) {
                 if addProtein > 0 {
                     Text("+\(addProtein)g protein")
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                         .foregroundStyle(Palette.ink)
                     Text("\(todaySoFar + addProtein) of \(MySchedule.proteinGoal)g after this")
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.muted)
                 } else {
                     Text(trimmedName.isEmpty ? "Name it or pick a recipe" : slot.title + " · " + time.formatted(date: .omitted, time: .shortened))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
             }
             Spacer(minLength: 0)
             Button(action: save) {
                 Text("Save " + slot.title.lowercased())
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.onAccent)
                     .padding(.horizontal, 22)
                     .frame(height: 50)
@@ -736,7 +736,7 @@ struct LogMealSheet: View {
                         }
                         Text(estimating ? "Estimating…" : "Estimate")
                     }
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.foodText)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
@@ -753,7 +753,7 @@ struct LogMealSheet: View {
                 macroField("Fat", unit: "g", text: $fat)
             }
             Text(estimateNote ?? estimateHint)
-                .font(.footnote)
+                .font(.daily(.footnote))
                 .foregroundStyle(Palette.muted)
         }
         .padding(16)
@@ -777,15 +777,15 @@ struct LogMealSheet: View {
     private func macroField(_ title: String, unit: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.daily(.caption).weight(.semibold))
                 .foregroundStyle(Palette.muted)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 TextField("—", text: text)
                     .platformKeyboard(.numberPad)
-                    .font(.system(size: 22, weight: .heavy))
+                    .font(.daily(size: 22, weight: .heavy))
                     .foregroundStyle(Palette.ink)
                 Text(unit)
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -834,7 +834,7 @@ struct LogMealSheet: View {
                             withAnimation { self.photo = nil }
                         } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.daily(size: 12, weight: .bold))
                                 .foregroundStyle(Palette.ink)
                                 .frame(width: 30, height: 30)
                                 .background(Palette.card.opacity(0.92), in: Circle())
@@ -849,7 +849,7 @@ struct LogMealSheet: View {
                     photoAdded()
                 }
                 Text("Shows up in your journal" + (source == .out ? " and on the restaurant's page." : "."))
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.muted)
             }
         }
@@ -906,7 +906,7 @@ struct LogMealSheet: View {
             Text(restaurantID == nil
                  ? "Link it to a place to build your restaurant list."
                  : "Counts as a visit. Rank the place from Food → Restaurants.")
-                .font(.footnote)
+                .font(.daily(.footnote))
                 .foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

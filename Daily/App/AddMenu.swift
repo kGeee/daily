@@ -191,7 +191,7 @@ struct AddSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 SectionLabel(text: Date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                 Text("Add")
-                    .font(.system(size: 32, weight: .heavy))
+                    .font(.daily(size: 32, weight: .heavy))
                     .foregroundStyle(Palette.ink)
             }
             Spacer()
@@ -199,7 +199,7 @@ struct AddSheet: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.daily(size: 14, weight: .bold))
                     .foregroundStyle(Palette.muted)
                     .frame(width: 34, height: 34)
                     .background(Palette.card, in: Circle())
@@ -219,16 +219,16 @@ struct AddSheet: View {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "mic.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.daily(size: 20, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .frame(width: 48, height: 48)
                     .background(Palette.card, in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Say it")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.onAccent)
                     Text("\u{201C}Gym at 5:30 and a call with Sam at 7\u{201D}")
-                        .font(.footnote)
+                        .font(.daily(.footnote))
                         .foregroundStyle(Palette.onAccent.opacity(0.8))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -247,16 +247,16 @@ struct AddSheet: View {
     private var waterCard: some View {
         HStack(spacing: 12) {
             Image(systemName: "drop.fill")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.daily(size: 16, weight: .semibold))
                 .foregroundStyle(Palette.water)
                 .frame(width: 40, height: 40)
                 .background(Palette.waterTint, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text("Water")
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.ink)
                 Text("\(waterToday) oz today")
-                    .font(.caption.weight(.semibold))
+                    .font(.daily(.caption).weight(.semibold))
                     .foregroundStyle(Palette.muted)
                     .contentTransition(.numericText())
             }
@@ -269,7 +269,7 @@ struct AddSheet: View {
                     }
                 } label: {
                     Text("+\(oz)")
-                        .font(.subheadline.weight(.heavy))
+                        .font(.daily(.subheadline).weight(.heavy))
                         .foregroundStyle(Palette.waterText)
                         .padding(.horizontal, 12)
                         .frame(height: 34)
@@ -288,13 +288,13 @@ struct AddSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: group.symbol)
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.daily(size: 12, weight: .bold))
                     .foregroundStyle(group.color)
                 SectionLabel(text: group.title, color: group.color)
                 if group == AddGroup.matching(tab) {
                     Spacer()
                     Text("This tab")
-                        .font(.caption2.weight(.bold))
+                        .font(.daily(.caption2).weight(.bold))
                         .foregroundStyle(Palette.faint)
                 }
             }
@@ -372,18 +372,18 @@ struct AddSheet: View {
     private func tileLabel(_ group: AddGroup, _ title: String, _ subtitle: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
+                .font(.daily(size: 15, weight: .bold))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 34, height: 34)
                 .background(group.color, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }

@@ -10,10 +10,13 @@ struct DailyMacApp: App {
     @State private var nav = MacNavigation()
     @State private var menuBar = MenuBarModel()
 
+    init() { AppFont.register() }
+
     var body: some Scene {
         // One main window (re-opened from the menu bar), so the background work runs once.
         Window("Daily", id: MacWindow.main) {
             MacRootView(nav: nav)
+                .font(.daily(.body))
                 .frame(minWidth: 900, minHeight: 620)
         }
         .modelContainer(DataStore.shared)
@@ -21,6 +24,7 @@ struct DailyMacApp: App {
 
         MenuBarExtra {
             MenuBarPanel(model: menuBar)
+                .font(.daily(.body))
                 .modelContainer(DataStore.shared)
         } label: {
             MenuBarLabel(model: menuBar)
@@ -151,10 +155,10 @@ private struct SidebarScore: View {
             ScoreRings(score: score, size: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(score.label) today")
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Text(score.hint ?? "Every point today")
-                    .font(.caption2)
+                    .font(.daily(.caption2))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(2)
             }

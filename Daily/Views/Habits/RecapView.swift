@@ -170,10 +170,10 @@ struct RecapView: View {
             }
             HStack {
                 Text("Your week · " + recap.rangeText)
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                 Spacer()
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.headline)
+                    Image(systemName: "xmark").font(.daily(.headline))
                 }
                 .accessibilityLabel("Close")
             }
@@ -200,7 +200,7 @@ struct RecapView: View {
 
     private func eyebrow(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(.subheadline.weight(.bold))
+            .font(.daily(.subheadline).weight(.bold))
             .opacity(0.7)
     }
 
@@ -210,12 +210,12 @@ struct RecapView: View {
         slide {
             eyebrow("This week you closed")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(recap.closedDays)").font(.system(size: 96, weight: .heavy))
-                Text("of 7 days").font(.system(size: 28, weight: .heavy))
+                Text("\(recap.closedDays)").font(.daily(size: 96, weight: .heavy))
+                Text("of 7 days").font(.daily(size: 28, weight: .heavy))
             }
             if let best = recap.bestDay {
                 Text("\(best.day.formatted(.dateTime.weekday(.wide))) was your best day: \(best.score)%.")
-                    .font(.title3)
+                    .font(.daily(.title3))
                     .opacity(0.85)
             }
             Spacer()
@@ -224,7 +224,7 @@ struct RecapView: View {
                     VStack(spacing: 6) {
                         ScoreRings(score: pair.1, size: 40)
                         Text(pair.0.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption.weight(.bold))
+                            .font(.daily(.caption).weight(.bold))
                             .opacity(0.8)
                     }
                     .frame(maxWidth: .infinity)
@@ -233,7 +233,7 @@ struct RecapView: View {
             .padding(.vertical, 18)
             .padding(.horizontal, 8)
             .background(foreground.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            Text("Tap to keep going").font(.footnote).opacity(0.6).frame(maxWidth: .infinity)
+            Text("Tap to keep going").font(.daily(.footnote)).opacity(0.6).frame(maxWidth: .infinity)
         }
     }
 
@@ -241,8 +241,8 @@ struct RecapView: View {
         slide {
             eyebrow("Food")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(recap.homeMeals)").font(.system(size: 72, weight: .heavy))
-                Text("meals at home").font(.system(size: 24, weight: .heavy))
+                Text("\(recap.homeMeals)").font(.daily(size: 72, weight: .heavy))
+                Text("meals at home").font(.daily(size: 24, weight: .heavy))
             }
             GeometryReader { geo in
                 let total = max(recap.homeMeals + recap.outMeals, 1)
@@ -256,7 +256,7 @@ struct RecapView: View {
             .frame(height: 14)
             Text(recap.outMeals == 0 ? "No meals out. Every meal from your own kitchen."
                  : "\(recap.outMeals) meal\(recap.outMeals == 1 ? "" : "s") out (goal: \(MySchedule.eatOutGoalPerWeek) or fewer).")
-                .font(.headline)
+                .font(.daily(.headline))
                 .opacity(0.85)
             Spacer()
             if let place = recap.place {
@@ -265,13 +265,13 @@ struct RecapView: View {
                     HStack(spacing: 12) {
                         if let score = place.score {
                             Text(String(format: "%.1f", score))
-                                .font(.headline.weight(.heavy))
+                                .font(.daily(.headline).weight(.heavy))
                                 .frame(width: 52, height: 52)
                                 .overlay(Circle().strokeBorder(foreground, lineWidth: 3))
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(place.name).font(.title3.weight(.heavy))
-                            Text(place.visits == 1 ? "1 visit" : "\(place.visits) visits").font(.subheadline).opacity(0.8)
+                            Text(place.name).font(.daily(.title3).weight(.heavy))
+                            Text(place.visits == 1 ? "1 visit" : "\(place.visits) visits").font(.daily(.subheadline)).opacity(0.8)
                         }
                     }
                 }
@@ -296,18 +296,18 @@ struct RecapView: View {
         slide {
             eyebrow("Gym")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(recap.workouts)").font(.system(size: 72, weight: .heavy))
-                Text(recap.workouts == 1 ? "workout" : "workouts").font(.system(size: 24, weight: .heavy))
+                Text("\(recap.workouts)").font(.daily(size: 72, weight: .heavy))
+                Text(recap.workouts == 1 ? "workout" : "workouts").font(.daily(size: 24, weight: .heavy))
             }
             Text("\(recap.calories.formatted()) cal burned · \(Int(recap.volume).formatted()) lb moved")
-                .font(.headline)
+                .font(.daily(.headline))
                 .opacity(0.85)
             if let lift = recap.bestLift {
                 HStack(spacing: 14) {
-                    Image(systemName: "trophy.fill").font(.system(size: 30))
+                    Image(systemName: "trophy.fill").font(.daily(size: 30))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("NEW BEST").font(.caption.weight(.heavy)).opacity(0.75)
-                        Text("\(lift.exercise) \(Coach.format(lift.weight)) × \(lift.reps)").font(.title3.weight(.heavy))
+                        Text("NEW BEST").font(.daily(.caption).weight(.heavy)).opacity(0.75)
+                        Text("\(lift.exercise) \(Coach.format(lift.weight)) × \(lift.reps)").font(.daily(.title3).weight(.heavy))
                     }
                 }
                 .padding(16)
@@ -330,7 +330,7 @@ struct RecapView: View {
             Spacer()
             Text(value)
         }
-        .font(.subheadline.weight(.bold))
+        .font(.daily(.subheadline).weight(.bold))
     }
 
     private var nextSlide: some View {
@@ -338,9 +338,9 @@ struct RecapView: View {
         return VStack(alignment: .leading, spacing: 16) {
             eyebrow("Next week").padding(.top, 80)
             Text(recap.closedDays > 0 ? "Let's beat \(recap.closedDays)." : "Fresh start.")
-                .font(.system(size: 34, weight: .heavy))
+                .font(.daily(size: 34, weight: .heavy))
             Text("Pick one thing to push on. It shows under your day score on Today.")
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.muted)
             ForEach(options, id: \.goal) { option in
                 Button {
@@ -348,16 +348,16 @@ struct RecapView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: option.goal.symbol)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.daily(size: 18, weight: .semibold))
                             .foregroundStyle(Palette.food)
                             .frame(width: 30)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(option.title).font(.headline).foregroundStyle(Palette.ink)
-                            Text(option.detail).font(.caption).foregroundStyle(Palette.muted)
+                            Text(option.title).font(.daily(.headline)).foregroundStyle(Palette.ink)
+                            Text(option.detail).font(.daily(.caption)).foregroundStyle(Palette.muted)
                         }
                         Spacer()
                         Image(systemName: goalText == option.title ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
+                            .font(.daily(.title3))
                             .foregroundStyle(goalText == option.title ? Palette.food : Palette.idle)
                     }
                     .padding(14)
@@ -374,7 +374,7 @@ struct RecapView: View {
             if let shareImage {
                 ShareLink(item: shareImage, preview: SharePreview("My week", image: shareImage)) {
                     Label("Save my week as an image", systemImage: "square.and.arrow.up")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
@@ -401,13 +401,13 @@ struct RecapShareCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("MY WEEK · " + recap.rangeText)
-                .font(.caption.weight(.heavy))
+                .font(.daily(.caption).weight(.heavy))
                 .foregroundStyle(Palette.muted)
             HStack {
                 ForEach(Array(zip(recap.days, recap.scores).enumerated()), id: \.offset) { _, pair in
                     VStack(spacing: 4) {
                         ScoreRings(score: pair.1, size: 34)
-                        Text(pair.0.formatted(.dateTime.weekday(.narrow))).font(.caption2.weight(.bold))
+                        Text(pair.0.formatted(.dateTime.weekday(.narrow))).font(.daily(.caption2).weight(.bold))
                             .foregroundStyle(Palette.muted)
                     }
                     .frame(maxWidth: .infinity)
@@ -420,10 +420,10 @@ struct RecapShareCard: View {
             }
             if let lift = recap.bestLift {
                 Label("New best: \(lift.exercise) \(Coach.format(lift.weight)) × \(lift.reps)", systemImage: "trophy.fill")
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                     .foregroundStyle(Palette.gymText)
             }
-            Text("Daily").font(.footnote.weight(.heavy)).foregroundStyle(Palette.faint)
+            Text("Daily").font(.daily(.footnote).weight(.heavy)).foregroundStyle(Palette.faint)
         }
         .padding(22)
         .frame(width: 360)
@@ -432,8 +432,8 @@ struct RecapShareCard: View {
 
     private func shareStat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title3.weight(.heavy)).foregroundStyle(Palette.ink)
-            Text(label).font(.caption2).foregroundStyle(Palette.muted)
+            Text(value).font(.daily(.title3).weight(.heavy)).foregroundStyle(Palette.ink)
+            Text(label).font(.daily(.caption2)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

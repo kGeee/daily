@@ -180,7 +180,7 @@ struct LiveDeparturesCard: View {
                             Task { await load() }
                         } label: {
                             Image(systemName: "arrow.clockwise")
-                                .font(.footnote.weight(.bold))
+                                .font(.daily(.footnote).weight(.bold))
                                 .foregroundStyle(Palette.commuteText)
                                 .frame(width: 32, height: 32)
                         }
@@ -188,24 +188,24 @@ struct LiveDeparturesCard: View {
                     }
                 }
                 if let errorText {
-                    Text(errorText).font(.footnote).foregroundStyle(Palette.gymText)
+                    Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.gymText)
                 } else if trips.isEmpty && !loading {
                     Text("Nothing leaving in the next while.")
-                        .font(.footnote)
+                        .font(.daily(.footnote))
                         .foregroundStyle(Palette.muted)
                 }
                 ForEach(trips.prefix(4)) { trip in
                     HStack(spacing: 10) {
                         Text(trip.departs.formatted(date: .omitted, time: .shortened))
-                            .font(.subheadline.weight(.heavy).monospacedDigit())
+                            .font(.daily(.subheadline).weight(.heavy).monospacedDigit())
                             .foregroundStyle(Palette.ink)
                             .frame(width: 78, alignment: .leading)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(trip.line.isEmpty ? Transit511.Agency.named(route.agency).name : trip.line)
-                                .font(.footnote.weight(.bold))
+                                .font(.daily(.footnote).weight(.bold))
                                 .foregroundStyle(Palette.ink)
                             Text(arrivalText(trip))
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                         }
                         Spacer()
@@ -223,7 +223,7 @@ struct LiveDeparturesCard: View {
                             .foregroundStyle(Palette.commuteText)
                     }
                 }
-                .font(.caption2)
+                .font(.daily(.caption2))
                 .foregroundStyle(Palette.faint)
             }
             .card()
@@ -251,7 +251,7 @@ struct LiveDeparturesCard: View {
             text = "Scheduled"
             color = Palette.muted
         }
-        return Text(text).font(.caption.weight(.bold)).foregroundStyle(color)
+        return Text(text).font(.daily(.caption).weight(.bold)).foregroundStyle(color)
     }
 
     private func load() async {
@@ -285,7 +285,7 @@ struct TimetableLiveSection: View {
         Section {
             if table.route == nil && table.live != .none {
                 Text("Using your home station from Commute settings. Pick stops here to use any two stations, either way.")
-                    .font(.footnote)
+                    .font(.daily(.footnote))
                     .foregroundStyle(Palette.muted)
             }
             TransitRouteFields(route: route)
@@ -305,7 +305,7 @@ struct TimetableLiveSection: View {
             }
             .disabled(!(table.liveRoute?.isUsable ?? false))
             if let message {
-                Text(message).font(.footnote).foregroundStyle(Palette.muted)
+                Text(message).font(.daily(.footnote)).foregroundStyle(Palette.muted)
             }
         } header: {
             Text("Live times")
@@ -380,9 +380,9 @@ struct TripBuilderView: View {
                                 .foregroundStyle(Palette.commute)
                                 .frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(leg.title).font(.body.weight(.semibold))
+                                Text(leg.title).font(.daily(.body).weight(.semibold))
                                 Text(legSummary(leg))
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                             }
                         }

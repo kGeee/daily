@@ -78,14 +78,14 @@ struct MenuBarPanel: View {
                     nowRow(current, at: tl.date)
                 } else {
                     Text("Nothing on right now")
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.ink)
                 }
                 Divider()
                 let upcoming = items.filter { $0.start > tl.date && !$0.done && Calendar.current.isDateInToday($0.start) }.prefix(4)
                 if upcoming.isEmpty {
                     Text("Nothing else today")
-                        .font(.subheadline)
+                        .font(.daily(.subheadline))
                         .foregroundStyle(Palette.muted)
                 } else {
                     ForEach(Array(upcoming)) { item in
@@ -106,7 +106,7 @@ struct MenuBarPanel: View {
                     Spacer()
                     Button("Quit Daily") { NSApp.terminate(nil) }
                         .buttonStyle(.plain)
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.muted)
                 }
             }
@@ -120,16 +120,16 @@ struct MenuBarPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Image(systemName: item.symbol)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.daily(size: 16, weight: .semibold))
                     .foregroundStyle(Palette.commute)
                     .frame(width: 36, height: 36)
                     .background(Palette.circle, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.title)
-                        .font(.headline)
+                        .font(.daily(.headline))
                         .foregroundStyle(Palette.ink)
                     Text(NowPlan.leftLabel(minutes: NowPlan.minutesLeft(in: item, at: date)))
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.muted)
                 }
                 Spacer()
@@ -148,12 +148,12 @@ struct MenuBarPanel: View {
                 .foregroundStyle(Palette.muted)
                 .frame(width: 22)
             Text(item.title)
-                .font(.subheadline)
+                .font(.daily(.subheadline))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
             Spacer()
             Text(item.start.formatted(date: .omitted, time: .shortened))
-                .font(.caption)
+                .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
         }
     }
@@ -161,7 +161,7 @@ struct MenuBarPanel: View {
     private func panelButton(_ title: String, symbol: String, tint: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.caption.weight(.bold))
+                .font(.daily(.caption).weight(.bold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
         }

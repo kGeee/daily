@@ -30,9 +30,9 @@ struct GroceriesSection: View {
                 HStack {
                     Image(systemName: "calendar")
                     Text("Plan this week's meals")
-                        .font(.subheadline.weight(.bold))
+                        .font(.daily(.subheadline).weight(.bold))
                     Spacer()
-                    Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                    Image(systemName: "chevron.right").font(.daily(.caption).weight(.bold))
                 }
                 .foregroundStyle(Palette.foodText)
                 .padding(14)
@@ -70,7 +70,7 @@ struct GroceriesSection: View {
                 Spacer()
                 if !recipes.isEmpty {
                     Text("\(recipes.reduce(0) { $0 + $1.mealCount }) meals")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.foodText)
                 }
             }
@@ -104,30 +104,30 @@ struct GroceriesSection: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: recipe.slot.symbol)
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.daily(size: 11, weight: .bold))
                         .foregroundStyle(Palette.food)
                         .frame(width: 24, height: 24)
                         .background(Palette.foodTint, in: Circle())
                     Text(recipe.cardLine)
                         .lineLimit(1)
-                        .font(.caption.weight(.semibold))
+                        .font(.daily(.caption).weight(.semibold))
                         .foregroundStyle(Palette.muted)
                 }
                 Text(recipe.name)
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if !recipe.note.isEmpty {
                     Text(recipe.note)
-                        .font(.caption)
+                        .font(.daily(.caption))
                         .foregroundStyle(Palette.foodText)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
                 Text(recipe.macroLine ?? (recipe.ingredients.isEmpty ? "No ingredients yet" : "\(recipe.ingredients.count) ingredients"))
-                    .font(.caption2.weight(.semibold))
+                    .font(.daily(.caption2).weight(.semibold))
                     .foregroundStyle(Palette.faint)
                     .lineLimit(1)
             }
@@ -149,16 +149,16 @@ struct GroceriesSection: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.daily(size: 14, weight: .bold))
                     .foregroundStyle(Palette.foodText)
                     .frame(width: 32, height: 32)
                     .background(Palette.foodTint, in: Circle())
                 Spacer(minLength: 0)
                 Text(title)
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -184,7 +184,7 @@ struct GroceriesSection: View {
                 SectionLabel(text: "Shopping list")
                 Spacer()
                 Text("\(doneCount) of \(tripItems.count)")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.ink)
             }
 
@@ -202,9 +202,9 @@ struct GroceriesSection: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text(newSection)
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
+                        Image(systemName: "chevron.up.chevron.down").font(.daily(size: 9, weight: .bold))
                     }
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.foodText)
                     .padding(.horizontal, 10)
                     .frame(height: 28)
@@ -212,7 +212,7 @@ struct GroceriesSection: View {
                 }
                 Button(action: addItem) {
                     Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .heavy))
+                        .font(.daily(size: 13, weight: .heavy))
                         .foregroundStyle(Palette.onAccent)
                         .frame(width: 30, height: 30)
                         .background(Palette.food, in: Circle())
@@ -222,7 +222,7 @@ struct GroceriesSection: View {
                 .opacity(newName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.45 : 1)
                 .accessibilityLabel("Add item")
             }
-            .font(.subheadline)
+            .font(.daily(.subheadline))
             .padding(.leading, 14)
             .padding(.trailing, 8)
             .frame(height: 48)
@@ -230,7 +230,7 @@ struct GroceriesSection: View {
 
             if tripItems.isEmpty {
                 Text("Nothing on this trip's list yet.")
-                    .font(.subheadline)
+                    .font(.daily(.subheadline))
                     .foregroundStyle(Palette.faint)
                     .padding(.vertical, 8)
             }
@@ -263,11 +263,11 @@ struct GroceriesSection: View {
                         }
                     }
                 }
-                .font(.footnote.weight(.bold))
+                .font(.daily(.footnote).weight(.bold))
                 .foregroundStyle(Palette.foodText)
                 .padding(.top, 6)
                 Text("Putting away adds them to your kitchen so ideas and plans know you have them.")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.faint)
             }
         }
@@ -313,20 +313,20 @@ struct GroceryRow: View {
                         )
                     if item.isDone {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 11, weight: .heavy))
+                            .font(.daily(size: 11, weight: .heavy))
                             .foregroundStyle(Palette.onAccent)
                     }
                 }
                 .frame(width: 22, height: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.daily(.subheadline).weight(.semibold))
                         .foregroundStyle(item.isDone ? Palette.faint : Palette.ink)
                         .strikethrough(item.isDone)
                         .lineLimit(2)
                     if !item.quantity.isEmpty {
                         Text(item.quantity)
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                     }
@@ -522,7 +522,7 @@ struct AddRecipeSheet: View {
                     }
                     .disabled(estimating || ingredientLines.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty)
                     if let errorText {
-                        Text(errorText).font(.footnote).foregroundStyle(Palette.gymText)
+                        Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.gymText)
                     }
                 } header: {
                     Text(yieldUnit.trimmingCharacters(in: .whitespaces).isEmpty ? "Nutrition per serving" : "Nutrition per one of the \(yieldUnit)")

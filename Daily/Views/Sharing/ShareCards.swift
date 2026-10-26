@@ -29,9 +29,9 @@ private struct CardFooter: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "clock.fill")
-                .font(.system(size: 11, weight: .bold))
+                .font(.daily(size: 11, weight: .bold))
             Text("Made with Daily")
-                .font(.system(size: 12, weight: .bold))
+                .font(.daily(size: 12, weight: .bold))
         }
         .foregroundStyle(color.opacity(0.8))
     }
@@ -52,36 +52,36 @@ struct RecipeShareCard: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
                     Text("RECIPE")
-                        .font(.system(size: 12, weight: .heavy))
+                        .font(.daily(size: 12, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Palette.heroOn.opacity(0.8))
                     Spacer()
                     if let score {
                         Text(String(format: "%.1f", score))
-                            .font(.system(size: 22, weight: .heavy))
+                            .font(.daily(size: 22, weight: .heavy))
                             .foregroundStyle(feeling?.color ?? Palette.food)
                             .frame(width: 64, height: 64)
                             .background(Palette.heroOn, in: Circle())
                     }
                 }
                 Text(name)
-                    .font(.system(size: 34, weight: .heavy))
+                    .font(.daily(size: 34, weight: .heavy))
                     .foregroundStyle(Palette.heroOn)
                     .lineLimit(3)
                     .minimumScaleFactor(0.7)
                 Text(makes)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.daily(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.heroOn.opacity(0.85))
                     .lineLimit(2)
                 if !ingredients.isEmpty {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("INGREDIENTS")
-                            .font(.system(size: 11, weight: .heavy))
+                            .font(.daily(size: 11, weight: .heavy))
                             .tracking(1.2)
                             .foregroundStyle(Palette.heroOn.opacity(0.7))
                         ForEach(ShareCard.ingredientPreview(ingredients), id: \.self) { line in
                             Text("• " + line)
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.daily(size: 15, weight: .medium))
                                 .foregroundStyle(Palette.heroOn)
                                 .lineLimit(1)
                         }
@@ -93,7 +93,7 @@ struct RecipeShareCard: View {
                 Spacer(minLength: 0)
                 if let macros {
                     Label(macros, systemImage: "flame.fill")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.daily(size: 14, weight: .bold))
                         .foregroundStyle(Palette.heroOn)
                 }
                 CardFooter()
@@ -126,11 +126,11 @@ struct JournalShareCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Text(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.daily(size: 14, weight: .bold))
                         .foregroundStyle(Palette.heroOn.opacity(0.9))
                     if let mood {
                         Label(mood.title, systemImage: mood.symbol)
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.daily(size: 12, weight: .bold))
                             .foregroundStyle(Palette.heroOn)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
@@ -138,13 +138,13 @@ struct JournalShareCard: View {
                     }
                     if isVideo {
                         Image(systemName: "play.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.daily(size: 11, weight: .bold))
                             .foregroundStyle(Palette.heroOn)
                     }
                 }
                 if !caption.isEmpty {
                     Text(caption)
-                        .font(.system(size: 26, weight: .heavy))
+                        .font(.daily(size: 26, weight: .heavy))
                         .foregroundStyle(Palette.heroOn)
                         .lineLimit(4)
                         .minimumScaleFactor(0.7)

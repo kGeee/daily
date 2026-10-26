@@ -42,7 +42,7 @@ struct WeekView: View {
                     ScreenHeader(eyebrow: rangeText(days), title: "Week")
                     if !weekGoal.isEmpty {
                         Label("This week: " + weekGoal, systemImage: "target")
-                            .font(.footnote.weight(.bold))
+                            .font(.daily(.footnote).weight(.bold))
                             .foregroundStyle(Palette.foodText)
                             .padding(.horizontal, 12)
                             .frame(height: 32)
@@ -78,7 +78,7 @@ struct WeekView: View {
                         showSettings = true
                     } label: {
                         Label("Settings", systemImage: "gearshape.fill")
-                            .font(.subheadline.weight(.bold))
+                            .font(.daily(.subheadline).weight(.bold))
                             .foregroundStyle(Palette.ink)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -126,7 +126,7 @@ struct WeekView: View {
                 let future = day > today
                 VStack(spacing: 6) {
                     Text(day.formatted(.dateTime.weekday(.narrow)))
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Calendar.current.isDateInToday(day) ? Palette.ink : Palette.muted)
                     if future {
                         Circle()
@@ -136,7 +136,7 @@ struct WeekView: View {
                         ScoreRings(score: score, size: 34)
                     }
                     Text(future ? " " : "\(score.points)")
-                        .font(.caption2.weight(.heavy).monospacedDigit())
+                        .font(.daily(.caption2).weight(.heavy).monospacedDigit())
                         .foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity)
@@ -174,10 +174,10 @@ struct WeekView: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.title3.weight(.heavy).monospacedDigit())
+                .font(.daily(.title3).weight(.heavy).monospacedDigit())
                 .foregroundStyle(Palette.ink)
             Text(label)
-                .font(.caption2)
+                .font(.daily(.caption2))
                 .foregroundStyle(Palette.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -194,21 +194,21 @@ struct WeekView: View {
                     SectionLabel(text: "Streaks")
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
+                        .font(.daily(.caption).weight(.bold))
                         .foregroundStyle(Palette.faint)
                 }
                 ForEach(streaks) { s in
                     HStack(spacing: 10) {
                         Image(systemName: s.symbol)
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.daily(size: 13, weight: .bold))
                             .foregroundStyle(Palette.gym)
                             .frame(width: 22)
                         Text(s.title)
-                            .font(.subheadline)
+                            .font(.daily(.subheadline))
                             .foregroundStyle(Palette.ink)
                         Spacer()
                         Text("\(s.current) \(s.unit == "weeks" ? (s.current == 1 ? "week" : "weeks") : (s.current == 1 ? "day" : "days"))")
-                            .font(.subheadline.weight(.heavy))
+                            .font(.daily(.subheadline).weight(.heavy))
                             .foregroundStyle(Palette.gymText)
                     }
                 }
@@ -221,16 +221,16 @@ struct WeekView: View {
     private func tileLabel(_ title: String, symbol: String, tint: Color, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
+                .font(.daily(size: 15, weight: .bold))
                 .foregroundStyle(Palette.onAccent)
                 .frame(width: 34, height: 34)
                 .background(tint, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.heavy))
+                    .font(.daily(.subheadline).weight(.heavy))
                     .foregroundStyle(Palette.ink)
                 Text(detail)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)

@@ -55,7 +55,7 @@ struct DetailHero<Title: View, Trailing: View>: View {
                             .fill(Palette.heroPill)
                             .overlay(Capsule().strokeBorder(Palette.heroOn.opacity(0.9), lineWidth: 3))
                         Image(systemName: symbol)
-                            .font(.system(size: 30, weight: .semibold))
+                            .font(.daily(size: 30, weight: .semibold))
                             .foregroundStyle(iconColor)
                     }
                     .frame(width: 70, height: 128)
@@ -63,10 +63,10 @@ struct DetailHero<Title: View, Trailing: View>: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text(timeText)
-                            .font(.subheadline.weight(.medium))
+                            .font(.daily(.subheadline).weight(.medium))
                             .foregroundStyle(Palette.heroOn.opacity(0.75))
                         title()
-                            .font(.system(size: 26, weight: .heavy))
+                            .font(.daily(size: 26, weight: .heavy))
                             .foregroundStyle(Palette.heroOn)
                             .tint(Palette.heroOn)
                         Rectangle()
@@ -76,7 +76,7 @@ struct DetailHero<Title: View, Trailing: View>: View {
                             HStack(spacing: 8) {
                                 ForEach(badges, id: \.self) { badge in
                                     Image(systemName: badge)
-                                        .font(.footnote.weight(.semibold))
+                                        .font(.daily(.footnote).weight(.semibold))
                                         .foregroundStyle(Palette.heroOn.opacity(0.75))
                                 }
                             }
@@ -92,7 +92,7 @@ struct DetailHero<Title: View, Trailing: View>: View {
                                     .background(Circle().fill(done ? Palette.heroOn : Color.clear))
                                 if done {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 15, weight: .heavy))
+                                        .font(.daily(size: 15, weight: .heavy))
                                         .foregroundStyle(background)
                                 }
                             }
@@ -129,7 +129,7 @@ extension DetailHero where Trailing == EmptyView {
 func roundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         Image(systemName: symbol)
-            .font(.system(size: 18, weight: .semibold))
+            .font(.daily(size: 18, weight: .semibold))
             .foregroundStyle(Palette.ink)
             .frame(width: 46, height: 46)
             .background(Palette.heroPill.opacity(0.9), in: Circle())
@@ -198,23 +198,23 @@ struct DetailRowLabel: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .semibold))
+                .font(.daily(size: 19, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 30)
             Text(title)
-                .font(.body)
+                .font(.daily(.body))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(2)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
-                    .font(.body)
+                    .font(.daily(.body))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
             if chevron {
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(.daily(.footnote).weight(.semibold))
                     .foregroundStyle(Palette.faint)
             }
         }
@@ -240,7 +240,7 @@ struct DetailExpandableRow<Editor: View>: View {
                 HStack(spacing: 0) {
                     DetailRowLabel(symbol: symbol, tint: tint, title: title, value: value, chevron: false)
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.daily(.footnote).weight(.semibold))
                         .foregroundStyle(Palette.faint)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
@@ -263,7 +263,7 @@ struct DetailNotesCard: View {
 
     var body: some View {
         TextField(placeholder, text: $text, axis: .vertical)
-            .font(.body)
+            .font(.daily(.body))
             .foregroundStyle(Palette.ink)
             .lineLimit(4...12)
             .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
@@ -280,7 +280,7 @@ struct DetailDeleteButton: View {
     var body: some View {
         Button(role: .destructive, action: action) {
             Label(title, systemImage: "trash")
-                .font(.headline)
+                .font(.daily(.headline))
                 .foregroundStyle(Palette.danger)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
@@ -303,7 +303,7 @@ struct DetailPrimaryButton: View {
                 if let symbol { Image(systemName: symbol) }
                 Text(title)
             }
-            .font(.headline)
+            .font(.daily(.headline))
             .foregroundStyle(Palette.onAccent)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
@@ -334,7 +334,7 @@ struct PillSegment<Value: Hashable>: View {
                     withAnimation(.snappy(duration: 0.28)) { selection = option }
                 } label: {
                     Text(title(option))
-                        .font(.subheadline.weight(isOn ? .bold : .semibold))
+                        .font(.daily(.subheadline).weight(isOn ? .bold : .semibold))
                         .foregroundStyle(isOn ? Palette.ink : Palette.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -370,8 +370,8 @@ struct ChoiceChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                if let symbol { Image(systemName: symbol).font(.caption.weight(.bold)) }
-                Text(title).font(.subheadline.weight(.semibold))
+                if let symbol { Image(systemName: symbol).font(.daily(.caption).weight(.bold)) }
+                Text(title).font(.daily(.subheadline).weight(.semibold))
             }
             .foregroundStyle(isOn ? Palette.onAccent : Palette.ink)
             .padding(.horizontal, 14)

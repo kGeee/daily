@@ -23,7 +23,7 @@ struct CookModeView: View {
                 if steps.isEmpty {
                     Spacer()
                     Text("This recipe has no steps yet. Edit it to add them, one per line.")
-                        .font(.title3)
+                        .font(.daily(.title3))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(Palette.muted)
                         .padding(32)
@@ -108,7 +108,7 @@ struct CookModeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 SectionLabel(text: "Step \(number + 1) of \(steps.count)", color: Palette.foodText)
                 Text(text)
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.daily(size: 28, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -119,7 +119,7 @@ struct CookModeView: View {
                                 startTimer(seconds: seconds, step: number)
                             } label: {
                                 Label("Start \(CookTimer.label(seconds)) timer", systemImage: "timer")
-                                    .font(.headline)
+                                    .font(.daily(.headline))
                                     .foregroundStyle(Palette.onAccent)
                                     .padding(.horizontal, 16)
                                     .frame(minHeight: 48)
@@ -135,7 +135,7 @@ struct CookModeView: View {
                         SectionLabel(text: "You'll need")
                         ForEach(mentioned, id: \.self) { line in
                             Text("• " + line)
-                                .font(.body)
+                                .font(.daily(.body))
                                 .foregroundStyle(Palette.ink)
                         }
                     }
@@ -153,7 +153,7 @@ struct CookModeView: View {
                 withAnimation { index = max(0, index - 1) }
             } label: {
                 Text("Back")
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -170,7 +170,7 @@ struct CookModeView: View {
                 }
             } label: {
                 Text(index >= steps.count - 1 ? "Done" : "Next")
-                    .font(.headline)
+                    .font(.daily(.headline))
                     .foregroundStyle(Palette.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .background(Palette.food, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -203,7 +203,7 @@ struct CookModeView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Cancel timer")
                     }
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.ink)
                     .padding(.horizontal, 12)
                     .frame(height: 40)

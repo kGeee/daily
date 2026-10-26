@@ -244,7 +244,7 @@ struct EventEditor: View {
             }
             if event != nil && isImport {
                 Label("Already on your timeline. Saving updates it.", systemImage: "arrow.clockwise")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.daily(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.commuteText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -364,16 +364,16 @@ struct EventEditor: View {
     private var importCard: some View {
         HStack(spacing: 12) {
             Image(systemName: "ticket.fill")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.daily(size: 16, weight: .semibold))
                 .foregroundStyle(Palette.general)
                 .frame(width: 38, height: 38)
                 .background(Palette.circle, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text("Got an invite?")
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                     .foregroundStyle(Palette.ink)
                 Text("Paste a Partiful or Luma link")
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
             }
             Spacer()

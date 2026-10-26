@@ -44,11 +44,11 @@ struct CommuteSettingsView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Find routes from home to work", systemImage: "map.fill")
-                            .font(.body.weight(.semibold))
+                            .font(.daily(.body).weight(.semibold))
                         Text(SavedPlaces.home.isSet && SavedPlaces.work.isSet
                              ? SavedPlaces.home.label + " ⇄ " + SavedPlaces.work.label
                              : "Add your addresses to compare bus, train and walking routes")
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(2)
                     }
@@ -65,10 +65,10 @@ struct CommuteSettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 8) {
                                 Circle().fill(type.color).frame(width: 8, height: 8)
-                                Text(type.title).font(.body.weight(.semibold))
+                                Text(type.title).font(.daily(.body).weight(.semibold))
                             }
                             Text(routineSummary(type))
-                                .font(.caption)
+                                .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                                 .lineLimit(2)
                         }
@@ -260,15 +260,15 @@ struct RoutineEditorView: View {
                                 .foregroundStyle(step.kind.category.color)
                                 .frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(step.title).font(.body.weight(.semibold))
+                                Text(step.title).font(.daily(.body).weight(.semibold))
                                 Text(describe(step))
-                                    .font(.caption)
+                                    .font(.daily(.caption))
                                     .foregroundStyle(Palette.muted)
                             }
                             Spacer()
                             if let r = resolved[step.id] {
                                 Text((r.isEstimate ? "~" : "") + ClockTime(minutes: r.start).label)
-                                    .font(.subheadline.weight(.bold).monospacedDigit())
+                                    .font(.daily(.subheadline).weight(.bold).monospacedDigit())
                                     .foregroundStyle(Palette.ink)
                             }
                         }

@@ -130,7 +130,7 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 12, weight: .bold))
+            .font(.daily(size: 12, weight: .bold))
             .tracking(0.7)
             .foregroundStyle(color)
     }
@@ -144,7 +144,7 @@ struct ScreenHeader: View {
         VStack(alignment: .leading, spacing: 2) {
             SectionLabel(text: eyebrow)
             Text(title)
-                .font(.system(size: 32, weight: .heavy))
+                .font(.daily(size: 32, weight: .heavy))
                 .foregroundStyle(Palette.ink)
         }
         .padding(.top, 8)

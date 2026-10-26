@@ -212,11 +212,11 @@ struct TodayView: View {
     private var firstDayCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("YOUR PLAN IS READY")
-                .font(.caption.weight(.heavy))
+                .font(.daily(.caption).weight(.heavy))
                 .tracking(0.6)
                 .foregroundStyle(Palette.onAccent.opacity(0.75))
             Text("Check off your first block to start your day score.")
-                .font(.title3.weight(.heavy))
+                .font(.daily(.title3).weight(.heavy))
                 .foregroundStyle(Palette.onAccent)
                 .fixedSize(horizontal: false, vertical: true)
             #if os(iOS)
@@ -225,7 +225,7 @@ struct TodayView: View {
                     Task { healthOn = await Health.requestAccess() }
                 } label: {
                     Label("Fill in steps and sleep from Apple Health", systemImage: "heart.fill")
-                        .font(.footnote.weight(.bold))
+                        .font(.daily(.footnote).weight(.bold))
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 40)
@@ -247,9 +247,9 @@ struct TodayView: View {
             HStack(spacing: 10) {
                 Image(systemName: "sparkles")
                 Text("Your week recap is ready")
-                    .font(.subheadline.weight(.bold))
+                    .font(.daily(.subheadline).weight(.bold))
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                Image(systemName: "chevron.right").font(.daily(.caption).weight(.bold))
             }
             .foregroundStyle(Palette.foodText)
             .padding(14)
@@ -271,7 +271,7 @@ struct TodayView: View {
             }
             if showGoal {
                 Label("This week: " + weekGoal, systemImage: "target")
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                     .foregroundStyle(Palette.foodText)
                     .padding(.horizontal, 12)
                     .frame(height: 32)
@@ -326,7 +326,7 @@ struct TodayView: View {
                     dayTypeMenu
                 }
                 Text(selectedDay.formatted(.dateTime.month(.abbreviated).day()))
-                    .font(.system(size: 30, weight: .heavy))
+                    .font(.daily(size: 30, weight: .heavy))
                     .foregroundStyle(Palette.ink)
             }
             Spacer()
@@ -353,7 +353,7 @@ struct TodayView: View {
 
     private func headerIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
-            .font(.headline)
+            .font(.daily(.headline))
             .foregroundStyle(Palette.ink)
             .frame(width: 38, height: 38)
             .background(Palette.card, in: Circle())
@@ -372,9 +372,9 @@ struct TodayView: View {
             HStack(spacing: 5) {
                 Circle().fill(type?.color ?? Palette.idle).frame(width: 7, height: 7)
                 Text(type?.title ?? "Day off")
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                Image(systemName: "chevron.down").font(.daily(size: 9, weight: .bold))
             }
             .foregroundStyle(type == nil ? Palette.muted : Palette.ink)
             .padding(.horizontal, 9)
@@ -408,16 +408,16 @@ struct TodayView: View {
     private var statsRow: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Text("Water").font(.caption.weight(.bold)).foregroundStyle(Palette.waterText)
+                Text("Water").font(.daily(.caption).weight(.bold)).foregroundStyle(Palette.waterText)
                 (Text("\(waterToday)").foregroundStyle(Palette.ink)
                  + Text("/\(MySchedule.waterGoalOz) oz").foregroundStyle(Palette.muted))
-                    .font(.footnote.weight(.bold))
+                    .font(.daily(.footnote).weight(.bold))
                 Spacer(minLength: 0)
                 Button {
                     addWater(8)
                 } label: {
                     Text("+8")
-                        .font(.caption.weight(.heavy))
+                        .font(.daily(.caption).weight(.heavy))
                         .foregroundStyle(Palette.waterText)
                         .frame(width: 44, height: 32)
                         .background(Palette.waterTint, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -463,9 +463,9 @@ struct TodayView: View {
     private func goalPill(label: String, value: String, progress: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
-                Text(label).font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
+                Text(label).font(.daily(.caption2).weight(.bold)).foregroundStyle(Palette.muted)
                 Spacer(minLength: 0)
-                Text(value).font(.caption.weight(.bold)).foregroundStyle(Palette.ink)
+                Text(value).font(.daily(.caption).weight(.bold)).foregroundStyle(Palette.ink)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             GoalBar(progress: progress, color: color)
@@ -478,8 +478,8 @@ struct TodayView: View {
 
     private func statPill(label: String, value: String, color: Color) -> some View {
         HStack(spacing: 6) {
-            Text(label).font(.caption.weight(.bold)).foregroundStyle(color)
-            Text(value).font(.footnote.weight(.bold)).foregroundStyle(Palette.ink)
+            Text(label).font(.daily(.caption).weight(.bold)).foregroundStyle(color)
+            Text(value).font(.daily(.footnote).weight(.bold)).foregroundStyle(Palette.ink)
         }
         .padding(.horizontal, 12)
         .frame(height: 40)
@@ -530,7 +530,7 @@ struct TodayView: View {
                 SectionLabel(text: "Tomorrow · " + (type?.title ?? tomorrow.formatted(.dateTime.weekday(.wide))))
                 Spacer()
                 Button("Plan week") { showWeekPlan = true }
-                    .font(.caption.weight(.bold))
+                    .font(.daily(.caption).weight(.bold))
                     .foregroundStyle(Palette.commuteText)
             }
             if let firstOut {
@@ -562,11 +562,11 @@ struct TodayView: View {
     private func checklistLine(symbol: String, color: Color, text: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.daily(size: 13, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 22)
             Text(text)
-                .font(.footnote)
+                .font(.daily(.footnote))
                 .foregroundStyle(Palette.ink)
         }
     }
@@ -655,7 +655,7 @@ struct TodayView: View {
                     HStack(spacing: 6) {
                         ForEach(Array(allDay.enumerated()), id: \.offset) { _, title in
                             Label(title, systemImage: "calendar")
-                                .font(.caption.weight(.bold))
+                                .font(.daily(.caption).weight(.bold))
                                 .foregroundStyle(Palette.general)
                                 .lineLimit(1)
                                 .padding(.horizontal, 10)
@@ -679,17 +679,17 @@ struct TodayView: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .heavy))
+                                .font(.daily(size: 11, weight: .heavy))
                                 .foregroundStyle(Palette.onAccent)
                                 .frame(width: 22, height: 22)
                                 .background(Palette.ink, in: Circle())
                             Text("\(count) done · " + titles.joined(separator: ", "))
-                                .font(.subheadline.weight(.semibold))
+                                .font(.daily(.subheadline).weight(.semibold))
                                 .foregroundStyle(Palette.muted)
                                 .lineLimit(1)
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.down")
-                                .font(.caption.weight(.bold))
+                                .font(.daily(.caption).weight(.bold))
                                 .foregroundStyle(Palette.faint)
                         }
                         .padding(.horizontal, 16)
@@ -766,8 +766,8 @@ struct FreeRow: View {
             VLine()
                 .stroke(Palette.idle, style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
                 .frame(width: 44)
-            (Text(label).font(.footnote.weight(.bold)).foregroundStyle(Palette.commuteText)
-             + Text(" free").font(.footnote).foregroundStyle(Palette.muted))
+            (Text(label).font(.daily(.footnote).weight(.bold)).foregroundStyle(Palette.commuteText)
+             + Text(" free").font(.daily(.footnote)).foregroundStyle(Palette.muted))
             Spacer()
         }
         .frame(height: 36)
@@ -798,10 +798,10 @@ struct WeekStrip: View {
                 } label: {
                     VStack(spacing: 4) {
                         Text(day.formatted(.dateTime.weekday(.abbreviated)))
-                            .font(.caption)
+                            .font(.daily(.caption))
                             .foregroundStyle(Palette.muted)
                         Text(day.formatted(.dateTime.day()))
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.daily(size: 17, weight: .bold))
                             .foregroundStyle(isSelected ? Palette.onAccent : (isToday ? Palette.commuteText : Palette.ink))
                             .frame(width: 38, height: 38)
                             .background(Circle().fill(isSelected ? Palette.commute : Color.clear))
@@ -828,7 +828,7 @@ struct NowLine: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(time.formatted(date: .omitted, time: .shortened))
-                .font(.caption2.weight(.heavy))
+                .font(.daily(.caption2).weight(.heavy))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -862,7 +862,7 @@ struct TimelineRow: View {
         HStack(alignment: .top, spacing: 10) {
             // With AM/PM: "7:00" alone can't tell morning from evening.
             Text(block.start.formatted(date: .omitted, time: .shortened))
-                .font(.caption2.weight(.semibold))
+                .font(.daily(.caption2).weight(.semibold))
                 .foregroundStyle(Palette.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -873,7 +873,7 @@ struct TimelineRow: View {
                 ZStack {
                     Circle().fill(done ? block.category.color : Palette.circle)
                     Image(systemName: block.symbol)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.daily(size: 18, weight: .semibold))
                         .foregroundStyle(done ? Palette.onAccent : block.category.color)
                 }
                 .frame(width: 44, height: 44)
@@ -885,20 +885,20 @@ struct TimelineRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(timeLabel)
-                    .font(.caption)
+                    .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
                 Text(block.title)
-                    .font(.body.weight(.bold))
+                    .font(.daily(.body).weight(.bold))
                     .foregroundStyle(done ? Palette.faint : Palette.ink)
                     .strikethrough(done)
                 if !block.subtitle.isEmpty {
                     Text(block.subtitle)
-                        .font(.footnote)
+                        .font(.daily(.footnote))
                         .foregroundStyle(Palette.muted)
                 }
                 if let badge {
                     Text(badge)
-                        .font(.caption2.weight(.heavy))
+                        .font(.daily(.caption2).weight(.heavy))
                         .foregroundStyle(Palette.onAccent)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -917,7 +917,7 @@ struct TimelineRow: View {
                         .background(Circle().fill(done ? block.category.color : Color.clear))
                     if done {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .heavy))
+                            .font(.daily(size: 12, weight: .heavy))
                             .foregroundStyle(Palette.onAccent)
                     }
                 }
