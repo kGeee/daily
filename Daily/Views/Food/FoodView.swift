@@ -566,7 +566,9 @@ struct LogMealSheet: View {
         }
     }
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         DetailSheetLayout {
             DetailHero(background: BlockCategory.food.hero, symbol: source.isHome ? "fork.knife" : "takeoutbag.and.cup.and.straw.fill",
                        iconColor: source.isHome ? Palette.food : Palette.work,

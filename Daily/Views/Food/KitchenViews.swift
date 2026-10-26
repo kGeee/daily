@@ -288,7 +288,9 @@ struct FridgeScanSheet: View {
     @State private var found: [FridgeScan.Item] = []
     @State private var picked: Set<String> = []
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -438,7 +440,9 @@ struct FridgeIdeasSheet: View {
     @State private var saved: Set<String> = []
     @State private var listed: Set<String> = []
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -590,7 +594,9 @@ struct LeftoverChainSheet: View {
         Calendar.current.date(byAdding: .day, value: index, to: startDay) ?? startDay
     }
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

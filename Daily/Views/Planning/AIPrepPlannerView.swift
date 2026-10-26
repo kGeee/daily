@@ -75,7 +75,9 @@ struct AIPrepPlannerView: View {
         return out
     }
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             Form {
                 if !Keychain.hasKey {

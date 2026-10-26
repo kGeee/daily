@@ -142,7 +142,7 @@ struct DayScoreCard: View {
                 .card()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(ScoreRings.spoken(score))
+            .accessibilityLabel(ScoreRings<EmptyView>.spoken(score))
             .accessibilityHint("Shows what earns each point")
 
             if !going.isEmpty {

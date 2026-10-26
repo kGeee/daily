@@ -100,7 +100,9 @@ struct CoachSheet: View {
 
     init() {}
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {

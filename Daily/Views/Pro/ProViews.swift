@@ -385,19 +385,33 @@ enum AIConsentText {
     ]
 }
 
-/// Shows the paywall or consent sheet when an AI call is blocked, and the paywall when asked directly.
+/// Which `AIGateHost` answers: the most recently shown one (a sheet over the root), because SwiftUI can't
+/// present from a view that already has a sheet up.
+enum AIGateStack {
+    private(set) static var ids: [UUID] = []
+    static func push(_ id: UUID) { ids.removeAll { $0 == id }; ids.append(id) }
+    static func pop(_ id: UUID) { ids.removeAll { $0 == id } }
+    static func isTop(_ id: UUID) -> Bool { ids.last == id }
+}
+
+/// Shows the paywall or consent sheet when an AI call is blocked. Applied at the roots and on every sheet
+/// that makes AI calls.
 struct AIGateHost: ViewModifier {
+    @State private var id = UUID()
     @State private var showPaywall = false
     @State private var showConsent = false
 
     func body(content: Content) -> some View {
         content
+            .onAppear { AIGateStack.push(id) }
+            .onDisappear { AIGateStack.pop(id) }
             .onReceive(NotificationCenter.default.publisher(for: .aiNeedsPro)) { _ in
+                guard AIGateStack.isTop(id) else { return }
                 showConsent = false
                 showPaywall = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .aiNeedsConsent)) { _ in
-                guard !showPaywall else { return }
+                guard AIGateStack.isTop(id), !showPaywall else { return }
                 showConsent = true
             }
             .fullScreenSheet(isPresented: $showPaywall) {

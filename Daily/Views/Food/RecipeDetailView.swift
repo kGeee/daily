@@ -15,7 +15,9 @@ struct RecipeDetailView: View {
     @State private var estimating = false
     @State private var errorText: String?
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

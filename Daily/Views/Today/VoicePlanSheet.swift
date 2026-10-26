@@ -41,7 +41,9 @@ struct VoicePlanSheet: View {
             .blocks(for: day, lunchNote: nil, dinnerNote: nil, events: events, calendar: true)
     }
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {

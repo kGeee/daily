@@ -221,7 +221,9 @@ struct EventEditor: View {
         }
     }
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         DetailSheetLayout {
             DetailHero(background: kind.category.hero, symbol: kind.symbol, iconColor: kind.category.color,
                        timeText: timeText, badges: repeats == .none ? [] : ["arrow.triangle.2.circlepath"],

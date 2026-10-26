@@ -19,7 +19,9 @@ struct ImportEventSheet: View {
 
     @State private var phase: Phase = .loading
 
-    var body: some View {
+    var body: some View { gatedBody.aiGate() }
+
+    @ViewBuilder private var gatedBody: some View {
         Group {
             switch phase {
             case .loading:

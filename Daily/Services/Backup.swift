@@ -120,8 +120,6 @@ enum Backup {
         return url
     }
 
-    /// Replaces all current data and settings with the backup's.
-    @MainActor
     /// "Delete all my data": every SwiftData row (which removes it from iCloud too), the Daily
     /// calendar, saved keys, settings and the widget snapshot.
     @MainActor
@@ -157,6 +155,8 @@ enum Backup {
         Task { @MainActor in await Store.shared.refresh() }
     }
 
+    /// Replaces all current data and settings with the backup's.
+    @MainActor
     static func restore(from url: URL, context: ModelContext) throws -> Int {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
