@@ -253,12 +253,15 @@ struct CommuteView: View {
 struct LiveTrainsCard: View {
     let planner: DayPlanner
     var stepID: String? = nil
+    /// The day the step is on; live times only make sense for today.
+    var day: Date = .now
 
     @AppStorage(Pref.revision) private var revision = 0
 
     private var picked: (route: TransitRoute, title: String?)? {
         let now = Date()
         let nowMinutes = Calendar.current.component(.hour, from: now) * 60 + Calendar.current.component(.minute, from: now)
+        if stepID != nil && !Calendar.current.isDateInToday(day) { return nil }
         if let type = planner.type(for: now) {
             let resolved = RoutineResolver.resolve(Routines.steps(for: type),
                                                    overrides: Routines.overrides(for: DayKey.of(now)))

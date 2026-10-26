@@ -120,9 +120,15 @@ enum TripPlanner {
         return agency + ": " + from + " → " + to
     }
 
-    /// The way back: legs in reverse order, each one flipped.
+    /// The way back: legs in reverse order, each one flipped. Transfer times belong to the stop between
+    /// two legs, so each one moves to the leg that now leaves from that stop (the first leg gets none).
     static func returnTrip(_ legs: [TripLeg]) -> [TripLeg] {
-        legs.reversed().map(\.reversed)
+        let flipped = Array(legs.reversed())
+        return flipped.enumerated().map { i, leg in
+            var back = leg.reversed
+            back.transfer = i == 0 ? 0 : flipped[i - 1].transfer
+            return back
+        }
     }
 
     /// Where the new steps go: a trip to work goes before the first work step, a trip home after the last.

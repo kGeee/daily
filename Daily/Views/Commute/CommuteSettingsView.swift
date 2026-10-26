@@ -97,9 +97,12 @@ struct CommuteSettingsView: View {
                 ForEach(timetables) { table in
                     NavigationLink {
                         TimetableEditorView(timetable: table) { updated in
-                            if let index = timetables.firstIndex(where: { $0.id == updated.id }) {
-                                timetables[index] = updated
-                                Timetables.save(timetables)
+                            // Start from what's stored: the editor may have added a return trip.
+                            var list = Timetables.all
+                            if let index = list.firstIndex(where: { $0.id == updated.id }) {
+                                list[index] = updated
+                                Timetables.save(list)
+                                timetables = list
                                 Pref.bump()
                             }
                         }

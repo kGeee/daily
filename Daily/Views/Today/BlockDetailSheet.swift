@@ -128,7 +128,7 @@ struct BlockDetailSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Palette.gymTint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
-                    LiveTrainsCard(planner: DayPlanner(pattern: pattern, overrides: overrides), stepID: block.id)
+                    LiveTrainsCard(planner: DayPlanner(pattern: pattern, overrides: overrides), stepID: block.id, day: day)
                 }
 
                 if let type = routineType {

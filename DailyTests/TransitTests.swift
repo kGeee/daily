@@ -151,7 +151,7 @@ final class TransitTests: XCTestCase {
         ]
         let times: (String) -> [Int] = { $0 == "ct" ? [420, 450, 480] : $0 == "vta" ? [500, 515, 530] : [] }
         let r = RoutineResolver.resolve(steps, timesFor: times)
-        // VTA must arrive by 9:00 → leave by 8:45 → the 8:35. Caltrain must reach MV by 8:31 → the 7:30.
+        // VTA must arrive by 9:00 → leave by 8:45 → the 8:35. Caltrain must reach MV by 7:46 → the 7:30.
         XCTAssertEqual(r.map(\.start), [450, 515, 540])
         XCTAssertEqual(r[0].nextAlternative, 420)
         XCTAssertFalse(r[0].isEstimate)
@@ -204,6 +204,7 @@ final class TransitTests: XCTestCase {
         XCTAssertEqual(back.map(\.kind), [.walk, .vta, .caltrain])
         XCTAssertEqual(back[2].from, "Mountain View")
         XCTAssertEqual(back[2].route?.to, "San Francisco")
+        XCTAssertEqual(back.map(\.transfer), [0, 0, 4], "The 4-min change at Mountain View stays with the Caltrain leg")
         let plan = TripPlanner.build(back, direction: .leaveAfter, anchor: 1020)
         XCTAssertEqual(plan.steps.map(\.timing), [.afterPrevious, .firstAfter, .firstAfter])
         XCTAssertTrue(plan.steps[1].readyAfterPrevious)
@@ -214,8 +215,8 @@ final class TransitTests: XCTestCase {
         let r = RoutineResolver.resolve([work] + plan.steps) { id in
             id == ids[0] ? [1040, 1050] : id == ids[1] ? [1060, 1080] : []
         }
-        // Walk 5:00–5:03; VTA ready 5:07 → the 5:20, off at 5:35; Caltrain ready 5:45 → the 6:00.
-        XCTAssertEqual(r.map(\.start), [540, 1020, 1040, 1080])
+        // Walk 5:00–5:03; VTA → the 5:20, off at 5:35; change takes 4 min → the 5:40 Caltrain.
+        XCTAssertEqual(r.map(\.start), [540, 1020, 1040, 1060])
     }
 
     func testWhereTripsGoInTheRoutine() {
