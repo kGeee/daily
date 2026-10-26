@@ -60,7 +60,7 @@ enum WidgetSync {
             let key = DayKey.of(day)
             let lunch = plans.first { $0.dayKey == key && $0.slot == .lunch }.map { "Planned: " + $0.title }
             let dinner = plans.first { $0.dayKey == key && $0.slot == .dinner }.map { "Planned: " + $0.title }
-            for block in planner.blocks(for: day, lunchNote: lunch, dinnerNote: dinner, events: events) {
+            for block in planner.blocks(for: day, lunchNote: lunch, dinnerNote: dinner, events: events, calendar: true) {
                 let item = SharedStore.Item(blockID: block.id, dayKey: key, title: block.title, subtitle: block.subtitle,
                                             start: block.start, end: block.end, symbol: block.symbol,
                                             category: categoryKey(block.category),

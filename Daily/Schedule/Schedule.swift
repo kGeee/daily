@@ -311,6 +311,8 @@ struct TimelineBlock: Identifiable {
     var leaveBy: Date? = nil
     /// Set for blocks that come from a commute routine (so they can be edited).
     var routineType: DayType? = nil
+    /// Set for events that come from your calendar (the calendar's name).
+    var calendarTitle: String? = nil
 }
 
 enum DayKey {
@@ -361,7 +363,7 @@ struct DayPlanner {
     static let off = "off"
 
     func blocks(for day: Date, lunchNote: String?, dinnerNote: String?,
-                gymNote: String? = nil, events: [CustomEvent] = []) -> [TimelineBlock] {
+                gymNote: String? = nil, events: [CustomEvent] = [], calendar: Bool = false) -> [TimelineBlock] {
         let d = Calendar.current.startOfDay(for: day)
         let weekday = Calendar.current.component(.weekday, from: d)
 
@@ -390,6 +392,7 @@ struct DayPlanner {
                                  subtitle: "Phone down · bed by " + MySchedule.bedtime.label,
                                  category: .sleep, symbol: "moon.fill"))
         out += events.filter { $0.occurs(on: d) }.map { $0.block(on: d) }
+        if calendar { out += CalendarSync.shared.blocks(on: d) }
         return out.sorted { $0.start < $1.start }
     }
 }

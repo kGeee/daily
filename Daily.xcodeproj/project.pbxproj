@@ -489,6 +489,8 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your steps and sleep on Today and counts steps toward your Move ring.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Daily only reads from Health; it does not write any data.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into events and coach questions.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -525,6 +527,8 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your steps and sleep on Today and counts steps toward your Move ring.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Daily only reads from Health; it does not write any data.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into events and coach questions.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -712,6 +716,8 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into events and coach questions.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -746,6 +752,8 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Turns what you say into events and coach questions.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

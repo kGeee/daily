@@ -38,7 +38,7 @@ struct VoicePlanSheet: View {
 
     private var existingBlocks: [TimelineBlock] {
         DayPlanner(pattern: pattern, overrides: overrides)
-            .blocks(for: day, lunchNote: nil, dinnerNote: nil, events: events)
+            .blocks(for: day, lunchNote: nil, dinnerNote: nil, events: events, calendar: true)
     }
 
     var body: some View {

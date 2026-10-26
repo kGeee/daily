@@ -69,6 +69,8 @@ struct AppLifecycle: ViewModifier {
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
     @AppStorage("remindersOn") private var remindersOn = false
     @AppStorage(Pref.revision) private var revision = 0
+    @AppStorage(CalendarSync.pushKey) private var calendarPush = false
+    @AppStorage(CalendarSync.showKey) private var calendarShow = false
 
     /// Changes whenever anything that affects reminders changes.
     private var reminderKey: String {
@@ -84,7 +86,13 @@ struct AppLifecycle: ViewModifier {
         let f = food.count
         let c = food.compactMap { $0.calories }.reduce(0, +)
         let k = checks.count
-        return "\(reminderKey)|\(w)|\(f)|\(c)|\(plans.count)|\(k)"
+        return "\(reminderKey)|\(w)|\(f)|\(c)|\(plans.count)|\(k)|\(calendarShow)|\(CalendarSync.shared.revision)"
+    }
+
+    /// Changes whenever anything written to your calendar changes.
+    private var calendarKey: String {
+        guard calendarPush else { return "off" }
+        return events.map { $0.id.uuidString + CalendarPush.signature(of: $0) }.sorted().joined(separator: ",")
     }
 
     func body(content: Content) -> some View {
@@ -106,6 +114,9 @@ struct AppLifecycle: ViewModifier {
         }
         .onChange(of: widgetKey) { _, _ in
             refreshWidgets()
+        }
+        .onChange(of: calendarKey) { _, _ in
+            CalendarSync.shared.push(events)
         }
         .sheet(item: $pendingImport) { item in
             ImportRecipeView(link: item.link, text: item.text, autoRun: true)
@@ -140,6 +151,7 @@ struct AppLifecycle: ViewModifier {
             }
         }
         refreshWidgets()
+        CalendarSync.shared.push(events)
         Task { await WidgetSync.endFinishedCountdowns() }
         Task { await CheckIn.updateReminder() }
     }

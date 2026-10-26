@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
+import EventKit
 
 /// Short summaries shown on the Settings tiles.
 enum SettingsSummary {
@@ -19,6 +20,15 @@ enum SettingsSummary {
         let off = 7 - busy
         let workdays = busy == 1 ? "1 workday" : "\(busy) workdays"
         return workdays + " · " + (off == 1 ? "1 day off" : "\(off) days off")
+    }
+
+    static func calendars(show: Bool, push: Bool) -> String {
+        switch (show, push) {
+        case (true, true): return "Showing events\nDaily events added"
+        case (true, false): return "Showing your events"
+        case (false, true): return "Daily events added"
+        case (false, false): return "Off"
+        }
     }
 
     static func keyStatus(_ key: String, testerKey: Bool = false) -> String {
@@ -45,6 +55,8 @@ struct SettingsView: View {
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
     @AppStorage(Health.enabledKey) private var healthOn = false
     @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
+    @AppStorage(CalendarSync.showKey) private var calendarShow = false
+    @AppStorage(CalendarSync.pushKey) private var calendarPush = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -61,6 +73,10 @@ struct SettingsView: View {
                         tile("Commute", symbol: "tram.fill", tint: Palette.commute,
                              detail: "Routines, trains and reminders") {
                             CommuteSettingsView(embedded: true)
+                        }
+                        tile("Calendars", symbol: "calendar", tint: Palette.general,
+                             detail: SettingsSummary.calendars(show: calendarShow, push: calendarPush)) {
+                            CalendarSettingsPage()
                         }
                         tile("Goals", symbol: "target", tint: Palette.food,
                              detail: "\(waterGoal) oz · \(calorieGoal.formatted()) cal\n\(proteinGoal)g protein") {
@@ -367,6 +383,87 @@ struct JournalSettingsPage: View {
                 }
             } footer: {
                 Text("A daily nudge to snap a photo or short clip of how the day is going. The check-in card also shows on Today around then.")
+            }
+        }
+    }
+}
+
+struct CalendarSettingsPage: View {
+    @Query private var events: [CustomEvent]
+    @AppStorage(CalendarSync.showKey) private var show = false
+    @AppStorage(CalendarSync.pushKey) private var push = false
+    @AppStorage(CalendarSync.hiddenKey) private var hiddenRaw = ""
+    @State private var denied = CalendarSync.wasDenied
+
+    var body: some View {
+        SettingsPage(title: "Calendars", symbol: "calendar", tint: Palette.general) {
+            Section {
+                Toggle("Show my calendar on the timeline", isOn: Binding(
+                    get: { show },
+                    set: { on in
+                        if on {
+                            Task {
+                                let ok = await CalendarSync.shared.requestAccess()
+                                show = ok
+                                denied = !ok
+                            }
+                        } else {
+                            show = false
+                            CalendarSync.shared.changed()
+                        }
+                    }
+                ))
+                Toggle("Add Daily's events to my calendar", isOn: Binding(
+                    get: { push },
+                    set: { on in
+                        if on {
+                            Task {
+                                let ok = CalendarSync.hasAccess ? true : await CalendarSync.shared.requestAccess()
+                                push = ok
+                                denied = !ok
+                                if ok { CalendarSync.shared.push(events) }
+                            }
+                        } else {
+                            push = false
+                            CalendarSync.shared.removeDailyCalendar()
+                        }
+                    }
+                ))
+            } footer: {
+                Text("Uses the calendars on this \(Platform.isMac ? "Mac" : "iPhone"), including Google or Outlook accounts added in Settings → Calendar → Accounts. Calendar events show on Today, in widgets and the Lock Screen, and voice planning works around them. Daily's own events go into a calendar called \"Daily\" and stay in step when you edit or delete them; turning this off removes that calendar.")
+            }
+
+            if denied {
+                Section {
+                    Text("Calendar access is off for Daily. Turn it on in the Settings app → Privacy & Security → Calendars → Daily.")
+                        .foregroundStyle(Palette.muted)
+                }
+            }
+
+            if show && CalendarSync.hasAccess {
+                let hidden = Set(hiddenRaw.split(separator: ",").map(String.init))
+                Section {
+                    ForEach(CalendarSync.shared.calendars(), id: \.calendarIdentifier) { calendar in
+                        Toggle(isOn: Binding(
+                            get: { !hidden.contains(calendar.calendarIdentifier) },
+                            set: { CalendarSync.setHidden(calendar.calendarIdentifier, !$0) }
+                        )) {
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(Color(cgColor: calendar.cgColor))
+                                    .frame(width: 10, height: 10)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(calendar.title)
+                                    Text(calendar.source.title)
+                                        .font(.caption)
+                                        .foregroundStyle(Palette.muted)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Show events from")
+                }
             }
         }
     }

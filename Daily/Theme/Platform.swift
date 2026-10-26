@@ -122,6 +122,19 @@ enum Platform {
         #endif
     }
 
+    /// Opens the Calendar app at a time (for events that come from your calendar).
+    static func openCalendar(at date: Date) {
+        #if os(iOS)
+        if let url = URL(string: "calshow:\(Int(date.timeIntervalSinceReferenceDate))") {
+            UIApplication.shared.open(url)
+        }
+        #else
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        }
+        #endif
+    }
+
     /// Keeps the screen awake (cooking mode). The Mac doesn't need it.
     static func keepScreenOn(_ on: Bool) {
         #if os(iOS)

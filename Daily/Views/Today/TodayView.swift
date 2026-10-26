@@ -557,7 +557,7 @@ struct TodayView: View {
 
     private func items(now: Date) -> [TimelineItem] {
         let blocks = planner.blocks(for: selectedDay, lunchNote: note(for: .lunch), dinnerNote: note(for: .dinner),
-                                    gymNote: gymNote, events: events)
+                                    gymNote: gymNote, events: events, calendar: true)
         var result: [TimelineItem] = []
         var latestEnd: Date?
         var nowPlaced = !Calendar.current.isDateInToday(selectedDay)
@@ -583,8 +583,27 @@ struct TodayView: View {
 
     private func timeline(now: Date) -> some View {
         let isToday = Calendar.current.isDateInToday(selectedDay)
+        let allDay = CalendarSync.shared.allDay(on: selectedDay)
+        _ = CalendarSync.shared.revision   // redraw when the calendar changes
 
         return VStack(alignment: .leading, spacing: 0) {
+            if !allDay.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(Array(allDay.enumerated()), id: \.offset) { _, title in
+                            Label(title, systemImage: "calendar")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Palette.general)
+                                .lineLimit(1)
+                                .padding(.horizontal, 10)
+                                .frame(height: 28)
+                                .background(Palette.generalTint, in: Capsule())
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .padding(.bottom, 8)
+            }
             ForEach(items(now: now)) { item in
                 switch item {
                 case .now:
@@ -601,6 +620,8 @@ struct TodayView: View {
                     .onTapGesture {
                         if let id = block.eventID {
                             editingEvent = events.first { $0.id == id }
+                        } else if block.calendarTitle != nil {
+                            Platform.openCalendar(at: block.start)
                         } else {
                             stepEdit = StepDayEdit(block: block, day: selectedDay)
                         }
