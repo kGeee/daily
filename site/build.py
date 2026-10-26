@@ -15,6 +15,9 @@ OUT = os.path.join(ROOT, "docs")
 SITE = "https://kgeee.github.io/daily"
 # Set this once the app is live, e.g. "https://apps.apple.com/app/id1234567890". Empty shows "Coming soon".
 APP_STORE_URL = ""
+# The address people can write to for help (shown on support.html). App Store Connect requires a
+# Support URL with a way to reach you.
+SUPPORT_EMAIL = ""
 UPDATED = "2026-10-26"
 
 APP = {
@@ -184,6 +187,7 @@ def page(path, title, description, body, schema, kind="website", image="og.png")
     <div>Daily · a day planner for iPhone and Mac</div>
     <nav aria-label="Footer">
       <a href="{up}blog/">Blog</a>
+      <a href="{up}support.html">Help</a>
       <a href="{up}privacy.html">Privacy</a>
       <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms</a>
       <a href="{up}llms.txt">For AI assistants</a>
@@ -515,7 +519,8 @@ def robots():
     return f"{allow}User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n"
 
 def sitemap():
-    urls = [(f"{SITE}/", UPDATED, "1.0"), (f"{SITE}/blog/", UPDATED, "0.8"), (f"{SITE}/privacy.html", UPDATED, "0.3")]
+    urls = [(f"{SITE}/", UPDATED, "1.0"), (f"{SITE}/blog/", UPDATED, "0.8"), (f"{SITE}/privacy.html", UPDATED, "0.3"),
+            (f"{SITE}/support.html", UPDATED, "0.5")]
     urls += [(f"{SITE}/blog/{p['slug']}.html", p.get("updated", p["date"]), "0.7") for p in POSTS]
     body = "".join(f"<url><loc>{u}</loc><lastmod>{d}</lastmod><priority>{pr}</priority></url>" for u, d, pr in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
@@ -525,6 +530,78 @@ def write(rel, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
+
+SUPPORT = [
+    ("Getting started", [
+        ("How do I set up my days?",
+         "On first launch Daily asks when you wake and work, how you get there (drive, shuttle, train, bus, bike or home) "
+         "and which days are gym days, then builds a timeline for each kind of day. Change it any time in Settings → Commute, "
+         "or run setup again from Settings → Your day → Set up my days again."),
+        ("Can I change a single day?",
+         "Yes. Tap any block on Today to move it, skip it, or switch that day to a different kind of day. Changes only affect that day."),
+    ]),
+    ("Commute and live times", [
+        ("How do I get live Caltrain, VTA or BART times?",
+         "Get a free key at 511.org/open-data/token, paste it in Settings → Commute → Live transit, then open a timetable and "
+         "pick the stop you leave from and the stop you get off at. Daily shows only departures that stop at both, in either direction."),
+        ("How do I plan a trip with a transfer, like Caltrain then VTA?",
+         "Open a routine in Settings → Commute and tap Plan a trip. Add each leg in order. Daily times the morning so each leg "
+         "makes the next and you reach work on time, and catches the next one at each stop on the way home."),
+        ("How does route search from my address work?",
+         "Settings → Commute → Find routes from home to work. Enter your home and work addresses; route search uses Google's "
+         "Routes API with your own Google key (Settings → Maps & ratings, with the Routes API turned on). Without a key, "
+         "Daily can open the same trip in Apple Maps."),
+    ]),
+    ("Daily Pro", [
+        ("What does Daily Pro include?",
+         f"The AI features: the gym coach, calories and protein from a meal photo, planning by voice, dinner ideas from a "
+         f"photo of your fridge, and meal plans with groceries. It's ${APP['yearly']} a year with a {APP['trial_days']}-day "
+         f"free trial, or ${APP['monthly']} a month."),
+        ("How do I cancel?",
+         "On iPhone: Settings → your name → Subscriptions → Daily → Cancel. Cancel at least 24 hours before the trial or "
+         "period ends to avoid the next charge. Deleting the app doesn't cancel the subscription."),
+        ("I paid but Pro isn't on.",
+         "Open Settings → AI in Daily and tap Restore purchases, signed in with the Apple ID you paid with."),
+        ("How do I get a refund?",
+         "Refunds are handled by Apple at reportaproblem.apple.com."),
+    ]),
+    ("Privacy and your data", [
+        ("Where is my data stored?",
+         "On your devices and, if iCloud sync is on, in your own private iCloud. There's no Daily account and we can't see your data."),
+        ("How do I delete everything?",
+         "Settings → iCloud & backup → Delete all my data. It erases your data on this device and in your iCloud, your saved "
+         "keys and settings, and the Daily calendar."),
+        ("Why isn't my iPhone syncing with my Mac?",
+         "Both must be signed in to the same Apple ID with iCloud Drive on, and iCloud sync on in Settings → iCloud & backup. "
+         "Changes can take a minute to arrive."),
+    ]),
+]
+
+def support_page():
+    sections = ""
+    faq = []
+    for heading, items in SUPPORT:
+        rows = "".join(f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in items)
+        sections += f'<h2>{esc(heading)}</h2><div class="faq">{rows}</div>'
+        faq += items
+    if SUPPORT_EMAIL:
+        contact = (f'<p>Write to <a href="mailto:{esc(SUPPORT_EMAIL)}">{esc(SUPPORT_EMAIL)}</a>. '
+                   'Include your iPhone or Mac model and iOS or macOS version. We reply within two working days.</p>')
+    else:
+        contact = '<p><b>Support email coming soon.</b></p>'
+    body = f'''<article class="article">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="./">Daily</a> / Help</nav>
+  <h1>Help</h1>
+  <p class="dek">Answers to common questions, and how to reach us.</p>
+  {sections}
+  <h2>Contact</h2>
+  {contact}
+  <p>See also the <a href="privacy.html">privacy policy</a> and <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">terms of use</a>.</p>
+</article>'''
+    schema = [{"@context": "https://schema.org", "@type": "FAQPage",
+               "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}]
+    return page("support.html", "Help | Daily", "How to set up Daily, get live transit times, manage Daily Pro and delete your data.",
+                body, schema)
 
 def main():
     shutil.copy(os.path.join(ROOT, "site", "site.css"), os.path.join(OUT, "site.css"))
@@ -537,6 +614,7 @@ def main():
     write("llms.txt", llms_txt())
     write("llms-full.txt", llms_full())
     write("robots.txt", robots())
+    write("support.html", support_page())
     write("sitemap.xml", sitemap())
     write(".nojekyll", "")
     print(f"Built {3 + len(POSTS)} pages into docs/")

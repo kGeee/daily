@@ -125,8 +125,10 @@ enum AIAccess {
     }
 
     static var current: Decision {
-        decide(ownKey: Keychain.read(), testerKey: AIKey.tester, proxy: ProxyConfig.bundled,
-               isPro: Pro.isActive, consented: AIConsent.given)
+        let channel = BuildChannel.current
+        return decide(ownKey: channel.allowsOwnKey ? Keychain.read() : nil,
+                      testerKey: channel.allowsTesterKey ? AIKey.tester : nil,
+                      proxy: ProxyConfig.bundled, isPro: Pro.isActive, consented: AIConsent.given)
     }
 
     static var isConfigured: Bool { current != .unavailable }
@@ -137,6 +139,31 @@ extension Notification.Name {
     static let aiNeedsPro = Notification.Name("daily.aiNeedsPro")
     /// An AI feature was tapped before consent: the root view shows the consent sheet.
     static let aiNeedsConsent = Notification.Name("daily.aiNeedsConsent")
+}
+
+/// Where this copy of the app came from. App Store builds never use a typed or bundled Anthropic
+/// key: AI there is Daily Pro through the Daily server only (App Review guideline 3.1.1).
+enum BuildChannel: Equatable {
+    case development, testFlight, appStore
+
+    static func from(isDebug: Bool, receiptName: String?) -> BuildChannel {
+        if isDebug { return .development }
+        return receiptName == "sandboxReceipt" ? .testFlight : .appStore
+    }
+
+    static let current: BuildChannel = {
+        #if DEBUG
+        let debug = true
+        #else
+        let debug = false
+        #endif
+        // TestFlight (and Xcode) builds carry a sandbox receipt; App Store builds a production one.
+        return from(isDebug: debug, receiptName: Bundle.main.appStoreReceiptURL?.lastPathComponent)
+    }()
+
+    /// The "your own Anthropic key" option and the shared tester key are for testing only.
+    var allowsOwnKey: Bool { self != .appStore }
+    var allowsTesterKey: Bool { self != .appStore }
 }
 
 /// Which Anthropic key the app uses. The user's own key (Keychain) always wins; otherwise a shared

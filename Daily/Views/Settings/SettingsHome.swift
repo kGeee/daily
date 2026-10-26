@@ -101,7 +101,8 @@ struct SettingsView: View {
                             MapsSettingsPage()
                         }
                         tile("AI", symbol: "sparkles", tint: Palette.general,
-                             detail: Pro.isActive ? "Daily Pro" : SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil)) {
+                             detail: Pro.isActive ? "Daily Pro" : BuildChannel.current.allowsOwnKey
+                                ? SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil) : "Not subscribed") {
                             AISettingsPage()
                         }
                         #if os(iOS)
@@ -114,6 +115,15 @@ struct SettingsView: View {
                     wideTile("iCloud & backup", symbol: "icloud.fill", tint: Palette.water, detail: syncLine) {
                         DataSettingsPage()
                     }
+                    HStack(spacing: 18) {
+                        Link("Help", destination: Legal.support)
+                        Link("Privacy", destination: Legal.privacy)
+                        Link("Terms", destination: Legal.terms)
+                    }
+                    .font(.daily(.subheadline).weight(.semibold))
+                    .foregroundStyle(Palette.commuteText)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
                     Text("Daily · version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
                         .font(.daily(.caption))
                         .foregroundStyle(Palette.faint)
@@ -502,22 +512,24 @@ struct AISettingsPage: View {
             } footer: {
                 Text("Sends only what you ask about (a meal, a recipe, an invite, your words) to Claude Haiku, an AI model made by Anthropic. Apple Health data, contacts and location are never sent. Turn off to stop all AI requests.")
             }
-            Section {
-                SecureField("Anthropic API key", text: $apiKey)
-                    .noAutocapitalization()
-                    .autocorrectionDisabled()
-                    .onChange(of: apiKey) { _, newValue in Keychain.save(newValue) }
-                if let url = URL(string: "https://console.anthropic.com/settings/keys") {
-                    Link("Get a key", destination: url)
+            if BuildChannel.current.allowsOwnKey {
+                Section {
+                    SecureField("Anthropic API key", text: $apiKey)
+                        .noAutocapitalization()
+                        .autocorrectionDisabled()
+                        .onChange(of: apiKey) { _, newValue in Keychain.save(newValue) }
+                    if let url = URL(string: "https://console.anthropic.com/settings/keys") {
+                        Link("Get a key", destination: url)
+                    }
+                } footer: {
+                    if AIKey.tester != nil {
+                        Text("This test build includes a shared key, so AI features work without adding your own. Add your own key to use your account instead.")
+                    } else {
+                        Text("Optional. With your own key, AI features work without Pro and are billed to your Anthropic account. Stored in your Keychain and sent only to Anthropic.")
+                    }
+                } header: {
+                    Text("Your own Anthropic key")
                 }
-            } footer: {
-                if AIKey.tester != nil {
-                    Text("This test build includes a shared key, so AI features work without adding your own. Add your own key to use your account instead.")
-                } else {
-                    Text("Optional. With your own key, AI features work without Pro and are billed to your Anthropic account. Stored in your Keychain and sent only to Anthropic.")
-                }
-            } header: {
-                Text("Your own Anthropic key")
             }
         }
         .fullScreenSheet(isPresented: $showPaywall) {

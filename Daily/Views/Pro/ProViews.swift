@@ -6,6 +6,8 @@ enum Legal {
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     /// `docs/privacy.html`, served by GitHub Pages.
     static let privacy = URL(string: "https://kgeee.github.io/daily/privacy.html")!
+    /// `docs/support.html`: help, FAQ and how to reach us.
+    static let support = URL(string: "https://kgeee.github.io/daily/support.html")!
 }
 
 /// What Pro unlocks, in paywall order.

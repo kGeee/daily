@@ -31,7 +31,7 @@ Signing & Capabilities → Team → pick the paid team. Keep "Automatically mana
 ## 4. Archive and upload
 
 1. In Xcode, pick **Any iOS Device (arm64)** as the run destination.
-2. Check the version and build: Daily target → General → Version `0.1`, Build `1`.
+2. Check the version and build: Daily target → General → Version `1.0`, Build `1`.
    Every upload needs a higher Build number (2, 3, …). Widgets and Share use the same numbers.
 3. **Product → Archive**. When it finishes, the Organizer opens.
 4. **Distribute App → TestFlight & App Store → Distribute** (or "TestFlight Internal Only").

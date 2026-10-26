@@ -170,7 +170,7 @@ struct CommuteSettingsView: View {
                     Link("Get a free 511 key", destination: url)
                 }
             } header: {
-                Text("Live Caltrain")
+                Text("Live transit")
             } footer: {
                 Text("The key turns on live times for every timetable with stops picked (Caltrain, VTA, BART, Muni and more), in either direction. The home station is used by the original Caltrain timetables.")
             }
