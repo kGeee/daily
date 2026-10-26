@@ -12,7 +12,7 @@ enum DataStore {
     static let modelTypes: [any PersistentModel.Type] = [
         FoodEntry.self, GroceryItem.self, Recipe.self, WaterEntry.self, BlockCheck.self, DayTypeOverride.self,
         CustomEvent.self, MealPlan.self, WorkoutTemplate.self, WorkoutSession.self, SetLog.self,
-        FocusSession.self, Restaurant.self, JournalEntry.self
+        FocusSession.self, Restaurant.self, JournalEntry.self, FridgeItem.self
     ]
 
     enum Mode: Equatable {

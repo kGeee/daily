@@ -38,6 +38,7 @@ struct AIPrepPlannerView: View {
     @Query(sort: \Recipe.createdAt) private var recipes: [Recipe]
     @Query private var plans: [MealPlan]
     @Query private var groceries: [GroceryItem]
+    @Query private var kitchen: [FridgeItem]
 
     /// The 7 days being planned.
     let days: [Date]
@@ -98,6 +99,14 @@ struct AIPrepPlannerView: View {
                 Section {
                     TextField("Already have (e.g. rice, eggs, half a bag of spinach)", text: $fridge, axis: .vertical)
                         .lineLimit(2...5)
+                        .onAppear {
+                            // Start from what's in the kitchen (Food → Plan → In your kitchen).
+                            if fridge.isEmpty, !kitchen.isEmpty {
+                                fridge = Fridge.sorted(kitchen)
+                                    .map { $0.quantity.isEmpty ? $0.name : "\($0.name) (\($0.quantity))" }
+                                    .joined(separator: ", ")
+                            }
+                        }
                     TextField("Cravings or things to avoid", text: $preferences, axis: .vertical)
                         .lineLimit(1...4)
                 } header: {

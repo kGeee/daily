@@ -40,6 +40,7 @@ struct GroceriesSection: View {
             }
             .buttonStyle(.plain)
 
+            KitchenCard()
             recipesRow
             listCard
         }
@@ -246,14 +247,28 @@ struct GroceriesSection: View {
             }
 
             if doneCount > 0 {
-                Button("Clear checked items") {
-                    for item in tripItems where item.isDone {
-                        context.delete(item)
+                HStack(spacing: 16) {
+                    Button("Put checked away", systemImage: "refrigerator") {
+                        withAnimation(.snappy) {
+                            for item in tripItems where item.isDone {
+                                context.insert(FridgeItem(name: item.name, quantity: item.quantity,
+                                                          place: FridgePlace.forSection(item.section)))
+                                context.delete(item)
+                            }
+                        }
+                    }
+                    Button("Clear checked") {
+                        for item in tripItems where item.isDone {
+                            context.delete(item)
+                        }
                     }
                 }
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(Palette.foodText)
                 .padding(.top, 6)
+                Text("Putting away adds them to your kitchen so ideas and plans know you have them.")
+                    .font(.caption)
+                    .foregroundStyle(Palette.faint)
             }
         }
         .card()

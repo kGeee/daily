@@ -24,6 +24,6 @@ final class SyncTests: XCTestCase {
     }
 
     func testEveryModelIsInTheStore() {
-        XCTAssertEqual(DataStore.modelTypes.count, 14)
+        XCTAssertEqual(DataStore.modelTypes.count, 15)
     }
 }

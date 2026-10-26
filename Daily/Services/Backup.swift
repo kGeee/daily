@@ -21,6 +21,8 @@ enum Backup {
         var events: [EventDTO] = []
         var templates: [TemplateDTO] = []
         var sessions: [SessionDTO] = []
+        /// What's in the kitchen (optional so older backups still load).
+        var kitchen: [KitchenDTO]? = nil
     }
 
     struct FoodDTO: Codable { var date: Date; var slot: String; var name: String; var source: String; var calories, protein, carbs, fat: Int? }
@@ -32,6 +34,7 @@ enum Backup {
         var feeling: String? = nil; var rank: Int? = nil; var map: String? = nil
     }
     struct PlanDTO: Codable { var dayKey, slot, title: String }
+    struct KitchenDTO: Codable { var name, quantity, place: String; var addedAt: Date; var useBy: Date?; var isLeftover: Bool; var note: String }
     struct WaterDTO: Codable { var date: Date; var ounces: Int }
     struct CheckDTO: Codable { var dayKey, blockID: String }
     struct OverrideDTO: Codable { var dayKey, type: String }
@@ -85,6 +88,10 @@ enum Backup {
                       yieldUnit: $0.yieldUnit, unitsPerMeal: $0.unitsPerMeal, feeling: $0.feelingRaw, rank: $0.rank, map: $0.mapJSON)
         }
         file.plans = try context.fetch(FetchDescriptor<MealPlan>()).map { PlanDTO(dayKey: $0.dayKey, slot: $0.slotRaw, title: $0.title) }
+        file.kitchen = try context.fetch(FetchDescriptor<FridgeItem>()).map {
+            KitchenDTO(name: $0.name, quantity: $0.quantity, place: $0.placeRaw, addedAt: $0.addedAt,
+                       useBy: $0.useBy, isLeftover: $0.isLeftover, note: $0.note)
+        }
         file.water = try context.fetch(FetchDescriptor<WaterEntry>()).map { WaterDTO(date: $0.date, ounces: $0.ounces) }
         file.checks = try context.fetch(FetchDescriptor<BlockCheck>()).map { CheckDTO(dayKey: $0.dayKey, blockID: $0.blockID) }
         file.overrides = try context.fetch(FetchDescriptor<DayTypeOverride>()).map { OverrideDTO(dayKey: $0.dayKey, type: $0.typeRaw) }
@@ -127,6 +134,7 @@ enum Backup {
         try context.delete(model: GroceryItem.self)
         try context.delete(model: Recipe.self)
         try context.delete(model: MealPlan.self)
+        if file.kitchen != nil { try context.delete(model: FridgeItem.self) }
         try context.delete(model: WaterEntry.self)
         try context.delete(model: BlockCheck.self)
         try context.delete(model: DayTypeOverride.self)
@@ -170,6 +178,10 @@ enum Backup {
             context.insert(recipe)
         }
         for p in file.plans { context.insert(MealPlan(dayKey: p.dayKey, slot: MealSlot(rawValue: p.slot) ?? .dinner, title: p.title)) }
+        for k in file.kitchen ?? [] {
+            context.insert(FridgeItem(name: k.name, quantity: k.quantity, place: FridgePlace(rawValue: k.place) ?? .fridge,
+                                      isLeftover: k.isLeftover, note: k.note, addedAt: k.addedAt, useBy: k.useBy))
+        }
         for w in file.water { context.insert(WaterEntry(date: w.date, ounces: w.ounces)) }
         for c in file.checks { context.insert(BlockCheck(dayKey: c.dayKey, blockID: c.blockID)) }
         for o in file.overrides { context.insert(DayTypeOverride(dayKey: o.dayKey, typeRaw: o.type)) }
