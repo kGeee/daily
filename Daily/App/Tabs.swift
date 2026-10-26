@@ -1,25 +1,30 @@
 import SwiftUI
 
-/// Sections people can put on the iPhone tab bar (pick up to five in Settings).
+/// Sections people can put on the iPhone tab bar (pick up to four in Settings; the + sits in the middle).
+/// The case order is the order they appear in.
 enum AppTab: String, CaseIterable, Identifiable {
-    case today, commute, gym, food, recipes, restaurants, journal, month, focus
+    case today, commute, food, recipes, restaurants, gym, focus, journal, month, week
     var id: String { rawValue }
 
     static let key = "pref.tabs"
-    static let maxCount = 5
-    static let standard: [AppTab] = [.today, .commute, .gym, .food, .focus]
+    static let maxCount = 4
+    static let standard: [AppTab] = [.today, .food, .gym, .week]
+
+    /// How many tabs go left of the + (the rest go right).
+    static func leftCount(_ count: Int) -> Int { (count + 1) / 2 }
 
     var title: String {
         switch self {
         case .today: return "Today"
         case .commute: return "Commute"
-        case .gym: return "Gym"
+        case .gym: return "Train"
         case .food: return "Food"
         case .recipes: return "Recipes"
         case .restaurants: return "Restaurants"
         case .journal: return "Journal"
         case .month: return "Month"
         case .focus: return "Focus"
+        case .week: return "Week"
         }
     }
 
@@ -34,6 +39,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .journal: return "book.pages"
         case .month: return "calendar"
         case .focus: return "timer"
+        case .week: return "chart.bar"
         }
     }
 
@@ -41,12 +47,14 @@ enum AppTab: String, CaseIterable, Identifiable {
     var alsoIn: String? {
         switch self {
         case .recipes, .restaurants: return "Food"
-        case .journal, .month: return "Today"
+        case .journal, .month: return "Today and Week"
+        case .focus: return "Week"
+        case .commute: return "Today (tap a commute block)"
         default: return nil
         }
     }
 
-    /// Saved choice → tabs in a fixed order. Unknown names are skipped, at most five are kept,
+    /// Saved choice → tabs in a fixed order. Unknown names are skipped, at most four are kept,
     /// and nothing saved (or nothing valid) means the standard five.
     static func parse(_ raw: String) -> [AppTab] {
         let picked = Set(raw.split(separator: ",").compactMap { AppTab(rawValue: String($0)) })
@@ -58,7 +66,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         tabs.map(\.rawValue).joined(separator: ",")
     }
 
-    /// Turning a tab on or off: never more than five, never fewer than one.
+    /// Turning a tab on or off: never more than four, never fewer than one.
     static func toggled(_ tab: AppTab, in current: [AppTab]) -> [AppTab] {
         if current.contains(tab) {
             return current.count > 1 ? current.filter { $0 != tab } : current
@@ -103,7 +111,7 @@ struct RestaurantsPage: View {
     }
 }
 
-/// Settings → Tab bar: tick up to five.
+/// Settings → Tab bar: tick up to four.
 struct TabBarSettingsSection: View {
     @AppStorage(AppTab.key) private var tabsRaw = ""
 
@@ -134,7 +142,7 @@ struct TabBarSettingsSection: View {
         } header: {
             Text("Tab bar · \(tabs.count) of \(AppTab.maxCount)")
         } footer: {
-            Text("Pick up to five. Anything you leave off is still there: Recipes and Restaurants are inside Food, Journal and Month are on Today.")
+            Text("Pick up to four; the + always sits in the middle. Anything you leave off is still there: Recipes and Restaurants are inside Food, Journal, Month and Focus are on Week, and commute details open from a commute block on Today.")
         }
     }
 }

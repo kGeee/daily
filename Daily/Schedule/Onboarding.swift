@@ -122,6 +122,30 @@ struct SetupAnswers: Equatable {
     /// Mon…Sun: a kind-of-day id, or "off".
     var week: [String] = Array(repeating: DayPlanner.off, count: 7)
 
+    // What you want from Daily (up to three) and food
+    var goals: [SetupGoal] = []
+    var bodyWeight = 170
+    var eatOutPerWeek = 2
+
+    /// Daily protein target in grams: 0.8 g per lb, 1 g per lb if training is a goal; rounded to 5.
+    static func protein(weightLb: Int, goals: [SetupGoal]) -> Int {
+        let perLb = goals.contains(.train) ? 1.0 : 0.8
+        let grams = Double(max(80, min(400, weightLb))) * perLb
+        return Int((grams / 5).rounded()) * 5
+    }
+
+    var proteinTarget: Int { Self.protein(weightLb: bodyWeight, goals: goals) }
+
+    /// Adds or removes a goal, keeping at most `SetupGoal.maxPicked`.
+    mutating func toggle(_ goal: SetupGoal) {
+        if let i = goals.firstIndex(of: goal) {
+            goals.remove(at: i)
+        } else if goals.count < SetupGoal.maxPicked {
+            goals.append(goal)
+            if goal == .train { gym = true }
+        }
+    }
+
     var outingName: String {
         let trimmed = outingPlace.trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? "After-work plans" : trimmed
@@ -171,7 +195,7 @@ enum Setup {
         }
 
         if a.gym {
-            types.append(DayTypeInfo(id: "gym", name: "Gym day", short: "Gym", color: .gym))
+            types.append(DayTypeInfo(id: "gym", name: "Gym day", short: "To gym", color: .gym))
             let toGymKind: StepKind = a.gymMode == .drive ? .drive : (a.gymMode == .bike ? .bike : .walk)
             var steps = outbound(a.gymMode, a)
             steps.append(work(a, until: a.gymLeave))
@@ -385,6 +409,10 @@ enum Setup {
             defaults.set(a.shuttleStop, forKey: Pref.shuttleStop)
             defaults.set(a.walkToStop, forKey: Pref.walkToStop)
         }
+        defaults.set(a.proteinTarget, forKey: Pref.proteinGoal)
+        defaults.set(a.eatOutPerWeek, forKey: Pref.eatOutGoal)
+        defaults.set(Double(a.bodyWeight), forKey: Burn.weightKey)
+        defaults.set(a.goals.map(\.rawValue).joined(separator: ","), forKey: SetupGoal.key)
         defaults.set(true, forKey: doneKey)
         Pref.bump()
     }
@@ -400,5 +428,54 @@ enum Setup {
             return false
         }
         return true
+    }
+}
+
+/// What someone wants Daily for (first screen of setup; up to three).
+enum SetupGoal: String, CaseIterable, Identifiable {
+    case commute, train, protein, cook, focus, remember
+
+    static let key = "pref.goals"
+    static let maxPicked = 3
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .commute: return "Never miss my train or shuttle"
+        case .train: return "Train consistently"
+        case .protein: return "Hit my protein"
+        case .cook: return "Cook more, eat out less"
+        case .focus: return "Focus at work"
+        case .remember: return "Remember my days"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .commute: return "tram.fill"
+        case .train: return "dumbbell.fill"
+        case .protein: return "fork.knife"
+        case .cook: return "frying.pan.fill"
+        case .focus: return "timer"
+        case .remember: return "camera.fill"
+        }
+    }
+
+    static func saved(_ defaults: UserDefaults = .standard) -> [SetupGoal] {
+        (defaults.string(forKey: key) ?? "").split(separator: ",").compactMap { SetupGoal(rawValue: String($0)) }
+    }
+}
+
+/// Small decisions in setup, kept out of the view so they can be tested.
+enum SetupFlow {
+    /// Which weekday (0 = Monday) to preview: Tuesday if it's a working day, else the first working day.
+    static func previewDay(week: [String]) -> Int? {
+        if week.count > 1, week[1] != DayPlanner.off { return 1 }
+        return week.firstIndex { $0 != DayPlanner.off }
+    }
+
+    static func skipsPaywall(isPro: Bool, ownKey: String?) -> Bool {
+        isPro || AIKey.cleaned(ownKey) != nil
     }
 }

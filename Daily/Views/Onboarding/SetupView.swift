@@ -1,10 +1,12 @@
 import SwiftUI
+import UserNotifications
 
-/// First-run setup: your day, how you get to work, extras (gym, an after-work spot) and your week.
+/// First-run setup: goals, your day, how you get to work, extras (gym, an after-work spot), your week and
+/// food, then calendar and reminder priming, a preview of one real day, the Pro offer and done.
 /// Also reachable from Settings → "Set up my days again".
 struct SetupView: View {
     enum Page: Int, CaseIterable {
-        case welcome, day, modes, details, extras, week, review
+        case welcome, goals, pitch, day, modes, details, extras, week, food, calendar, alerts, building, aha, paywall, done
     }
 
     var onFinish: () -> Void
@@ -24,6 +26,16 @@ struct SetupView: View {
     }
 
     var body: some View {
+        if page == .paywall {
+            PaywallView(onClose: { go(1) }, onPurchased: { go(1) })
+        } else if page == .building {
+            building
+        } else {
+            steps
+        }
+    }
+
+    private var steps: some View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
@@ -61,7 +73,9 @@ struct SetupView: View {
             } else {
                 Spacer()
             }
-            Button("Skip") { onFinish() }
+            Button(page == .calendar || page == .alerts ? "Not now" : "Skip") {
+                if page == .calendar || page == .alerts { go(1) } else { onFinish() }
+            }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.muted)
         }
@@ -74,6 +88,7 @@ struct SetupView: View {
         switch page {
         case .modes: return !answers.modes.isEmpty
         case .extras: return !answers.outing || !answers.outingPlace.trimmingCharacters(in: .whitespaces).isEmpty
+        case .goals: return !answers.goals.isEmpty
         default: return true
         }
     }
@@ -94,11 +109,11 @@ struct SetupView: View {
                 .accessibilityLabel("Back")
             }
             DetailPrimaryButton(title: nextTitle, fill: Palette.commute) {
-                if page == .review {
-                    Setup.apply(answers)
-                    onFinish()
-                } else {
-                    go(1)
+                switch page {
+                case .done: onFinish()
+                case .calendar: Task { await allowCalendar() }
+                case .alerts: Task { await allowAlerts() }
+                default: go(1)
                 }
             }
             .disabled(!canContinue)
@@ -113,7 +128,11 @@ struct SetupView: View {
     private var nextTitle: String {
         switch page {
         case .welcome: return "Let's go"
-        case .review: return "Start my days"
+        case .pitch: return "Sounds good"
+        case .calendar: return "Show my calendar"
+        case .alerts: return "Turn on reminders"
+        case .aha: return "Looks right"
+        case .done: return "Open Today"
         default: return "Next"
         }
     }
@@ -122,8 +141,29 @@ struct SetupView: View {
         forward = step > 0
         if step > 0 && page == .extras { answers.suggestWeek() }
         if step > 0 && page == .modes { syncExtrasModes() }
-        let target = page.rawValue + step
+        if step > 0 && page == .alerts { Setup.apply(answers) }
+        var target = page.rawValue + step
+        // The building screen only plays going forward; the paywall is skipped for Pro or your own key.
+        if step < 0 && target == Page.building.rawValue { target -= 1 }
+        if target == Page.paywall.rawValue && SetupFlow.skipsPaywall(isPro: Pro.isActive, ownKey: Keychain.read()) {
+            target += step
+        }
         if let next = Page(rawValue: target) { page = next }
+    }
+
+    private func allowCalendar() async {
+        let granted = await CalendarSync.shared.requestAccess()
+        UserDefaults.standard.set(granted, forKey: CalendarSync.showKey)
+        Pref.bump()
+        go(1)
+    }
+
+    private func allowAlerts() async {
+        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        #if os(iOS)
+        SharedStore.nowActivityEnabled = granted
+        #endif
+        go(1)
     }
 
     /// Keep the gym / outing choices pointing at modes you actually picked.
@@ -141,12 +181,19 @@ struct SetupView: View {
     private var content: some View {
         switch page {
         case .welcome: welcome
+        case .goals: goalsPage
+        case .pitch: pitchPage
         case .day: dayPage
         case .modes: modesPage
         case .details: detailsPage
         case .extras: extrasPage
         case .week: weekPage
-        case .review: reviewPage
+        case .food: foodPage
+        case .calendar: calendarPage
+        case .alerts: alertsPage
+        case .aha: ahaPage
+        case .done: donePage
+        case .building, .paywall: EmptyView()
         }
     }
 
@@ -491,41 +538,213 @@ struct SetupView: View {
         }
     }
 
-    private var reviewPage: some View {
-        let plan = Setup.plan(answers)
-        return VStack(alignment: .leading, spacing: 16) {
-            title("All set", "Here's your plan",
-                  "Times are a first guess. Tap any step on Today to move it, or fine-tune routines in Commute settings.")
-            ForEach(plan.dayTypes) { type in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Circle().fill(type.color.color).frame(width: 10, height: 10)
-                        Text(type.name).font(.headline).foregroundStyle(Palette.ink)
-                        Spacer()
-                        Text(daysLabel(for: type.id))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Palette.muted)
-                    }
-                    let resolved = RoutineResolver.resolve(plan.routines[type.id] ?? [], timesFor: { _ in [] })
-                    ForEach(resolved, id: \.step.id) { r in
-                        HStack(spacing: 10) {
-                            Text(ClockTime(minutes: r.start).label)
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(Palette.muted)
-                                .frame(width: 66, alignment: .leading)
-                            Image(systemName: r.step.kind.symbol)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(r.step.kind.category.color)
-                                .frame(width: 18)
-                            Text(r.step.title)
-                                .font(.subheadline)
+    // MARK: Goals, food, permissions, preview
+
+    private var goalsPage: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Your goals", "What do you want Daily to help with?", "Pick up to three. You can change them later.")
+            VStack(spacing: 10) {
+                ForEach(SetupGoal.allCases) { goal in
+                    let on = answers.goals.contains(goal)
+                    let full = !on && answers.goals.count >= SetupGoal.maxPicked
+                    Button {
+                        withAnimation(.snappy(duration: 0.2)) { answers.toggle(goal) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: goal.symbol)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(on ? Palette.onAccent : Palette.commute)
+                                .frame(width: 38, height: 38)
+                                .background(on ? Palette.commute : Palette.commuteTint, in: Circle())
+                            Text(goal.title)
+                                .font(.headline)
                                 .foregroundStyle(Palette.ink)
-                                .lineLimit(1)
+                            Spacer()
+                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(on ? Palette.commute : Palette.idle)
+                        }
+                        .padding(14)
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(on ? Palette.commute : Color.clear, lineWidth: 2))
+                        .opacity(full ? 0.5 : 1)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(full)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            Text("\(answers.goals.count) of \(SetupGoal.maxPicked) picked")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.muted)
+        }
+    }
+
+    private var pitchPage: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("One plan", "One plan instead of five apps",
+                  "Your commute, workouts, meals and calendar on one timeline that knows when you need to leave.")
+            VStack(alignment: .leading, spacing: 0) {
+                pitchRow("tram.fill", Palette.commute, "Leave-by times", "From your trains, shuttle or drive")
+                DetailDivider()
+                pitchRow("dumbbell.fill", Palette.gym, "Training", "Workouts that progress with you")
+                DetailDivider()
+                pitchRow("fork.knife", Palette.food, "Food", "Meals, protein and groceries")
+                DetailDivider()
+                pitchRow("calendar", Palette.sleep, "Your calendar", "Meetings slot in around the rest")
+            }
+            .padding(.horizontal, 16)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+    }
+
+    private func pitchRow(_ symbol: String, _ tint: Color, _ title: String, _ sub: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 36, height: 36)
+                .background(tint, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline).foregroundStyle(Palette.ink)
+                Text(sub).font(.caption).foregroundStyle(Palette.muted)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 12)
+    }
+
+    private var foodPage: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Food", "Let's set a protein target", "Used for your Fuel points and meal ideas. Rough is fine.")
+            DetailCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Body weight").font(.body).foregroundStyle(Palette.ink)
+                        Spacer()
+                        Text("\(answers.bodyWeight) lb")
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(Palette.ink)
+                    }
+                    Slider(value: Binding(get: { Double(answers.bodyWeight) },
+                                          set: { answers.bodyWeight = Int($0) }),
+                           in: 90...350, step: 1)
+                        .tint(Palette.food)
+                        .accessibilityLabel("Body weight in pounds")
+                }
+                .padding(.vertical, 12)
+                DetailDivider()
+                HStack {
+                    Text("Protein a day").font(.body).foregroundStyle(Palette.ink)
+                    Spacer()
+                    Text("\(answers.proteinTarget) g")
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(Palette.foodText)
+                        .contentTransition(.numericText())
+                }
+                .frame(minHeight: 52)
+            }
+            DetailCard {
+                SetupMinutesRow(title: "Eat out, times a week", minutes: $answers.eatOutPerWeek, range: 0...14, step: 1,
+                                unit: { "\($0)×" })
+            }
+            Text(answers.goals.contains(.train)
+                 ? "1 g per pound because training is one of your goals."
+                 : "About 0.8 g per pound of body weight.")
+                .font(.footnote)
+                .foregroundStyle(Palette.muted)
+        }
+    }
+
+    private func primer(symbol: String, tint: Color, eyebrow: String, heading: String, sub: String,
+                        rows: [(String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Image(systemName: symbol)
+                .font(.system(size: 26, weight: .bold))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 64, height: 64)
+                .background(tint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.top, 20)
+            title(eyebrow, heading, sub)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(rows.indices, id: \.self) { i in bullet(rows[i].0, rows[i].1) }
+            }
+            .padding(18)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+
+    private var calendarPage: some View {
+        primer(symbol: "calendar", tint: Palette.sleep, eyebrow: "Calendar",
+               heading: "Fit your meetings in",
+               sub: "Daily can show your calendar events on the timeline, so leave-by times and workouts work around them. Nothing leaves your device.",
+               rows: [("clock.badge.exclamationmark", "Warns when a meeting clashes with your ride"),
+                      ("rectangle.stack.fill", "Events sit between your commute and gym blocks"),
+                      ("eye.slash.fill", "Hide any calendar in Settings")])
+    }
+
+    private var alertsPage: some View {
+        primer(symbol: "bell.badge.fill", tint: Palette.commute, eyebrow: "Reminders",
+               heading: "Know when to leave",
+               sub: "A nudge before each leave-by time, and your current block on the Lock Screen.",
+               rows: [("bell.fill", "Leave-by reminders \(MySchedule.reminderLeadMinutes) min ahead"),
+                      ("lock.iphone", "What's now and what's next on the Lock Screen"),
+                      ("slider.horizontal.3", "Turn any of it off in Settings")])
+    }
+
+    private var building: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            ProgressView()
+                .controlSize(.large)
+                .tint(Palette.commute)
+            Text("Building your week…")
+                .font(.title3.weight(.heavy))
+                .foregroundStyle(Palette.ink)
+            Text("Routines, leave-by times and targets")
+                .font(.subheadline)
+                .foregroundStyle(Palette.muted)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .background(Palette.bg.ignoresSafeArea())
+        .task {
+            try? await Task.sleep(for: .seconds(1.6))
+            if page == .building { go(1) }
+        }
+    }
+
+    private var ahaPage: some View {
+        let plan = Setup.plan(answers)
+        let index = SetupFlow.previewDay(week: answers.week)
+        let typeID = index.map { answers.week[$0] }
+        return VStack(alignment: .leading, spacing: 16) {
+            title("Your plan", "Here's your " + (index.map { Self.weekdayNames[$0] } ?? "week"),
+                  "Times are a first guess. Tap any step on Today to move it, or fine-tune routines in Commute settings.")
+            if let typeID, let type = plan.dayTypes.first(where: { $0.id == typeID }) {
+                typeCard(type, plan: plan)
+            } else {
+                ForEach(plan.dayTypes) { type in typeCard(type, plan: plan) }
+            }
+            HStack(spacing: 10) {
+                targetChip("fork.knife", "\(answers.proteinTarget) g protein", Palette.foodTint, Palette.foodText)
+                targetChip("house.fill", "Out ≤ \(answers.eatOutPerWeek)× a week", Palette.commuteTint, Palette.commuteText)
+            }
+            let others = plan.dayTypes.filter { $0.id != typeID && answers.week.contains($0.id) }
+            if !others.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionLabel(text: "Also on your week")
+                    ForEach(others) { type in
+                        HStack(spacing: 8) {
+                            Circle().fill(type.color.color).frame(width: 10, height: 10)
+                            Text(type.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                            Spacer()
+                            Text(daysLabel(for: type.id)).font(.caption).foregroundStyle(Palette.muted)
                         }
                     }
                 }
-                .padding(16)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .card()
             }
             if !plan.timetables.isEmpty {
                 Label("Add your usual departure times in Commute settings → Timetables so Daily can pick the right train.",
@@ -536,6 +755,65 @@ struct SetupView: View {
                     .background(Palette.commuteTint, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
+    }
+
+    private func targetChip(_ symbol: String, _ text: String, _ bg: Color, _ fg: Color) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(fg)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .background(bg, in: Capsule())
+    }
+
+    private var donePage: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Spacer(minLength: 40)
+            Image(systemName: "checkmark")
+                .font(.system(size: 30, weight: .heavy))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 72, height: 72)
+                .background(Palette.commute, in: Circle())
+            title("You're set", "Your days are ready",
+                  "Check off blocks as you go to fill your day score. Tap + any time to log water, a meal or a workout.")
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(answers.goals) { goal in bullet(goal.symbol, goal.title) }
+            }
+            .padding(18)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+
+    private func typeCard(_ type: DayTypeInfo, plan: SetupPlan) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle().fill(type.color.color).frame(width: 10, height: 10)
+                Text(type.name).font(.headline).foregroundStyle(Palette.ink)
+                Spacer()
+                Text(daysLabel(for: type.id))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.muted)
+            }
+            let resolved = RoutineResolver.resolve(plan.routines[type.id] ?? [], timesFor: { _ in [] })
+            ForEach(resolved, id: \.step.id) { r in
+                HStack(spacing: 10) {
+                    Text(ClockTime(minutes: r.start).label)
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Palette.muted)
+                        .frame(width: 66, alignment: .leading)
+                    Image(systemName: r.step.kind.symbol)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(r.step.kind.category.color)
+                        .frame(width: 18)
+                    Text(r.step.title)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(16)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func daysLabel(for id: String) -> String {
@@ -581,6 +859,8 @@ struct SetupMinutesRow: View {
     @Binding var minutes: Int
     var range: ClosedRange<Int> = 0...120
     var step: Int = 5
+    /// Overrides the minutes label (e.g. "3×").
+    var unit: ((Int) -> String)? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -605,7 +885,8 @@ struct SetupMinutesRow: View {
     }
 
     private var label: String {
-        minutes >= 60 && minutes % 60 == 0 ? "\(minutes / 60) hr"
+        if let unit { return unit(minutes) }
+        return minutes >= 60 && minutes % 60 == 0 ? "\(minutes / 60) hr"
             : minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes) min"
     }
 
@@ -643,3 +924,4 @@ struct SetupTextRow: View {
         .frame(minHeight: 56)
     }
 }
+

@@ -31,6 +31,8 @@ struct TodayView: View {
     @State private var showScore = false
     @State private var showStreaks = false
     @State private var celebrating = false
+    /// Show the finished blocks that are folded into "N done" on today's timeline.
+    @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Health.enabledKey) private var healthOn = false
     @State private var steps: Int?
@@ -87,36 +89,20 @@ struct TodayView: View {
                 }
             }
             #else
+            // Now → score → timeline → the rest. Voice lives in the + sheet ("Say it").
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header
                     WeekStrip(selected: $selectedDay, planner: planner)
-                    sideColumn(now: tl.date, dayScore: dayScore, streaks: streaks)
+                    nowSection(now: tl.date)
+                    scoreSection(dayScore, streaks: streaks)
                     timeline(now: tl.date)
+                    soFarSection(now: tl.date)
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 90)
+                .padding(.bottom, 24)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .overlay(alignment: .bottomTrailing) {
-                VStack(spacing: 12) {
-                Button {
-                    showVoice = true
-                } label: {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Palette.commute)
-                        .frame(width: 52, height: 52)
-                        .background(Palette.card, in: Circle())
-                        .shadow(color: .black.opacity(0.14), radius: 6, y: 3)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Plan your day by voice")
-                }
-                // Sits just above the shared + button (RootView adds it on every tab).
-                .padding(.trailing, 24)
-                .padding(.bottom, 8)
-            }
             #endif
         }
         .task(id: "\(healthOn)|\(dayKey)") { await loadHealth() }
@@ -178,17 +164,31 @@ struct TodayView: View {
     /// Now, check-in, score, stats and nudges. Under the week strip on iPhone; its own column on the Mac.
     @ViewBuilder
     private func sideColumn(now: Date, dayScore: DayScore, streaks: [ScoreBuilder.StreakSummary]) -> some View {
+        nowSection(now: now)
+        scoreSection(dayScore, streaks: streaks)
+        soFarSection(now: now)
+    }
+
+    /// The NOW card (today only).
+    @ViewBuilder
+    private func nowSection(now: Date) -> some View {
         if Calendar.current.isDateInToday(selectedDay) {
             NowCard(items: WidgetSync.timelineItems(planner: planner, plans: plans, checks: checks,
                                                     events: events, now: now, days: 2),
                     now: now) { item in
                 markDone(item)
             }
+        }
+    }
+
+    /// Everything below the timeline on iPhone: check-in, stats and the evening/Sunday nudges.
+    @ViewBuilder
+    private func soFarSection(now: Date) -> some View {
+        if Calendar.current.isDateInToday(selectedDay) {
             CheckInCard(entries: journal, meals: food, now: now,
                         onOpenJournal: { showJournal = true },
                         onPhoto: { data in checkInPhoto = JournalView.PhotoDraft(data: data) })
         }
-        scoreSection(dayScore, streaks: streaks)
         statsRow
         goalsRow
         if Calendar.current.isDateInToday(selectedDay),
@@ -199,6 +199,45 @@ struct TodayView: View {
            Calendar.current.component(.hour, from: now) >= 17 {
             tomorrowCard(now: now)
         }
+    }
+
+    // MARK: First day
+
+    /// Nothing logged or checked yet anywhere: a brand-new user.
+    private var isFirstDay: Bool {
+        food.isEmpty && sessions.isEmpty && checks.isEmpty && journal.isEmpty
+    }
+
+    /// Instead of a score of zeros on day one: what's planned, and how to start.
+    private var firstDayCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("YOUR PLAN IS READY")
+                .font(.caption.weight(.heavy))
+                .tracking(0.6)
+                .foregroundStyle(Palette.onAccent.opacity(0.75))
+            Text("Check off your first block to start your day score.")
+                .font(.title3.weight(.heavy))
+                .foregroundStyle(Palette.onAccent)
+                .fixedSize(horizontal: false, vertical: true)
+            #if os(iOS)
+            if !healthOn && Health.isAvailable {
+                Button {
+                    Task { healthOn = await Health.requestAccess() }
+                } label: {
+                    Label("Fill in steps and sleep from Apple Health", systemImage: "heart.fill")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 40)
+                        .background(Palette.card, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            #endif
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.ink, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private var recapBanner: some View {
@@ -223,9 +262,13 @@ struct TodayView: View {
         let showGoal = !weekGoal.isEmpty
             && Calendar.current.isDate(selectedDay, equalTo: .now, toGranularity: .weekOfYear)
         return VStack(alignment: .leading, spacing: 10) {
-            DayScoreCard(score: score, streaks: streaks,
-                         onOpenScore: { showScore = true },
-                         onOpenStreaks: { showStreaks = true })
+            if isFirstDay {
+                firstDayCard
+            } else {
+                DayScoreCard(score: score, streaks: streaks,
+                             onOpenScore: { showScore = true },
+                             onOpenStreaks: { showStreaks = true })
+            }
             if showGoal {
                 Label("This week: " + weekGoal, systemImage: "target")
                     .font(.footnote.weight(.bold))
@@ -248,7 +291,7 @@ struct TodayView: View {
         sleep = await Health.sleep(endingOn: selectedDay)
     }
 
-    /// Confetti the first time today's rings all close.
+    /// Confetti the first time today earns every point.
     private func celebrateIfClosed(_ closed: Bool) {
         let key = "celebrated." + DayKey.of(.now)
         guard closed, !UserDefaults.standard.bool(forKey: key) else { return }
@@ -392,8 +435,13 @@ struct TodayView: View {
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             if healthOn {
-                statPill(label: "Steps", value: steps.map { $0.formatted() } ?? "—", color: Palette.foodText)
-                statPill(label: "Slept", value: sleep.map(Health.sleepLabel) ?? "—", color: Palette.sleepText)
+                // Nothing to show is better than a dash.
+                if let steps {
+                    statPill(label: "Steps", value: steps.formatted(), color: Palette.foodText)
+                }
+                if let sleep {
+                    statPill(label: "Slept", value: Health.sleepLabel(sleep), color: Palette.sleepText)
+                }
             } else {
                 statPill(label: "Ate out", value: "\(ateOutThisWeek)×", color: Palette.gymText)
             }
@@ -560,7 +608,17 @@ struct TodayView: View {
                                     gymNote: gymNote, events: events, calendar: true)
         var result: [TimelineItem] = []
         var latestEnd: Date?
-        var nowPlaced = !Calendar.current.isDateInToday(selectedDay)
+        let isToday = Calendar.current.isDateInToday(selectedDay)
+        var nowPlaced = !isToday
+
+        // Today: finished blocks that are behind you fold into one "N done" row at the top.
+        let folded = isToday && !showDone
+            ? TimelineFold.folded(blocks.map { (id: $0.id, start: $0.start, end: $0.end, done: isDone($0)) }, now: now)
+            : []
+        if !folded.isEmpty {
+            let titles = blocks.filter { folded.contains($0.id) }.map(\.title)
+            result.append(.doneGroup(count: titles.count, titles: titles))
+        }
 
         for block in blocks {
             if let latestEnd {
@@ -572,6 +630,11 @@ struct TodayView: View {
             if !nowPlaced && block.start > now {
                 result.append(.now)
                 nowPlaced = true
+            }
+            if folded.contains(block.id) {
+                let end = block.end ?? block.start.addingTimeInterval(30 * 60)
+                latestEnd = max(latestEnd ?? end, end)
+                continue
             }
             result.append(.block(block))
             let end = block.end ?? block.start.addingTimeInterval(30 * 60)
@@ -610,6 +673,31 @@ struct TodayView: View {
                     NowLine(time: now)
                 case .free(_, let minutes):
                     FreeRow(minutes: minutes)
+                case .doneGroup(let count, let titles):
+                    Button {
+                        withAnimation(.snappy) { showDone = true }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .heavy))
+                                .foregroundStyle(Palette.onAccent)
+                                .frame(width: 22, height: 22)
+                                .background(Palette.ink, in: Circle())
+                            Text("\(count) done · " + titles.joined(separator: ", "))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Palette.muted)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Palette.faint)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(count) done. Show them")
                 case .block(let block):
                     TimelineRow(block: block,
                                 done: isDone(block),
@@ -639,13 +727,26 @@ enum TimelineItem: Identifiable {
     case block(TimelineBlock)
     case now
     case free(id: String, minutes: Int)
+    case doneGroup(count: Int, titles: [String])
 
     var id: String {
         switch self {
         case .block(let block): return block.id
         case .now: return "now"
         case .free(let id, _): return id
+        case .doneGroup: return "done-group"
         }
+    }
+}
+
+/// Which finished blocks fold away on today's timeline.
+enum TimelineFold {
+    /// Ids of blocks that are checked off and already over (needs at least two, or there's nothing to tidy).
+    static func folded(_ blocks: [(id: String, start: Date, end: Date?, done: Bool)], now: Date) -> Set<String> {
+        let ids = blocks.filter { b in
+            b.done && (b.end ?? b.start.addingTimeInterval(30 * 60)) <= now
+        }.map(\.id)
+        return ids.count >= 2 ? Set(ids) : []
     }
 }
 
@@ -726,9 +827,11 @@ struct NowLine: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(time.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
-                .font(.caption.weight(.heavy))
+            Text(time.formatted(date: .omitted, time: .shortened))
+                .font(.caption2.weight(.heavy))
                 .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .frame(width: 50, alignment: .trailing)
             Capsule()
                 .fill(Palette.commute)
@@ -757,11 +860,14 @@ struct TimelineRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Text(block.start.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
-                .font(.caption)
+            // With AM/PM: "7:00" alone can't tell morning from evening.
+            Text(block.start.formatted(date: .omitted, time: .shortened))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(Palette.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .frame(width: 50, alignment: .trailing)
-                .padding(.top, 14)
+                .padding(.top, 15)
 
             VStack(spacing: 0) {
                 ZStack {

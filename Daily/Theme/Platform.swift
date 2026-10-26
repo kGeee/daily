@@ -81,6 +81,16 @@ extension View {
         #endif
     }
 
+    /// Hides (or shows) the iPhone navigation bar; the Mac has none to hide.
+    @ViewBuilder
+    func hideNavigationBar(_ hidden: Bool) -> some View {
+        #if os(iOS)
+        self.toolbar(hidden ? .hidden : .visible, for: .navigationBar)
+        #else
+        self
+        #endif
+    }
+
     /// Full screen on iPhone; a large sheet on the Mac.
     @ViewBuilder
     func fullScreenSheet<Content: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil,

@@ -30,17 +30,6 @@ struct RecipeDetailView: View {
 
                     ratingCard
 
-                    Button {
-                        cooking = true
-                    } label: {
-                        Label("Start cooking", systemImage: "play.fill")
-                            .font(.headline)
-                            .foregroundStyle(Palette.onAccent)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Palette.food, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-
                     nutritionCard
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -92,6 +81,23 @@ struct RecipeDetailView: View {
                     }
                 }
                 .padding(16)
+            }
+            .safeAreaInset(edge: .bottom) {
+                // Stays put while you scroll the ingredients and steps.
+                Button {
+                    cooking = true
+                } label: {
+                    Label("Start cooking", systemImage: "play.fill")
+                        .font(.headline)
+                        .foregroundStyle(Palette.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Palette.food, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+                .background(Palette.bg)
             }
             .background(Palette.bg.ignoresSafeArea())
             .inlineNavigationTitle()

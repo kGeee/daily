@@ -13,7 +13,7 @@ struct ScoreBuilder {
 
     private var cal: Calendar { Calendar.current }
 
-    /// Timeline blocks that count toward the Day ring (meals count in Fuel, waking and winding down don't count).
+    /// Timeline blocks that count toward Plan (meals count in Fuel, waking and winding down don't count).
     static let skippedBlocks: Set<String> = ["wake", "wind", "lunch", "dinner"]
 
     func inputs(for day: Date, steps: Int? = nil) -> ScoreInputs {
@@ -32,6 +32,7 @@ struct ScoreBuilder {
         inputs.workoutDone = sessions.contains { $0.finishedAt != nil && cal.isDate($0.date, inSameDayAs: d) }
         inputs.gymPlanned = blocks.contains { $0.category == .gym }
         inputs.mainMealsLogged = mainSlots.count
+        inputs.mainMeals = mainSlots
         inputs.protein = meals.compactMap(\.protein).reduce(0, +)
         inputs.proteinGoal = MySchedule.proteinGoal
         inputs.timelineTotal = countable.count
@@ -87,7 +88,7 @@ struct ScoreBuilder {
         var list = [
             make("log", "Log something every day", "flame.fill", logged, target: 5),
             make("home", "Eat at home", "house.fill", home, target: 5),
-            make("closed", "Close all three rings", "circle.circle.fill", closed, target: 3)
+            make("closed", "Every point on the day score", "checkmark.seal.fill", closed, target: 3)
         ]
         let perWeek = max(UserDefaults.standard.integer(forKey: "pref.gymPerWeek"), 0) == 0
             ? 3 : UserDefaults.standard.integer(forKey: "pref.gymPerWeek")

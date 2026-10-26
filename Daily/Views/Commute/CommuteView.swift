@@ -12,6 +12,11 @@ struct CommuteView: View {
 
     private var planner: DayPlanner { DayPlanner(pattern: pattern, overrides: overrides) }
 
+    /// Route names on the day picker: "Gym" here is the trip to the gym, not the Train tab.
+    static func routeLabel(_ short: String) -> String {
+        short == "Gym" ? "To gym" : short
+    }
+
     var body: some View {
         let _ = revision
         TimelineView(.everyMinute) { tl in
@@ -23,7 +28,7 @@ struct CommuteView: View {
                         PillSegment(DayType.allCases, selection: Binding(
                             get: { type },
                             set: { setType($0, on: today) }
-                        )) { $0.short }
+                        )) { CommuteView.routeLabel($0.short) }
                     }
                     nextCard(now: tl.date)
                     LiveTrainsCard(planner: planner)
@@ -342,11 +347,19 @@ struct LiveTrainsCard: View {
                         delayTag(d)
                     }
                 }
-                if let updated {
-                    Text("Updated " + updated.formatted(date: .omitted, time: .shortened))
-                        .font(.caption2)
-                        .foregroundStyle(Palette.faint)
+                HStack {
+                    if let updated {
+                        Text("Updated " + updated.formatted(date: .omitted, time: .shortened))
+                    }
+                    Spacer()
+                    // Required credit under the 511 SF Bay open data terms.
+                    if let url = URL(string: "https://511.org") {
+                        Link("Powered by 511.org", destination: url)
+                            .foregroundStyle(Palette.commuteText)
+                    }
                 }
+                .font(.caption2)
+                .foregroundStyle(Palette.faint)
             }
             .card()
             .task(id: line) { await load() }

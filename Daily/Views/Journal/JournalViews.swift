@@ -370,8 +370,9 @@ struct JournalView: View {
             .background(Palette.bg.ignoresSafeArea())
             .toolbar {
                 // Only when it was opened from Today; as a tab there's nothing to close.
+                // Leading, so it never stacks over the Check in button on the right.
                 if isPresented {
-                    ToolbarItem(placement: .confirmationAction) {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { dismiss() }
                     }
                 }
@@ -396,7 +397,7 @@ struct JournalView: View {
                     .foregroundStyle(Palette.onAccent)
                     .padding(.horizontal, 16)
                     .frame(height: 40)
-                    .background(Palette.focus, in: Capsule())
+                    .background(Palette.ink, in: Capsule())
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)

@@ -6,3 +6,6 @@ build/
 
 # Shared tester key, bundled into local/TestFlight builds only
 Daily/Secrets/TesterKey.txt
+
+# Daily server address + app token (see server/README.md)
+Daily/Secrets/AIProxy.txt

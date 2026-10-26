@@ -218,7 +218,7 @@ enum DayTypes {
 
     static let builtIns: [DayTypeInfo] = [
         DayTypeInfo(id: "shuttle", name: "Shuttle day", short: "Shuttle", color: .commute),
-        DayTypeInfo(id: "gym", name: "Gym day", short: "Gym", color: .gym),
+        DayTypeInfo(id: "gym", name: "Gym day", short: "To gym", color: .gym),
         DayTypeInfo(id: "caltrain", name: "Caltrain day", short: "Caltrain", color: .caltrain),
         DayTypeInfo(id: "mountainView", name: "Mountain View day", short: "Mtn View", color: .general)
     ]

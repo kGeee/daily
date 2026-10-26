@@ -81,22 +81,31 @@ final class RecipeShareTests: XCTestCase {
 
 final class TabChoiceTests: XCTestCase {
     func testDefaultsWhenNothingSaved() {
-        XCTAssertEqual(AppTab.parse(""), AppTab.standard)
+        XCTAssertEqual(AppTab.parse(""), [.today, .food, .gym, .week])
         XCTAssertEqual(AppTab.parse("nonsense,junk"), AppTab.standard)
+        XCTAssertEqual(AppTab.gym.title, "Train")
     }
 
-    func testKeepsFixedOrderAndAtMostFive() {
+    func testKeepsFixedOrderAndAtMostFour() {
         XCTAssertEqual(AppTab.parse("focus,today,recipes"), [.today, .recipes, .focus])
-        XCTAssertEqual(AppTab.parse("focus,month,journal,restaurants,recipes,food,gym").count, 5)
+        XCTAssertEqual(AppTab.parse("focus,month,journal,restaurants,recipes,food,gym").count, 4)
+        // An old five-tab choice keeps its first four.
+        XCTAssertEqual(AppTab.parse("today,commute,gym,food,focus"), [.today, .commute, .food, .gym])
     }
 
     func testToggleRespectsLimits() {
-        let five = AppTab.standard
-        XCTAssertEqual(AppTab.toggled(.recipes, in: five), five, "can't add a sixth")
-        let four = AppTab.toggled(.gym, in: five)
-        XCTAssertFalse(four.contains(.gym))
-        XCTAssertEqual(AppTab.toggled(.recipes, in: four), [.today, .commute, .food, .recipes, .focus])
+        let full = AppTab.standard
+        XCTAssertEqual(AppTab.toggled(.recipes, in: full), full, "can't add a fifth")
+        let three = AppTab.toggled(.gym, in: full)
+        XCTAssertFalse(three.contains(.gym))
+        XCTAssertEqual(AppTab.toggled(.recipes, in: three), [.today, .food, .recipes, .week])
         XCTAssertEqual(AppTab.toggled(.today, in: [.today]), [.today], "can't remove the last one")
+    }
+
+    func testPlusSitsInTheMiddle() {
+        XCTAssertEqual(AppTab.leftCount(4), 2)
+        XCTAssertEqual(AppTab.leftCount(3), 2)
+        XCTAssertEqual(AppTab.leftCount(1), 1)
     }
 
     func testRoundTrip() {

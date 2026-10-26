@@ -1,24 +1,52 @@
 import XCTest
+import SwiftUI
 @testable import Daily
 
 final class DayScoreTests: XCTestCase {
-    func testEmptyDayScoresOnlyEmptyRing() {
+    func testEmptyDayIsFuelOnly() {
         let score = DayScore(ScoreInputs())
-        XCTAssertEqual(score.value(.move), 0)
-        XCTAssertEqual(score.value(.fuel), 0)
-        XCTAssertEqual(score.value(.day), 1, "A ring with nothing in it counts as full")
-        XCTAssertEqual(score.score, 33)
+        XCTAssertTrue(score.items(in: .body).isEmpty)
+        XCTAssertEqual(score.items(in: .fuel).count, 5, "Breakfast, lunch, dinner, protein, water")
+        XCTAssertTrue(score.items(in: .plan).isEmpty)
+        XCTAssertEqual(score.label, "0/5")
+        XCTAssertEqual(score.value(.body), 1, "A part with nothing in it counts as full")
         XCTAssertFalse(score.isClosed)
-        XCTAssertEqual(score.hint, "Drink 100 oz of water to close Move")
     }
 
-    func testPlannedWorkoutCountsHalfOfMove() {
+    func testNumberIsTheSumOfTheParts() {
         var i = ScoreInputs()
-        i.waterOz = 120
         i.gymPlanned = true
+        i.steps = 2000
+        i.mainMeals = [.lunch]
+        i.mainMealsLogged = 1
+        i.timelineTotal = 6
+        i.timelineDone = 3
+        i.checkInExpected = true
         let score = DayScore(i)
-        XCTAssertEqual(score.items(in: .move).count, 2)
-        XCTAssertEqual(score.value(.move), 0.5, accuracy: 0.001)
+        let sum = ScoreRing.allCases.reduce(0) { $0 + score.points(in: $1) }
+        XCTAssertEqual(score.points, sum)
+        XCTAssertEqual(score.points(in: .body), 0)
+        XCTAssertEqual(score.points(in: .fuel), 1)
+        XCTAssertEqual(score.points(in: .plan), 1, "Half the timeline is done")
+        XCTAssertEqual(score.label, "2/10")
+        XCTAssertEqual(score.score, 20)
+    }
+
+    func testWaterCountsTowardFuel() {
+        var i = ScoreInputs()
+        i.waterOz = 100
+        let score = DayScore(i)
+        XCTAssertEqual(score.points(in: .fuel), 1)
+        XCTAssertTrue(score.items(in: .fuel).contains { $0.title.contains("water") && $0.isDone })
+    }
+
+    func testKnownMealSlotsCountByName() {
+        var i = ScoreInputs()
+        i.mainMeals = [.dinner]
+        i.mainMealsLogged = 1
+        let score = DayScore(i)
+        XCTAssertTrue(score.items(in: .fuel).first { $0.title == "Log dinner" }!.isDone)
+        XCTAssertFalse(score.items(in: .fuel).first { $0.title == "Log breakfast" }!.isDone)
     }
 
     func testFullDayCloses() {
@@ -37,16 +65,24 @@ final class DayScoreTests: XCTestCase {
         XCTAssertNil(score.hint)
     }
 
-    func testPartialProgressCounts() {
+    func testHintPicksTheClosestThingInTheFurthestBehindPart() {
         var i = ScoreInputs()
-        i.waterOz = 100
-        i.mainMealsLogged = 2
-        i.protein = 70
-        i.proteinGoal = 140
+        i.mainMealsLogged = 3
+        i.waterOz = 80
+        i.protein = 10
+        i.gymPlanned = true
         let score = DayScore(i)
-        // Fuel = (2/3 + 1/2) / 2
-        XCTAssertEqual(score.value(.fuel), (2.0 / 3 + 0.5) / 2, accuracy: 0.001)
-        XCTAssertEqual(score.hint, "Reach 140g protein to close Fuel")
+        // Body is 0/1, so it's furthest behind.
+        XCTAssertEqual(score.hint, "Finish a workout · +1 Body")
+        var j = i
+        j.workoutDone = true
+        XCTAssertEqual(DayScore(j).hint, "Drink 100 oz of water · +1 Fuel", "Water (80%) is closer than protein")
+    }
+
+    func testSpokenLabel() {
+        var i = ScoreInputs()
+        i.gymPlanned = true
+        XCTAssertEqual(ScoreRings<EmptyView>.spoken(DayScore(i)), "Day score 0 of 6: Body 0 of 1, Fuel 0 of 5")
     }
 }
 
@@ -142,15 +178,15 @@ final class StreakTests: XCTestCase {
 }
 
 final class RingMetricsTests: XCTestCase {
-    func testAllRingsFitAtEverySizeWeUse() {
+    func testRingFitsAtEverySizeWeUse() {
         for size in [34.0, 40, 96, 118, 150, 170] as [CGFloat] {
             let m = RingMetrics(size: size)
             XCTAssertGreaterThan(m.inner, 0, "size \(size)")
         }
     }
 
-    func testTodayCardHasRoomForAThreeDigitScore() {
-        // "100" at 26pt heavy is about 46pt wide; the middle should fit it without shrinking much.
-        XCTAssertGreaterThanOrEqual(RingMetrics(size: 118).inner * 0.86, 44)
+    func testTodayCardHasRoomForTheLabel() {
+        // "10/12" at 19pt heavy is about 50pt wide.
+        XCTAssertGreaterThanOrEqual(RingMetrics(size: 84).inner * 0.82, 50)
     }
 }

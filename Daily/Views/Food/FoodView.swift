@@ -211,7 +211,7 @@ struct FoodTodaySection: View {
                 SectionLabel(text: "This week")
                 (Text("\(home)").font(.headline.weight(.heavy)).foregroundStyle(Palette.food)
                  + Text(" home").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted))
-                (Text("\(out)").font(.headline.weight(.heavy)).foregroundStyle(Palette.gym)
+                (Text("\(out)").font(.headline.weight(.heavy)).foregroundStyle(Palette.work)
                  + Text(" out").font(.caption.weight(.semibold)).foregroundStyle(Palette.muted))
                 Spacer()
                 Text("goal ≤ \(MySchedule.eatOutGoalPerWeek) out")
@@ -225,7 +225,8 @@ struct FoodTodaySection: View {
                     } else {
                         Rectangle().fill(Palette.food)
                             .frame(width: max(0, (geo.size.width - 3) * CGFloat(home) / CGFloat(total)))
-                        Rectangle().fill(Palette.gym)
+                        // Eating out isn't a failure: neutral, not red.
+                        Rectangle().fill(Palette.work.opacity(0.55))
                     }
                 }
                 .clipShape(Capsule())
@@ -335,7 +336,7 @@ struct FoodTodaySection: View {
             .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(planned.isEatingOut ? Palette.gym : Palette.food, in: Capsule())
+            .background(planned.isEatingOut ? Palette.work : Palette.food, in: Capsule())
             .buttonStyle(.plain)
         }
         .padding(10)
@@ -396,10 +397,10 @@ struct FoodTodaySection: View {
     private func sourceTag(_ source: MealSource) -> some View {
         Text(source.title)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(source.isHome ? Palette.foodText : Palette.gymText)
+            .foregroundStyle(source.isHome ? Palette.foodText : Palette.muted)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(source.isHome ? Palette.foodTint : Palette.gymTint, in: Capsule())
+            .background(source.isHome ? Palette.foodTint : Palette.card2, in: Capsule())
     }
 
     private func startLog(slot: MealSlot, source: MealSource) {
@@ -568,11 +569,18 @@ struct LogMealSheet: View {
     var body: some View {
         DetailSheetLayout {
             DetailHero(background: BlockCategory.food.hero, symbol: source.isHome ? "fork.knife" : "takeoutbag.and.cup.and.straw.fill",
-                       iconColor: source.isHome ? Palette.food : Palette.gym,
+                       iconColor: source.isHome ? Palette.food : Palette.work,
                        timeText: slot.title + " · " + time.formatted(date: .omitted, time: .shortened),
                        onClose: { dismiss() },
                        trailing: {
-                           roundButton("checkmark", label: "Save", action: save)
+                           // A clear Save, not a faint checkmark.
+                           Button("Save", action: save)
+                               .font(.headline)
+                               .foregroundStyle(Palette.ink)
+                               .padding(.horizontal, 18)
+                               .frame(height: 46)
+                               .background(Palette.heroPill, in: Capsule())
+                               .buttonStyle(.plain)
                                .disabled(trimmedName.isEmpty)
                                .opacity(trimmedName.isEmpty ? 0.5 : 1)
                        }, title: {
@@ -658,18 +666,56 @@ struct LogMealSheet: View {
                     context.delete(entry)
                     dismiss()
                 }
-            } else {
-                DetailPrimaryButton(title: "Log " + slot.title.lowercased(), symbol: "plus", fill: Palette.food, action: save)
-                    .disabled(trimmedName.isEmpty)
-                    .opacity(trimmedName.isEmpty ? 0.5 : 1)
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if entry == nil { saveBar }
         }
         .onAppear {
             if entry == nil, calories.isEmpty, let match = recipes.first(where: { $0.name == name }) {
                 use(match)
             }
-            if entry == nil && name.isEmpty { nameFocused = true }
+            // No keyboard on open: the meal, place and recipe choices stay visible, and a recipe is one tap.
         }
+    }
+
+    /// Always-visible Save at the bottom, with what this meal does for today's protein.
+    private var saveBar: some View {
+        let addProtein = Int(protein) ?? 0
+        let todaySoFar = allEntries.filter { Calendar.current.isDate($0.date, inSameDayAs: time) }
+            .compactMap(\.protein).reduce(0, +)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                if addProtein > 0 {
+                    Text("+\(addProtein)g protein")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Palette.ink)
+                    Text("\(todaySoFar + addProtein) of \(MySchedule.proteinGoal)g after this")
+                        .font(.caption)
+                        .foregroundStyle(Palette.muted)
+                } else {
+                    Text(trimmedName.isEmpty ? "Name it or pick a recipe" : slot.title + " · " + time.formatted(date: .omitted, time: .shortened))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.muted)
+                }
+            }
+            Spacer(minLength: 0)
+            Button(action: save) {
+                Text("Save " + slot.title.lowercased())
+                    .font(.headline)
+                    .foregroundStyle(Palette.onAccent)
+                    .padding(.horizontal, 22)
+                    .frame(height: 50)
+                    .background(Palette.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(trimmedName.isEmpty)
+            .opacity(trimmedName.isEmpty ? 0.45 : 1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Palette.card)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
     private var nutritionCard: some View {

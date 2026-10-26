@@ -56,6 +56,11 @@ enum CalendarBlocks {
         }
     }
 
+    /// A timed event that overlaps a window (e.g. a meeting that runs into when you need to leave).
+    static func clash(_ items: [CalendarItem], from start: Date, to end: Date) -> CalendarItem? {
+        items.filter { !$0.isAllDay && $0.start < end && $0.end > start }.min { $0.start < $1.start }
+    }
+
     /// Titles of all-day events on a day (birthdays, holidays, trips).
     static func allDay(_ items: [CalendarItem], on day: Date, calendar: Calendar = .current) -> [String] {
         let start = calendar.startOfDay(for: day)

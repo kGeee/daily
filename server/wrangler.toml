@@ -1,0 +1,21 @@
+name = "daily-ai"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[vars]
+BUNDLE_ID = "com.kgeee.daily"
+MODEL = "claude-haiku-4-5"
+MAX_TOKENS = "4096"
+DAILY_LIMIT = "200"
+
+# Create with: npx wrangler kv namespace create DAILY_KV  — then paste the id here.
+[[kv_namespaces]]
+binding = "DAILY_KV"
+id = "REPLACE_WITH_KV_ID"
+
+# Secrets (set with `npx wrangler secret put NAME`, never committed):
+#   ANTHROPIC_API_KEY  key from a spend-limited Console workspace
+#   APP_TOKEN          any long random string; also line 2 of Daily/Secrets/AIProxy.txt
+#   ASC_KEY_ID         App Store Connect → Users and Access → Integrations → In-App Purchase key id
+#   ASC_ISSUER_ID      issuer id shown on that same page
+#   ASC_PRIVATE_KEY    contents of the downloaded SubscriptionKey_XXXX.p8

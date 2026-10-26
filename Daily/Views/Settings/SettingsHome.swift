@@ -101,7 +101,7 @@ struct SettingsView: View {
                             MapsSettingsPage()
                         }
                         tile("AI", symbol: "sparkles", tint: Palette.general,
-                             detail: SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil)) {
+                             detail: Pro.isActive ? "Daily Pro" : SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil)) {
                             AISettingsPage()
                         }
                         #if os(iOS)
@@ -310,7 +310,7 @@ struct GoalsSettingsPage: View {
                 stepper("Protein", value: $proteinGoal, in: 40...300, step: 5, label: "\(proteinGoal) g")
                 stepper("Eat out at most", value: $eatOutGoal, in: 0...14, step: 1, label: "\(eatOutGoal)× / week")
             } footer: {
-                Text("These fill your rings on Today and shape the Sunday recap.")
+                Text("These set your day score on Today and shape the Sunday recap.")
             }
         }
     }
@@ -471,9 +471,37 @@ struct CalendarSettingsPage: View {
 
 struct AISettingsPage: View {
     @State private var apiKey = Keychain.read() ?? ""
+    @AppStorage(AIConsent.key) private var consent = false
+    @State private var store = Store.shared
+    @State private var showPaywall = false
 
     var body: some View {
         SettingsPage(title: "AI", symbol: "sparkles", tint: Palette.general) {
+            Section {
+                HStack {
+                    Text("Daily Pro")
+                    Spacer()
+                    Text(store.isPro ? "Active" : "Not subscribed").foregroundStyle(Palette.muted)
+                }
+                if store.isPro {
+                    if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+                        Link("Manage subscription", destination: url)
+                    }
+                } else {
+                    Button("See Daily Pro") { showPaywall = true }
+                }
+                Button("Restore purchases") { Task { await store.restore() } }
+                if let message = store.message {
+                    Text(message).font(.footnote).foregroundStyle(Palette.muted)
+                }
+            } footer: {
+                Text("Pro unlocks the AI features: the gym coach, meal estimates from photos, planning by voice, fridge ideas and meal plans.")
+            }
+            Section {
+                Toggle("Use AI features", isOn: $consent)
+            } footer: {
+                Text("Sends only what you ask about (a meal, a recipe, an invite, your words) to Claude Haiku, an AI model made by Anthropic. Apple Health data, contacts and location are never sent. Turn off to stop all AI requests.")
+            }
             Section {
                 SecureField("Anthropic API key", text: $apiKey)
                     .noAutocapitalization()
@@ -486,10 +514,16 @@ struct AISettingsPage: View {
                 if AIKey.tester != nil {
                     Text("This test build includes a shared key, so AI features work without adding your own. Add your own key to use your account instead.")
                 } else {
-                    Text("Used to import recipes and invites, estimate calories from photos, plan by voice and coach your workouts. Stored in your Keychain and sent only to Anthropic. Usage is billed to your Anthropic account.")
+                    Text("Optional. With your own key, AI features work without Pro and are billed to your Anthropic account. Stored in your Keychain and sent only to Anthropic.")
                 }
+            } header: {
+                Text("Your own Anthropic key")
             }
         }
+        .fullScreenSheet(isPresented: $showPaywall) {
+            PaywallView(onClose: { showPaywall = false }, onPurchased: { showPaywall = false })
+        }
+        .task { await store.refresh() }
     }
 }
 
@@ -563,7 +597,7 @@ struct HealthSettingsPage: View {
                     }
                 }
             } footer: {
-                Text("Daily only reads your steps and sleep; it never writes to Health. Steps count toward your Move ring and show on Today with last night's sleep. To change access later: Settings app → Health → Data Access & Devices → Daily.")
+                Text("Daily only reads your steps and sleep; it never writes to Health. Steps earn a Body point on your day score and show on Today with last night's sleep. To change access later: Settings app → Health → Data Access & Devices → Daily.")
             }
         }
     }
@@ -585,6 +619,7 @@ struct DataSettingsPage: View {
     @State private var backupMessage: String?
     @State private var importing = false
     @State private var pendingRestore: URL?
+    @State private var confirmErase = false
 
     private var syncStatus: String {
         switch DataStore.mode {
@@ -628,6 +663,23 @@ struct DataSettingsPage: View {
             } footer: {
                 Text("Save the file to iCloud Drive or Files every so often. Restoring replaces everything in the app with the backup.")
             }
+            Section {
+                Button("Delete all my data", role: .destructive) { confirmErase = true }
+            } footer: {
+                Text("Erases every meal, workout, event, recipe, restaurant, photo and journal entry on this device and in your iCloud, your settings and saved keys, and the Daily calendar. Your subscription isn't affected.")
+            }
+        }
+        .confirmationDialog("Delete everything in Daily?", isPresented: $confirmErase, titleVisibility: .visible) {
+            Button("Delete all my data", role: .destructive) {
+                do {
+                    try Backup.eraseEverything(context: context)
+                    backupMessage = "Everything was deleted. Daily will start fresh the next time it opens."
+                } catch {
+                    backupMessage = "Couldn't delete: " + error.localizedDescription
+                }
+            }
+        } message: {
+            Text("This can't be undone. Make a backup first if you might want it back.")
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result { pendingRestore = url }

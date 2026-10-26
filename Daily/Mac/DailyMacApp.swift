@@ -109,6 +109,7 @@ struct MacRootView: View {
         }
         .tint(Palette.commute)
         .modifier(AppLifecycle())
+        .aiGate()
         .sheet(isPresented: $nav.newEvent) {
             EventEditor(event: nil, defaultDay: Date())
                 .frame(minWidth: 460, minHeight: 640)
@@ -149,10 +150,10 @@ private struct SidebarScore: View {
         HStack(spacing: 10) {
             ScoreRings(score: score, size: 40)
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(score.score) today")
+                Text("\(score.label) today")
                     .font(.subheadline.weight(.heavy))
                     .foregroundStyle(Palette.ink)
-                Text(score.hint ?? "Day closed")
+                Text(score.hint ?? "Every point today")
                     .font(.caption2)
                     .foregroundStyle(Palette.muted)
                     .lineLimit(2)

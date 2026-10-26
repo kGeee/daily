@@ -194,11 +194,18 @@ struct GymView: View {
         let week = GymWeek.make(sessions: sessions, now: Date())
         let maxCalories = max(week.daily.map(\.calories).max() ?? 0, 1)
         return VStack(alignment: .leading, spacing: 12) {
+            if week.workouts == 0 {
+                // A row of zeros reads as failure; say what fills this instead.
+                Text("Your first workout this week fills this in.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.muted)
+            } else {
             HStack(spacing: 0) {
-                weekStat("\(week.workouts)", "workouts", color: Palette.ink)
+                weekStat("\(week.workouts)", week.workouts == 1 ? "workout" : "workouts", color: Palette.ink)
                 weekStat(week.calories.formatted(), "cal burned", color: Palette.gymText, symbol: "flame.fill")
                 weekStat(week.volume >= 1000 ? String(format: "%.1fk", week.volume / 1000) : "\(Int(week.volume))",
                          "lb moved", color: Palette.ink)
+            }
             }
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(week.daily, id: \.day) { entry in

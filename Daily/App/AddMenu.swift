@@ -12,7 +12,7 @@ enum AddGroup: String, CaseIterable, Identifiable {
         switch self {
         case .plan: return "Plan"
         case .food: return "Food"
-        case .gym: return "Gym"
+        case .gym: return "Train"
         case .journal: return "Journal"
         case .focus: return "Focus"
         }
@@ -51,7 +51,7 @@ enum AddGroup: String, CaseIterable, Identifiable {
     /// The group that belongs to a tab.
     static func matching(_ tab: AppTab) -> AddGroup {
         switch tab {
-        case .today, .commute, .month: return .plan
+        case .today, .commute, .month, .week: return .plan
         case .food, .recipes, .restaurants: return .food
         case .gym: return .gym
         case .journal: return .journal
@@ -97,56 +97,30 @@ enum AddDestination: Identifiable {
     }
 }
 
-// MARK: - The + button
+// MARK: - Presenting it
 
-/// The round + button shown at the bottom right of every tab.
-struct AddButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 60, height: 60)
-                .background(Palette.ink, in: Circle())
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Add")
-    }
-}
-
-/// Puts the + button on a page and presents the Add page and whatever it opens.
+/// Presents the Add page (from the + in the middle of the tab bar) and whatever it opens.
 /// `onSwitch` moves to another tab (after starting a workout or a focus timer).
-struct AddButtonHost: ViewModifier {
+struct AddSheetHost: ViewModifier {
+    @Binding var isPresented: Bool
     let tab: AppTab
     let tabs: [AppTab]
     let onSwitch: (AppTab) -> Void
-    var visible = true
 
-    @State private var showAdd = false
     @State private var pending: AddDestination?
     @State private var destination: AddDestination?
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom, alignment: .trailing) {
-                if visible {
-                    AddButton { showAdd = true }
-                        .padding(.trailing, 20)
-                        .padding(.bottom, 12)
-                }
-            }
-            .sheet(isPresented: $showAdd, onDismiss: {
+            .sheet(isPresented: $isPresented, onDismiss: {
                 destination = pending
                 pending = nil
             }) {
                 AddSheet(tab: tab) { next in
                     pending = next
-                    showAdd = false
+                    isPresented = false
                 } onSwitch: { target in
-                    showAdd = false
+                    isPresented = false
                     if tabs.contains(target) { onSwitch(target) }
                 }
             }
@@ -196,6 +170,7 @@ struct AddSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
+                sayIt
                 waterCard
                 ForEach(AddGroup.ordered(for: tab)) { group in
                     groupCard(group)
@@ -233,6 +208,38 @@ struct AddSheet: View {
             .accessibilityLabel("Close")
         }
         .padding(.top, 22)
+    }
+
+    // MARK: Say it (voice, first)
+
+    /// Talk instead of tapping: "chicken soup for lunch and a 6pm call". Replaces the old floating mic.
+    private var sayIt: some View {
+        Button {
+            open(.voice)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Palette.ink)
+                    .frame(width: 48, height: 48)
+                    .background(Palette.card, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Say it")
+                        .font(.headline)
+                        .foregroundStyle(Palette.onAccent)
+                    Text("\u{201C}Gym at 5:30 and a call with Sam at 7\u{201D}")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.onAccent.opacity(0.8))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Say it: plan by voice")
     }
 
     // MARK: Water (logs right here)
@@ -303,7 +310,7 @@ struct AddSheet: View {
         switch group {
         case .plan:
             tile(group, "New event", "On today's timeline", symbol: "plus") { open(.event) }
-            tile(group, "Plan by voice", "Say what's coming up", symbol: "mic.fill") { open(.voice) }
+            tile(group, "Import an invite", "Partiful, Luma, Eventbrite", symbol: "ticket.fill") { open(.event) }
         case .food:
             tile(group, "Log " + slot.title.lowercased(), "Made at home", symbol: slot.symbol) {
                 open(.meal(LogDraft(slot: slot, source: .cooked)))

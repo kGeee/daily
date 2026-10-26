@@ -13,26 +13,60 @@ struct DailyApp: App {
 }
 #endif
 
-/// The iPhone app: the tabs you picked (Settings → Tab bar), plus everything that runs in the background.
+/// The iPhone app: the tabs you picked (Settings → Tab bar) with the + in the middle,
+/// plus everything that runs in the background.
 struct RootView: View {
+    enum RootTab: Hashable {
+        case page(AppTab)
+        case add
+    }
+
     @AppStorage(AppTab.key) private var tabsRaw = ""
-    @State private var selected: AppTab = .today
-    @Query(filter: #Predicate<WorkoutSession> { $0.finishedAt == nil }) private var openWorkouts: [WorkoutSession]
+    @State private var selected: RootTab = .page(.today)
+    @State private var lastPage: AppTab = .today
+    @State private var showAdd = false
 
     var body: some View {
         let tabs = AppTab.parse(tabsRaw)
+        let left = Array(tabs.prefix(AppTab.leftCount(tabs.count)))
+        let right = Array(tabs.dropFirst(left.count))
         TabView(selection: $selected) {
-            ForEach(tabs) { tab in
-                page(for: tab)
-                    // The + is on every tab, except over a workout in progress (its own buttons sit there).
-                    .modifier(AddButtonHost(tab: tab, tabs: tabs, onSwitch: { selected = $0 },
-                                            visible: !(tab == .gym && !openWorkouts.isEmpty)))
-                    .tabItem { Label(tab.title, systemImage: tab.symbol) }
-                    .tag(tab)
+            ForEach(left) { tab in pageTab(tab) }
+            // Not a real page: picking it opens the Add sheet and stays on the tab you were on.
+            Color.clear
+                .tabItem { Label("Add", systemImage: "plus.circle.fill") }
+                .tag(RootTab.add)
+            ForEach(right) { tab in pageTab(tab) }
+        }
+        .onChange(of: selected) { _, new in
+            switch new {
+            case .add:
+                selected = .page(lastPage)
+                showAdd = true
+            case .page(let tab):
+                lastPage = tab
             }
         }
-        .tint(Palette.commute)
+        .onAppear { keepSelectionValid(tabs) }
+        .onChange(of: tabsRaw) { _, _ in keepSelectionValid(AppTab.parse(tabsRaw)) }
+        .modifier(AddSheetHost(isPresented: $showAdd, tab: lastPage, tabs: tabs,
+                               onSwitch: { selected = .page($0) }))
+        .tint(Palette.ink)
         .modifier(AppLifecycle())
+        .aiGate()
+    }
+
+    private func pageTab(_ tab: AppTab) -> some View {
+        page(for: tab)
+            .tabItem { Label(tab.title, systemImage: tab.symbol) }
+            .tag(RootTab.page(tab))
+    }
+
+    /// If the tab you were on was taken off the bar, go to the first one.
+    private func keepSelectionValid(_ tabs: [AppTab]) {
+        guard !tabs.contains(lastPage), let first = tabs.first else { return }
+        lastPage = first
+        selected = .page(first)
     }
 
     @ViewBuilder
@@ -47,6 +81,7 @@ struct RootView: View {
         case .journal: JournalView()
         case .month: MonthView()
         case .focus: FocusView()
+        case .week: WeekView()
         }
     }
 }

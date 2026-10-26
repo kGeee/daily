@@ -44,9 +44,9 @@ struct WeekRecap {
     func goalOptions(waterGoal: Int, eatOutGoal: Int) -> [(goal: WeekGoal, title: String, detail: String)] {
         [
             (.eatOutLess, "Eat out \(max(min(outMeals - 1, eatOutGoal), 0))× or less", "You ate out \(outMeals)× this week"),
-            (.moreWorkouts, "\(workouts + 1) workouts", workouts == 1 ? "You did 1 this week" : "You did \(workouts) this week"),
+            (.moreWorkouts, workouts + 1 == 1 ? "1 workout" : "\(workouts + 1) workouts", workouts == 1 ? "You did 1 this week" : "You did \(workouts) this week"),
             (.water, "\(waterGoal) oz of water, 5 days", "You averaged \(averageWater) oz"),
-            (.closeDays, "Close \(min(closedDays + 1, 7)) days", "You closed \(closedDays) this week")
+            (.closeDays, "\(min(closedDays + 1, 7)) perfect days", closedDays == 1 ? "You had 1 this week" : "You had \(closedDays) this week")
         ]
     }
 }
@@ -214,7 +214,7 @@ struct RecapView: View {
                 Text("of 7 days").font(.system(size: 28, weight: .heavy))
             }
             if let best = recap.bestDay {
-                Text("\(best.day.formatted(.dateTime.weekday(.wide))) was your best day: \(best.score).")
+                Text("\(best.day.formatted(.dateTime.weekday(.wide))) was your best day: \(best.score)%.")
                     .font(.title3)
                     .opacity(0.85)
             }
@@ -339,7 +339,7 @@ struct RecapView: View {
             eyebrow("Next week").padding(.top, 80)
             Text(recap.closedDays > 0 ? "Let's beat \(recap.closedDays)." : "Fresh start.")
                 .font(.system(size: 34, weight: .heavy))
-            Text("Pick one thing to push on. It shows under your rings on Today.")
+            Text("Pick one thing to push on. It shows under your day score on Today.")
                 .font(.headline)
                 .foregroundStyle(Palette.muted)
             ForEach(options, id: \.goal) { option in

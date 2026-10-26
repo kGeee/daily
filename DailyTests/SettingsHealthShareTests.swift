@@ -33,15 +33,18 @@ final class HealthMathTests: XCTestCase {
         XCTAssertEqual(Health.sleepLabel(7 * 3600 + 20 * 60), "7h 20m")
     }
 
-    func testStepsFillMove() {
+    func testStepsEarnABodyPoint() {
         var i = ScoreInputs()
-        i.waterOz = 100
         i.steps = 4000
         i.stepGoal = 8000
-        let score = DayScore(i)
-        XCTAssertEqual(score.items(in: .move).count, 2)
-        XCTAssertEqual(score.value(.move), 0.75, accuracy: 0.001)
-        XCTAssertNil(DayScore(ScoreInputs()).items(in: .move).first { $0.title.contains("steps") })
+        i.gymPlanned = true
+        var score = DayScore(i)
+        XCTAssertEqual(score.items(in: .body).count, 2)
+        XCTAssertEqual(score.points(in: .body), 0)
+        i.steps = 9000
+        score = DayScore(i)
+        XCTAssertEqual(score.points(in: .body), 1)
+        XCTAssertNil(DayScore(ScoreInputs()).items(in: .body).first { $0.title.contains("steps") })
     }
 }
 

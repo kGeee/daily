@@ -46,8 +46,97 @@ enum Keychain {
         SecItemDelete(query as CFDictionary)
     }
 
-    /// True when AI features can run: the user's own key, or the shared tester key in TestFlight builds.
-    static var hasKey: Bool { AIKey.current != nil }
+    /// True when this build can run AI features at all (own key, the Daily server, or a tester key).
+    /// Whether this person may use them right now (Pro, consent) is decided per call by `AIAccess`.
+    static var hasKey: Bool { AIAccess.isConfigured }
+}
+
+/// The address of the Daily server that calls Claude for subscribers (see `server/`), bundled from
+/// `Daily/Secrets/AIProxy.txt` (gitignored): the https URL on the first line, the app token on the second.
+struct ProxyConfig: Equatable {
+    var url: URL
+    var token: String
+
+    static let resource = "AIProxy"
+
+    static func parse(_ text: String) -> ProxyConfig? {
+        let lines = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        guard lines.count >= 2, let url = URL(string: lines[0]), url.scheme == "https", url.host != nil,
+              !lines[1].contains(" ") else { return nil }
+        return ProxyConfig(url: url, token: lines[1])
+    }
+
+    static let bundled: ProxyConfig? = {
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return parse(text)
+    }()
+
+    /// Where the request goes: the server's /v1/messages.
+    var messagesURL: URL { url.appendingPathComponent("v1").appendingPathComponent("messages") }
+}
+
+/// The one-time "Turn on AI features?" answer (Apple guideline 5.1.2(i): ask before sending anything to
+/// a third-party AI). Withdrawn from Settings → AI.
+enum AIConsent {
+    static let key = "pref.aiConsent"
+
+    static var given: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+}
+
+/// Who may use the Claude features right now, and how the call is made.
+enum AIAccess {
+    enum Route: Equatable {
+        /// Straight to Anthropic with a key (your own, or the TestFlight tester key).
+        case direct(key: String)
+        /// Through the Daily server, which holds the key and checks the subscription.
+        case proxy(ProxyConfig)
+    }
+
+    enum Decision: Equatable {
+        case allowed(Route)
+        /// Show the paywall.
+        case needsPro
+        /// Show the consent sheet.
+        case needsConsent
+        /// This build has no way to reach Claude.
+        case unavailable
+    }
+
+    /// Your own key skips Pro (you're paying Anthropic yourself) but still needs consent. Otherwise
+    /// AI is a Pro feature, then needs consent, then goes through the server (or the tester key).
+    static func decide(ownKey: String?, testerKey: String?, proxy: ProxyConfig?, isPro: Bool,
+                       consented: Bool) -> Decision {
+        if let own = AIKey.cleaned(ownKey) {
+            return consented ? .allowed(.direct(key: own)) : .needsConsent
+        }
+        let tester = AIKey.cleaned(testerKey)
+        guard proxy != nil || tester != nil else { return .unavailable }
+        guard isPro else { return .needsPro }
+        guard consented else { return .needsConsent }
+        if let proxy { return .allowed(.proxy(proxy)) }
+        if let tester { return .allowed(.direct(key: tester)) }
+        return .unavailable
+    }
+
+    static var current: Decision {
+        decide(ownKey: Keychain.read(), testerKey: AIKey.tester, proxy: ProxyConfig.bundled,
+               isPro: Pro.isActive, consented: AIConsent.given)
+    }
+
+    static var isConfigured: Bool { current != .unavailable }
+}
+
+extension Notification.Name {
+    /// An AI feature was tapped without Pro: the root view shows the paywall.
+    static let aiNeedsPro = Notification.Name("daily.aiNeedsPro")
+    /// An AI feature was tapped before consent: the root view shows the consent sheet.
+    static let aiNeedsConsent = Notification.Name("daily.aiNeedsConsent")
 }
 
 /// Which Anthropic key the app uses. The user's own key (Keychain) always wins; otherwise a shared
@@ -86,12 +175,16 @@ enum AIKey {
 
 enum AIError: LocalizedError {
     case noKey
+    case needsPro
+    case needsConsent
     case server(String)
     case badResponse
 
     var errorDescription: String? {
         switch self {
-        case .noKey: return "Add your Anthropic API key in Settings to use this."
+        case .noKey: return "Add your Anthropic API key in Settings → AI to use this."
+        case .needsPro: return "This is part of Daily Pro."
+        case .needsConsent: return "Turn on AI features to use this, then try again."
         case .server(let message): return message
         case .badResponse: return "Couldn't read the response. Try again."
         }
@@ -106,14 +199,36 @@ enum AIClient {
                                          schema: [String: Any], as type: T.Type,
                                          images: [Data] = [],
                                          maxTokens: Int = 4096) async throws -> T {
-        guard let key = AIKey.current else { throw AIError.noKey }
-        guard let url = URL(string: "https://api.anthropic.com/v1/messages") else { throw AIError.badResponse }
+        let route: AIAccess.Route
+        switch AIAccess.current {
+        case .allowed(let r):
+            route = r
+        case .needsPro:
+            await MainActor.run { NotificationCenter.default.post(name: .aiNeedsPro, object: nil) }
+            throw AIError.needsPro
+        case .needsConsent:
+            await MainActor.run { NotificationCenter.default.post(name: .aiNeedsConsent, object: nil) }
+            throw AIError.needsConsent
+        case .unavailable:
+            throw AIError.noKey
+        }
 
-        var request = URLRequest(url: url)
+        var request: URLRequest
+        switch route {
+        case .direct(let key):
+            guard let url = URL(string: "https://api.anthropic.com/v1/messages") else { throw AIError.badResponse }
+            request = URLRequest(url: url)
+            request.setValue(key, forHTTPHeaderField: "x-api-key")
+            request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        case .proxy(let proxy):
+            request = URLRequest(url: proxy.messagesURL)
+            request.setValue(proxy.token, forHTTPHeaderField: "x-daily-app-token")
+            if let id = Pro.originalTransactionID {
+                request.setValue(id, forHTTPHeaderField: "x-daily-transaction-id")
+            }
+        }
         request.httpMethod = "POST"
         request.timeoutInterval = 120
-        request.setValue(key, forHTTPHeaderField: "x-api-key")
-        request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
 
         let body: [String: Any] = [
@@ -134,6 +249,11 @@ enum AIClient {
 
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
+            if http.statusCode == 402, case .proxy = route {
+                // The server says the subscription lapsed: re-check with StoreKit and offer Pro again.
+                await Store.shared.refresh()
+                await MainActor.run { NotificationCenter.default.post(name: .aiNeedsPro, object: nil) }
+            }
             throw AIError.server(message ?? "The request failed (\(http.statusCode)).")
         }
 

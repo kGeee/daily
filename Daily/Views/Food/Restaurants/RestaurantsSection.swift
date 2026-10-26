@@ -335,7 +335,8 @@ struct RestaurantsSection: View {
         }
         .frame(height: 440)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(alignment: .bottomLeading) {
+        // Top, not bottom: the Apple Maps logo and Legal link sit at the bottom and must stay visible.
+        .overlay(alignment: .top) {
             HStack(spacing: 12) {
                 legend(Palette.food, "Liked")
                 legend(Palette.gym, "Fine")

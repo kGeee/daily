@@ -3,56 +3,85 @@ import SwiftUI
 extension ScoreRing {
     var color: Color {
         switch self {
-        case .move: return Palette.gym
+        case .body: return Palette.gym
         case .fuel: return Palette.food
-        case .day: return Palette.commute
+        case .plan: return Palette.commute
         }
     }
 }
 
-/// Ring thickness and spacing for a given size: thin enough that all three fit and the middle has room.
+/// Stroke width and the open space inside the score ring at a given size.
 struct RingMetrics: Equatable {
     var stroke: CGFloat
-    var gap: CGFloat
-    /// Width of the open space inside the innermost ring.
+    /// Width of the open space inside the ring.
     var inner: CGFloat
 
     init(size: CGFloat) {
-        stroke = max(2.5, size / 13)
-        gap = max(1.5, stroke / 4)
-        let rings = CGFloat(ScoreRing.allCases.count)
-        inner = max(0, size - 2 * (rings * stroke + (rings - 1) * gap))
+        stroke = max(3, size / 10)
+        inner = max(0, size - 2 * stroke)
     }
 }
 
-/// Three nested rings (Move outside, Fuel, Day inside).
+/// One ring split into three arcs (Body, Fuel, Plan), each as long as its share of today's points
+/// and filled by the points earned. Deliberately not nested rings, so it doesn't look like Apple's Activity rings.
 struct ScoreRings<Center: View>: View {
     let score: DayScore
     var size: CGFloat = 122
     @ViewBuilder var center: () -> Center
 
+    struct Segment: Identifiable {
+        var ring: ScoreRing
+        var start: Double
+        var end: Double
+        var filled: Double
+        var id: ScoreRing { ring }
+    }
+
+    /// Each part's arc and how much of it is filled, as fractions of the circle.
+    private var segments: [Segment] {
+        let parts = ScoreRing.allCases.filter { !score.items(in: $0).isEmpty }
+        let total = Double(max(score.total, 1))
+        let gap = parts.count > 1 ? 0.012 : 0
+        var cursor = 0.0
+        return parts.map { ring in
+            let share = Double(score.items(in: ring).count) / total
+            let start = cursor + gap / 2
+            let end = cursor + share - gap / 2
+            let filled = start + (end - start) * score.value(ring)
+            cursor += share
+            return Segment(ring: ring, start: start, end: max(start, end), filled: filled)
+        }
+    }
+
     var body: some View {
         let m = RingMetrics(size: size)
-        let stroke = m.stroke
-        let gap = m.gap
         ZStack {
-            ForEach(Array(ScoreRing.allCases.enumerated()), id: \.offset) { index, ring in
-                let inset = CGFloat(index) * (stroke + gap)
-                Circle()
-                    .stroke(ring.color.opacity(0.16), lineWidth: stroke)
-                    .padding(inset + stroke / 2)
-                Circle()
-                    .trim(from: 0, to: score.value(ring))
-                    .stroke(ring.color, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .padding(inset + stroke / 2)
-                    .animation(.snappy(duration: 0.6), value: score.value(ring))
+            ZStack {
+                ForEach(segments) { seg in
+                    Circle()
+                        .trim(from: seg.start, to: seg.end)
+                        .stroke(seg.ring.color.opacity(0.18), style: StrokeStyle(lineWidth: m.stroke, lineCap: .butt))
+                    Circle()
+                        .trim(from: seg.start, to: seg.filled)
+                        .stroke(seg.ring.color, style: StrokeStyle(lineWidth: m.stroke, lineCap: .butt))
+                        .animation(.snappy(duration: 0.6), value: seg.filled)
+                }
             }
-            // Whatever goes in the middle is kept inside the innermost ring.
+            .rotationEffect(.degrees(-90))
+            .padding(m.stroke / 2)
             center()
-                .frame(maxWidth: m.inner * 0.86, maxHeight: m.inner * 0.86)
+                .frame(maxWidth: m.inner * 0.82, maxHeight: m.inner * 0.82)
         }
         .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ScoreRings.spoken(score))
+    }
+
+    /// "Day score 4 of 10: Body 0 of 2, Fuel 1 of 3, Plan 3 of 5"
+    static func spoken(_ score: DayScore) -> String {
+        let parts = ScoreRing.allCases.filter { !score.items(in: $0).isEmpty }
+            .map { "\($0.title) \(score.points(in: $0)) of \(score.items(in: $0).count)" }
+        return "Day score \(score.points) of \(score.total): " + parts.joined(separator: ", ")
     }
 }
 
@@ -62,7 +91,7 @@ extension ScoreRings where Center == EmptyView {
     }
 }
 
-/// Today's score card: rings, what fills them, and a nudge.
+/// Today's score card: the ring, the points in each part, a nudge, and any streaks that are going.
 struct DayScoreCard: View {
     let score: DayScore
     let streaks: [ScoreBuilder.StreakSummary]
@@ -77,37 +106,33 @@ struct DayScoreCard: View {
         self.onOpenStreaks = onOpenStreaks
     }
 
+    /// Only streaks that are actually going (a row of zeros just reads as failure).
+    private var going: [ScoreBuilder.StreakSummary] { streaks.filter { $0.current > 0 } }
+
     var body: some View {
         VStack(spacing: 10) {
             Button(action: onOpenScore) {
                 HStack(spacing: 16) {
-                    VStack(spacing: 6) {
-                        ScoreRings(score: score, size: 118) {
-                            Text("\(score.score)")
-                                .font(.system(size: 26, weight: .heavy))
-                                .foregroundStyle(Palette.ink)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                                .contentTransition(.numericText())
-                        }
-                        Text("DAY SCORE")
-                            .font(.system(size: 10, weight: .bold))
-                            .tracking(0.6)
-                            .foregroundStyle(Palette.muted)
-                            .fixedSize()
+                    ScoreRings(score: score, size: 84) {
+                        Text(score.label)
+                            .font(.system(size: 19, weight: .heavy).monospacedDigit())
+                            .foregroundStyle(Palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .contentTransition(.numericText())
                     }
-                    VStack(alignment: .leading, spacing: 9) {
-                        ForEach(ScoreRing.allCases) { ring in
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(ScoreRing.allCases.filter { !score.items(in: $0).isEmpty }) { ring in
                             ringRow(ring)
                         }
                         if let hint = score.hint {
                             Text(hint)
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Palette.commuteText)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Palette.muted)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                         } else {
-                            Label("Day closed", systemImage: "checkmark.seal.fill")
+                            Label("Every point today", systemImage: "checkmark.seal.fill")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(Palette.foodText)
                         }
@@ -117,66 +142,57 @@ struct DayScoreCard: View {
                 .card()
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(ScoreRings.spoken(score))
+            .accessibilityHint("Shows what earns each point")
 
-            Button(action: onOpenStreaks) {
-                HStack(spacing: 8) {
-                    ForEach(streaks.prefix(3)) { s in
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 5) {
-                                Image(systemName: s.symbol)
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(s.current > 0 ? Palette.gym : Palette.faint)
-                                Text("\(s.current)")
-                                    .font(.system(size: 19, weight: .heavy))
-                                    .foregroundStyle(Palette.ink)
-                                    .contentTransition(.numericText())
-                            }
-                            Text(s.unit == "weeks" ? "gym weeks" : shortLabel(s))
-                                .font(.caption2)
-                                .foregroundStyle(Palette.muted)
+            if !going.isEmpty {
+                Button(action: onOpenStreaks) {
+                    HStack(spacing: 8) {
+                        ForEach(going.prefix(3)) { s in
+                            Label("\(s.current) " + shortLabel(s), systemImage: s.symbol)
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(Palette.gymText)
                                 .lineLimit(1)
+                                .padding(.horizontal, 12)
+                                .frame(height: 34)
+                                .background(Palette.gymTint, in: Capsule())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        Spacer(minLength: 0)
                     }
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Streaks")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Streaks")
         }
     }
 
     private func shortLabel(_ s: ScoreBuilder.StreakSummary) -> String {
+        let one = s.current == 1
         switch s.id {
-        case "log": return "days logging"
-        case "home": return "home-meal days"
-        case "closed": return "closed days"
-        case "checkin": return "check-ins"
+        case "log": return one ? "day logging" : "days logging"
+        case "home": return one ? "home-meal day" : "home-meal days"
+        case "closed": return one ? "perfect day" : "perfect days"
+        case "checkin": return one ? "check-in" : "check-ins"
+        case "gym": return one ? "gym week" : "gym weeks"
         default: return s.unit
         }
     }
 
     private func ringRow(_ ring: ScoreRing) -> some View {
-        let items = score.items(in: ring)
-        let done = items.filter(\.isDone).count
-        return HStack(spacing: 8) {
-            Circle().fill(ring.color).frame(width: 9, height: 9)
+        HStack(spacing: 8) {
+            Circle().fill(ring.color).frame(width: 8, height: 8)
             Text(ring.title)
-                .font(.subheadline.weight(.bold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.ink)
-                .frame(width: 40, alignment: .leading)
-            ProgressView(value: score.value(ring))
-                .tint(ring.color)
-            Text("\(done)/\(items.count)")
-                .font(.caption.weight(.heavy).monospacedDigit())
+            Spacer(minLength: 4)
+            Text("\(score.points(in: ring))/\(score.items(in: ring).count)")
+                .font(.subheadline.weight(.heavy).monospacedDigit())
                 .foregroundStyle(Palette.ink)
         }
     }
 }
 
-/// What fills each ring today.
+/// What earns each point today.
 struct ScoreDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     let score: DayScore
@@ -187,12 +203,12 @@ struct ScoreDetailSheet: View {
             VStack(spacing: 14) {
                 ScoreRings(score: score, size: 170) {
                     VStack(spacing: 0) {
-                        Text("\(score.score)")
-                            .font(.system(size: 34, weight: .heavy))
+                        Text(score.label)
+                            .font(.system(size: 34, weight: .heavy).monospacedDigit())
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
-                        Text("OF 100")
+                        Text("POINTS")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
@@ -201,18 +217,18 @@ struct ScoreDetailSheet: View {
                 }
                 .padding(.top, 24)
                 if let best = bestThisWeek {
-                    Text("Best this week: \(best.score) on \(best.day.formatted(.dateTime.weekday(.wide)))")
+                    Text("Best this week: \(best.score)% on \(best.day.formatted(.dateTime.weekday(.wide)))")
                         .font(.subheadline)
                         .foregroundStyle(Palette.muted)
                 }
-                ForEach(ScoreRing.allCases) { ring in
+                ForEach(ScoreRing.allCases.filter { !score.items(in: $0).isEmpty }) { ring in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
                             Circle().fill(ring.color).frame(width: 10, height: 10)
                             Text(ring.title).font(.headline).foregroundStyle(Palette.ink)
                             Spacer()
-                            Text("\(Int((score.value(ring) * 100).rounded()))%")
-                                .font(.subheadline.weight(.heavy))
+                            Text("\(score.points(in: ring))/\(score.items(in: ring).count)")
+                                .font(.subheadline.weight(.heavy).monospacedDigit())
                                 .foregroundStyle(ring.color)
                         }
                         ForEach(score.items(in: ring)) { item in

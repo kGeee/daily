@@ -8,6 +8,8 @@ struct BlockDetailSheet: View {
     @Environment(\.modelContext) private var context
     @Query private var checks: [BlockCheck]
     @Query private var plans: [MealPlan]
+    @Query private var overrides: [DayTypeOverride]
+    @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
 
     let block: TimelineBlock
     let day: Date
@@ -108,6 +110,25 @@ struct BlockDetailSheet: View {
                         DetailRowLabel(symbol: "text.alignleft", tint: block.category.color, title: block.subtitle,
                                        chevron: false)
                     }
+                }
+
+                if block.category == .commute {
+                    // Commute details live here now: a calendar clash, then live trains as a backup.
+                    let window = (block.leaveBy ?? block.start, block.end ?? block.start.addingTimeInterval(30 * 60))
+                    if let clash = CalendarBlocks.clash(CalendarSync.shared.items(on: day), from: window.0, to: window.1) {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(Palette.gymText)
+                            Text("\(clash.title) runs until \(clash.end.formatted(date: .omitted, time: .shortened)) in your calendar.")
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Palette.gymTint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    LiveTrainsCard(planner: DayPlanner(pattern: pattern, overrides: overrides))
                 }
 
                 if let type = routineType {

@@ -53,7 +53,7 @@ enum Backup {
                           Pref.eatOutGoal, Pref.calorieGoal, Pref.proteinGoal]
     static let stringKeys = [Pref.shuttleStop, Pref.homeStation, Pref.morningTrains, Pref.eveningTrains,
                              Pref.liveStationName, Pref.liveHomeStops, Pref.liveSunnyvaleStops, Pref.liveMountainViewStops,
-                             Pref.directionToWork, "weekPattern"]
+                             Pref.directionToWork, "weekPattern", SetupGoal.key]
     static let dataKeys = ["pref.routines", "pref.timetableList", "pref.stepOverrides", DayTypes.key]
 
     /// Times for every timetable (the built-in Caltrain ones are already in stringKeys).
@@ -122,6 +122,41 @@ enum Backup {
 
     /// Replaces all current data and settings with the backup's.
     @MainActor
+    /// "Delete all my data": every SwiftData row (which removes it from iCloud too), the Daily
+    /// calendar, saved keys, settings and the widget snapshot.
+    @MainActor
+    static func eraseEverything(context: ModelContext) throws {
+        try context.delete(model: SetLog.self)
+        try context.delete(model: WorkoutSession.self)
+        try context.delete(model: WorkoutTemplate.self)
+        try context.delete(model: FoodEntry.self)
+        try context.delete(model: GroceryItem.self)
+        try context.delete(model: Recipe.self)
+        try context.delete(model: MealPlan.self)
+        try context.delete(model: FridgeItem.self)
+        try context.delete(model: WaterEntry.self)
+        try context.delete(model: BlockCheck.self)
+        try context.delete(model: DayTypeOverride.self)
+        try context.delete(model: CustomEvent.self)
+        try context.delete(model: FocusSession.self)
+        try context.delete(model: Restaurant.self)
+        try context.delete(model: JournalEntry.self)
+        try context.save()
+
+        CalendarSync.shared.removeDailyCalendar()
+        for account in [Keychain.anthropic, PlaceSearch.yelpAccount, PlaceSearch.googleAccount] {
+            Keychain.delete(account)
+        }
+        if let domain = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: domain)
+        }
+        if let group = UserDefaults(suiteName: SharedStore.groupID) {
+            for key in group.dictionaryRepresentation().keys { group.removeObject(forKey: key) }
+        }
+        // Keep the subscription cache: Pro is tied to the Apple ID, not this data.
+        Task { @MainActor in await Store.shared.refresh() }
+    }
+
     static func restore(from url: URL, context: ModelContext) throws -> Int {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }

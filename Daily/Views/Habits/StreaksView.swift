@@ -226,12 +226,12 @@ struct DayClosedOverlay: View {
                         .font(.system(size: 40, weight: .heavy))
                         .foregroundStyle(Palette.ink)
                 }
-                Text("Day closed")
+                Text("Perfect day")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(Palette.ink)
                 Text(closedThisWeek > 1
-                     ? "All three rings. That's \(closedThisWeek) closed days this week."
-                     : "All three rings. Nice work today.")
+                     ? "Every point today. That's \(closedThisWeek) perfect days this week."
+                     : "Every point today. Nice work.")
                     .font(.subheadline)
                     .foregroundStyle(Palette.muted)
                     .multilineTextAlignment(.center)
