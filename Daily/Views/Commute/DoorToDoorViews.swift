@@ -3,6 +3,7 @@ import MapKit
 
 // MARK: - Address search (Apple Maps, no key)
 
+@MainActor
 final class AddressCompleter: NSObject, ObservableObject, MKLocalSearchCompleterDelegate {
     @Published var results: [MKLocalSearchCompletion] = []
     private let completer = MKLocalSearchCompleter()
@@ -24,12 +25,11 @@ final class AddressCompleter: NSObject, ObservableObject, MKLocalSearchCompleter
         }
     }
 
-    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        let found = completer.results
-        DispatchQueue.main.async { self.results = found }
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        Task { @MainActor in self.results = completer.results }
     }
 
-    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {}
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {}
 }
 
 /// Type an address or place; picks it with coordinates from Apple Maps.
@@ -100,6 +100,9 @@ struct AddressSearchView: View {
 /// Home and work addresses → the best transit routes each way (walk, bus, light rail, train), which
 /// you can add to a routine.
 struct CommutePlannerView: View {
+    /// The kind of day to add routes to by default (when opened from a routine).
+    var type: DayType? = nil
+
     @State private var home = SavedPlaces.home
     @State private var work = SavedPlaces.work
     @State private var arriveBy = MySchedule.workStart.totalMinutes
@@ -132,10 +135,12 @@ struct CommutePlannerView: View {
                 placeRow("Home", symbol: "house.fill", place: home) { place in
                     home = place
                     SavedPlaces.set(place, SavedPlaces.homeKey)
+                    Pref.bump()
                 }
                 placeRow("Work", symbol: "briefcase.fill", place: work) { place in
                     work = place
                     SavedPlaces.set(place, SavedPlaces.workKey)
+                    Pref.bump()
                 }
             } footer: {
                 Text("Addresses stay on this device. They're sent to Google only when you search for routes.")
@@ -243,7 +248,7 @@ struct CommutePlannerView: View {
         return Section(title) {
             ForEach(options) { option in
                 NavigationLink {
-                    RouteDetailView(option: option, direction: direction, destination: destination)
+                    RouteDetailView(option: option, direction: direction, destination: destination, initialType: type)
                 } label: {
                     RouteOptionRow(option: option, badges: badges[option.id] ?? [])
                 }
@@ -256,11 +261,10 @@ struct CommutePlannerView: View {
         loading = true
         errorText = nil
         defer { loading = false }
+        let from = home, to = work, arrive = arriveDate, leave = leaveDate, pref = preference, m = googleModes
         do {
-            async let a = TransitDirections.routes(from: home, to: work, when: .arriveBy(arriveDate),
-                                                   preference: preference, modes: googleModes)
-            async let b = TransitDirections.routes(from: work, to: home, when: .departAt(leaveDate),
-                                                   preference: preference, modes: googleModes)
+            async let a = TransitDirections.routes(from: from, to: to, when: .arriveBy(arrive), preference: pref, modes: m)
+            async let b = TransitDirections.routes(from: to, to: from, when: .departAt(leave), preference: pref, modes: m)
             there = try await a
             back = try await b
         } catch {
@@ -336,6 +340,7 @@ struct RouteDetailView: View {
     let option: TransitOption
     let direction: TripDirection
     let destination: String
+    var initialType: DayType? = nil
 
     @State private var dayType: DayType = DayType.allCases.first ?? .shuttle
     @State private var addReturn = false
@@ -399,6 +404,7 @@ struct RouteDetailView: View {
         .navigationTitle(direction == .arriveBy ? "To work" : "Home")
         .inlineNavigationTitle()
         .onChange(of: dayType) { _, _ in added = false }
+        .onAppear { if let initialType, !added { dayType = initialType } }
     }
 
     private func legDetail(_ leg: TransitOption.Leg) -> String {

@@ -290,7 +290,7 @@ struct RoutineEditorView: View {
                     Label("Plan a trip (train, light rail, bus…)", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill")
                 }
                 NavigationLink {
-                    CommutePlannerView()
+                    CommutePlannerView(type: type)
                 } label: {
                     Label("Find a route from your address", systemImage: "map.fill")
                 }

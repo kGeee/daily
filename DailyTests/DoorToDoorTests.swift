@@ -133,7 +133,8 @@ final class DoorToDoorTests: XCTestCase {
         cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
         let fridayEvening = cal.date(from: DateComponents(year: 2026, month: 10, day: 30, hour: 18))!
         let next = CommuteTimes.nextCommute(at: 9 * 60, now: fridayEvening, calendar: cal)
-        XCTAssertEqual(cal.dateComponents([.month, .day, .hour], from: next), DateComponents(month: 11, day: 2, hour: 9))
+        let parts = cal.dateComponents([.month, .day, .hour], from: next)
+        XCTAssertEqual([parts.month, parts.day, parts.hour], [11, 2, 9])
         let mondayMorning = cal.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 7))!
         XCTAssertEqual(cal.component(.day, from: CommuteTimes.nextCommute(at: 9 * 60, now: mondayMorning, calendar: cal)), 2)
     }
