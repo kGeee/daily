@@ -87,7 +87,7 @@ struct StationPickerView: View {
     @AppStorage(Pref.liveStationName) private var liveStationName = ""
     @AppStorage(Pref.liveHomeStops) private var liveHomeStops = ""
     @AppStorage(Pref.liveSunnyvaleStops) private var liveSunnyvaleStops = ""
-    @State private var stations: [Caltrain511.Station] = []
+    @State private var stations: [Transit511.Station] = []
     @State private var errorText: String?
     @State private var loading = true
 
@@ -124,7 +124,7 @@ struct StationPickerView: View {
         .navigationTitle("Home station")
         .task {
             do {
-                stations = try await Caltrain511.stations()
+                stations = try await Transit511.stations(agency: Transit511.Agency.caltrain.id)
             } catch {
                 errorText = error.localizedDescription
             }

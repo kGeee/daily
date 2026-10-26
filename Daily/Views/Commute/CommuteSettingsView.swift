@@ -14,7 +14,6 @@ struct CommuteSettingsView: View {
     @AppStorage("remindersOn") private var remindersOn = false
     @AppStorage(Pref.reminderLead) private var reminderLead = Pref.reminderLeadDefault
     @AppStorage(Pref.liveStationName) private var liveStationName = ""
-    @AppStorage(Pref.directionToWork) private var directionToWork = Pref.directionToWorkDefault
     @AppStorage(Pref.revision) private var revision = 0
     @State private var key511 = Keychain.read(Keychain.fiveOneOne) ?? ""
     @State private var timetables: [Timetable] = Timetables.all
@@ -126,7 +125,7 @@ struct CommuteSettingsView: View {
             } header: {
                 Text("Timetables")
             } footer: {
-                Text("Departure times for Caltrain, the Sunnyvale station shuttle, or anything else. Routine steps can pick the next one automatically.")
+                Text("Departure times for Caltrain, VTA, a shuttle or anything else. Pick a timetable's stops to get live times and fill it from the schedule. Routine steps can pick the next one automatically.")
             }
 
             Section {
@@ -145,17 +144,13 @@ struct CommuteSettingsView: View {
                         Text(liveStationName.isEmpty ? "Choose" : liveStationName).foregroundStyle(Palette.muted)
                     }
                 }
-                Picker("To Sunnyvale I ride", selection: $directionToWork) {
-                    Text("Southbound").tag("S")
-                    Text("Northbound").tag("N")
-                }
                 if let url = URL(string: "https://511.org/open-data/token") {
                     Link("Get a free 511 key", destination: url)
                 }
             } header: {
                 Text("Live Caltrain")
             } footer: {
-                Text("Shows live departures and delays for your next Caltrain step, including Mountain View on nights you're there.")
+                Text("The key turns on live times for every timetable with stops picked (Caltrain, VTA, BART, Muni and more), in either direction. The home station is used by the original Caltrain timetables.")
             }
 
             Section {
@@ -178,6 +173,7 @@ struct CommuteSettingsView: View {
         }
         .navigationTitle("Commute")
         .inlineNavigationTitle()
+        .onAppear { timetables = Timetables.all }
         .onDisappear { Pref.bump() }
     }
 
@@ -265,6 +261,13 @@ struct RoutineEditorView: View {
                     persist()
                 }
                 NavigationLink {
+                    TripBuilderView(type: type) {
+                        steps = Routines.steps(for: type)
+                    }
+                } label: {
+                    Label("Plan a trip (train, light rail, bus…)", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill")
+                }
+                NavigationLink {
                     StepEditorView(step: RoutineStep(title: "", kind: .vta, time: 17 * 60), isNew: true) { added in
                         steps.append(added)
                         persist()
@@ -309,6 +312,9 @@ struct RoutineEditorView: View {
             parts.append("next on " + Timetables.name(step.timetableID ?? ""))
         case .lastBefore:
             parts.append("last on " + Timetables.name(step.timetableID ?? "") + " by " + ClockTime(minutes: step.time).label)
+        case .inTimeForNext:
+            parts.append(step.timetableID.map { "last on " + Timetables.name($0) + " that makes the next step" }
+                         ?? "in time for the next step")
         }
         if let end = step.endTime {
             parts.append("until " + ClockTime(minutes: end).label)
@@ -372,6 +378,15 @@ struct StepEditorView: View {
                 case .lastBefore:
                     timetablePicker
                     TimeField(title: "Leaves no later than", minutes: $step.time)
+                case .inTimeForNext:
+                    Picker("Timetable", selection: Binding(
+                        get: { step.timetableID ?? "" },
+                        set: { step.timetableID = $0.isEmpty ? nil : $0 }
+                    )) {
+                        Text("None (walk, drive, bike)").tag("")
+                        ForEach(timetables) { t in Text(t.name).tag(t.id) }
+                    }
+                    MinutesStepper(title: "Buffer before the next step", minutes: $step.gap, range: 0...60, step: 1)
                 }
             } header: {
                 Text("Timing")
@@ -440,6 +455,7 @@ struct StepEditorView: View {
         case .afterPrevious: return "Starts when the step before it ends, so it moves if that one changes."
         case .firstAfter: return "Picks the first time on the timetable you can make. With no times saved yet, it shows an estimate (~)."
         case .lastBefore: return "Picks the latest time on the timetable that still leaves by this time, like a morning train that gets you to work on time."
+        case .inTimeForNext: return "Works backwards from the step after it: the latest departure that, after the ride and the buffer, still makes it. Chain a train and light rail before Work and both line up."
         }
     }
 }
@@ -461,12 +477,8 @@ struct TimetableEditorView: View {
         Form {
             Section {
                 TextField("Name", text: $table.name)
-                Picker("Live data", selection: $table.live) {
-                    ForEach(Timetable.Live.allCases, id: \.self) { live in Text(live.title).tag(live) }
-                }
-            } footer: {
-                Text("Live data needs a 511 key and your station (Commute settings). It shows delays for this line on the Commute screen.")
             }
+            TimetableLiveSection(table: $table, raw: $raw)
             TrainTimesSection(title: "Departure times",
                               footer: "Swipe left to remove one. Add the ones you actually take.",
                               raw: $raw,

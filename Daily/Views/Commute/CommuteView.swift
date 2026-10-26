@@ -248,150 +248,42 @@ struct CommuteView: View {
     }
 }
 
-/// Live departures from 511.org for your next Caltrain step today: your station toward
-/// Sunnyvale in the morning, or Sunnyvale / Mountain View toward home later.
+/// Live departures for a commute step: the step you opened, else the next step today with live stops,
+/// else (older setups) your home station toward Sunnyvale in the morning and back later.
 struct LiveTrainsCard: View {
     let planner: DayPlanner
+    var stepID: String? = nil
 
-    @AppStorage(Pref.liveStationName) private var stationName = ""
-    @AppStorage(Pref.liveHomeStops) private var homeStops = ""
-    @AppStorage(Pref.liveSunnyvaleStops) private var sunnyvaleStops = ""
-    @AppStorage(Pref.liveMountainViewStops) private var mountainViewStops = ""
-    @AppStorage(Pref.directionToWork) private var directionToWork = Pref.directionToWorkDefault
+    @AppStorage(Pref.revision) private var revision = 0
 
-    @State private var departures: [Caltrain511.Departure] = []
-    @State private var errorText: String?
-    @State private var loading = false
-    @State private var updated: Date?
-
-    /// Which live line to show: from today's routine if it has a Caltrain step coming up.
-    private var line: Timetable.Live {
+    private var picked: (route: TransitRoute, title: String?)? {
         let now = Date()
         let nowMinutes = Calendar.current.component(.hour, from: now) * 60 + Calendar.current.component(.minute, from: now)
         if let type = planner.type(for: now) {
             let resolved = RoutineResolver.resolve(Routines.steps(for: type),
                                                    overrides: Routines.overrides(for: DayKey.of(now)))
+            if let stepID {
+                if let r = resolved.first(where: { $0.step.id == stepID }),
+                   let route = r.step.timetableID.flatMap({ Timetables.get($0)?.liveRoute }), route.isUsable {
+                    return (route, nil)
+                }
+                return nil
+            }
             for r in resolved where r.start >= nowMinutes - 5 {
-                if let id = r.step.timetableID, let live = Timetables.get(id)?.live, live != .none {
-                    return live
+                if let route = r.step.timetableID.flatMap({ Timetables.get($0)?.liveRoute }), route.isUsable {
+                    return (route, nil)
                 }
             }
         }
-        return nowMinutes < 12 * 60 ? .homeToWork : .sunnyvaleToHome
-    }
-
-    private var stops: [String] {
-        let raw: String
-        switch line {
-        case .homeToWork, .none: raw = homeStops
-        case .sunnyvaleToHome: raw = sunnyvaleStops
-        case .mountainViewToHome: raw = mountainViewStops
-        }
-        return raw.split(separator: ",").map(String.init)
-    }
-
-    private var direction: String {
-        line == .homeToWork ? directionToWork : (directionToWork == "S" ? "N" : "S")
-    }
-
-    private var routeLabel: String {
-        switch line {
-        case .homeToWork, .none: return "\(stationName) → Sunnyvale"
-        case .sunnyvaleToHome: return "Sunnyvale → \(stationName)"
-        case .mountainViewToHome: return "Mountain View → \(stationName)"
-        }
+        guard stepID == nil else { return nil }
+        let legacy = TransitRoute.legacy(nowMinutes < 12 * 60 ? .homeToWork : .sunnyvaleToHome)
+        return legacy.flatMap { $0.isUsable ? ($0, nil) : nil }
     }
 
     var body: some View {
-        if Keychain.read(Keychain.fiveOneOne)?.isEmpty == false && !stationName.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    SectionLabel(text: "Live · " + routeLabel)
-                    Spacer()
-                    if loading {
-                        ProgressView()
-                    } else {
-                        Button {
-                            Task { await load() }
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(Palette.commuteText)
-                                .frame(width: 32, height: 32)
-                        }
-                        .accessibilityLabel("Refresh live trains")
-                    }
-                }
-                if let errorText {
-                    Text(errorText).font(.footnote).foregroundStyle(Palette.gymText)
-                } else if departures.isEmpty && !loading {
-                    Text("No live departures right now.")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.muted)
-                }
-                ForEach(departures.prefix(4)) { d in
-                    HStack(spacing: 10) {
-                        Text(d.time.formatted(date: .omitted, time: .shortened))
-                            .font(.subheadline.weight(.heavy).monospacedDigit())
-                            .foregroundStyle(Palette.ink)
-                            .frame(width: 78, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(d.line.isEmpty ? "Caltrain" : d.line)
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(Palette.ink)
-                            Text("to " + d.destination)
-                                .font(.caption)
-                                .foregroundStyle(Palette.muted)
-                        }
-                        Spacer()
-                        delayTag(d)
-                    }
-                }
-                HStack {
-                    if let updated {
-                        Text("Updated " + updated.formatted(date: .omitted, time: .shortened))
-                    }
-                    Spacer()
-                    // Required credit under the 511 SF Bay open data terms.
-                    if let url = URL(string: "https://511.org") {
-                        Link("Powered by 511.org", destination: url)
-                            .foregroundStyle(Palette.commuteText)
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(Palette.faint)
-            }
-            .card()
-            .task(id: line) { await load() }
+        let _ = revision
+        if let picked {
+            LiveDeparturesCard(route: picked.route, title: picked.title)
         }
-    }
-
-    private func delayTag(_ d: Caltrain511.Departure) -> some View {
-        let delay = d.delayMinutes
-        let text: String
-        let color: Color
-        if let delay, delay >= 2 {
-            text = "+\(delay) min"
-            color = Palette.gymText
-        } else if delay != nil {
-            text = "On time"
-            color = Palette.foodText
-        } else {
-            text = "Scheduled"
-            color = Palette.muted
-        }
-        return Text(text).font(.caption.weight(.bold)).foregroundStyle(color)
-    }
-
-    private func load() async {
-        loading = true
-        errorText = nil
-        do {
-            departures = try await Caltrain511.departures(stopIDs: stops, direction: direction)
-            updated = Date()
-        } catch {
-            errorText = error.localizedDescription
-        }
-        loading = false
     }
 }

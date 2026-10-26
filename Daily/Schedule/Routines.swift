@@ -20,6 +20,14 @@ struct Timetable: Codable, Identifiable, Hashable {
     var id: String
     var name: String
     var live: Live = .none
+    /// Live and scheduled times between two stops you picked (any 511 agency, either direction).
+    var route: TransitRoute? = nil
+
+    /// The stops to watch: the ones you picked, else the older fixed Caltrain lines.
+    var liveRoute: TransitRoute? {
+        if let route { return route }
+        return TransitRoute.legacy(live)
+    }
 
     static let toWork = "toWork"
     static let fromSunnyvale = "fromSunnyvale"
@@ -32,6 +40,49 @@ struct Timetable: Codable, Identifiable, Hashable {
         Timetable(id: fromMountainView, name: "Caltrain Mountain View → home", live: .mountainViewToHome),
         Timetable(id: sunnyvaleShuttle, name: "Sunnyvale station shuttle")
     ]
+}
+
+/// Two stops on one agency, as picked in the timetable editor.
+struct TransitRoute: Codable, Hashable {
+    /// 511 operator id ("CT" Caltrain, "SC" VTA, …).
+    var agency: String = "CT"
+    var from: String = ""
+    var fromStops: [String] = []
+    var to: String = ""
+    var toStops: [String] = []
+
+    var isCaltrain: Bool { agency == "CT" }
+    var label: String { (from.isEmpty ? "?" : from) + " → " + (to.isEmpty ? "?" : to) }
+    var isUsable: Bool { !fromStops.isEmpty }
+
+    /// The way back.
+    var reversed: TransitRoute {
+        TransitRoute(agency: agency, from: to, fromStops: toStops, to: from, toStops: fromStops)
+    }
+
+    /// For Caltrain, which way the trains run ("N"/"S"), used when 511 can't match trips.
+    var fallbackDirection: String? {
+        isCaltrain ? CaltrainLine.direction(from: from, to: to) : nil
+    }
+
+    private static func stops(_ key: String) -> [String] {
+        (UserDefaults.standard.string(forKey: key) ?? "").split(separator: ",").map(String.init)
+    }
+
+    /// The original three Caltrain lines, built from the home station picked in Commute settings.
+    static func legacy(_ live: Timetable.Live) -> TransitRoute? {
+        let home = UserDefaults.standard.string(forKey: Pref.liveStationName) ?? ""
+        let homeStops = stops(Pref.liveHomeStops)
+        switch live {
+        case .none: return nil
+        case .homeToWork:
+            return TransitRoute(from: home, fromStops: homeStops, to: "Sunnyvale", toStops: stops(Pref.liveSunnyvaleStops))
+        case .sunnyvaleToHome:
+            return TransitRoute(from: "Sunnyvale", fromStops: stops(Pref.liveSunnyvaleStops), to: home, toStops: homeStops)
+        case .mountainViewToHome:
+            return TransitRoute(from: "Mountain View", fromStops: stops(Pref.liveMountainViewStops), to: home, toStops: homeStops)
+        }
+    }
 }
 
 enum Timetables {
@@ -133,6 +184,9 @@ enum StepTiming: String, Codable, CaseIterable, Identifiable {
     case firstAfter
     /// The last departure in a timetable at or before a deadline.
     case lastBefore
+    /// Late enough to still make the next step: the last departure (or plain start) that, after the
+    /// ride and the transfer gap, gets you there before the next step starts. For trips to work.
+    case inTimeForNext
     var id: String { rawValue }
 
     var title: String {
@@ -141,6 +195,7 @@ enum StepTiming: String, Codable, CaseIterable, Identifiable {
         case .afterPrevious: return "Right after the previous step"
         case .firstAfter: return "Next departure after…"
         case .lastBefore: return "Last departure before…"
+        case .inTimeForNext: return "In time for the next step"
         }
     }
 }
@@ -167,6 +222,8 @@ struct RoutineStep: Codable, Identifiable, Hashable {
     var note: String = ""
 
     var usesTimetable: Bool { timing == .firstAfter || timing == .lastBefore }
+    /// Timetable is optional for these (without one, the step just starts in time).
+    var canUseTimetable: Bool { usesTimetable || timing == .inTimeForNext }
 }
 
 /// A one-day change to a step: a different time, or skipping it.
@@ -310,16 +367,49 @@ enum RoutineResolver {
     }
 
     /// Works out each step's time for one day, in order. Steps chain: "after previous" and
-    /// "next departure after previous" use where the previous step ends.
+    /// "next departure after previous" use where the previous step ends; "in time for the next step"
+    /// works backwards from the step after it (so a train → light rail → work chain lines up).
     static func resolve(_ steps: [RoutineStep], overrides: [String: StepOverride] = [:],
                         timesFor: (String) -> [Int] = Timetables.times) -> [Resolved] {
+        let active = steps.filter { overrides[$0.id]?.skipped != true }
+        // First pass without the backwards steps, then place them before whatever follows, then
+        // run forward again so anything after them moves too.
+        var anchors: [String: (start: Int, alt: Int?, estimate: Bool)] = [:]
+        var result = forward(active, overrides: overrides, anchors: anchors, timesFor: timesFor)
+        guard active.contains(where: { $0.timing == .inTimeForNext && overrides[$0.id]?.time == nil }) else { return result }
+        var nextStart: Int? = nil
+        for i in active.indices.reversed() {
+            let step = active[i]
+            if step.timing == .inTimeForNext && overrides[step.id]?.time == nil {
+                let fallback = result[i].start
+                let deadline = (nextStart ?? fallback + step.duration + step.gap) - step.gap - step.duration
+                let times = step.timetableID.map(timesFor) ?? []
+                if step.timetableID != nil, !times.isEmpty {
+                    if let pick = times.last(where: { $0 <= deadline }) {
+                        anchors[step.id] = (pick, times.last { $0 < pick }, false)
+                    } else {
+                        anchors[step.id] = (deadline, nil, true)
+                    }
+                } else {
+                    anchors[step.id] = (deadline, nil, step.timetableID != nil)
+                }
+                nextStart = anchors[step.id]?.start
+            } else {
+                nextStart = result[i].start
+            }
+        }
+        result = forward(active, overrides: overrides, anchors: anchors, timesFor: timesFor)
+        return result
+    }
+
+    private static func forward(_ steps: [RoutineStep], overrides: [String: StepOverride],
+                                anchors: [String: (start: Int, alt: Int?, estimate: Bool)],
+                                timesFor: (String) -> [Int]) -> [Resolved] {
         var result: [Resolved] = []
         var previousEnd: Int? = nil
 
         for step in steps {
             let override = overrides[step.id]
-            if override?.skipped == true { continue }
-
             var start: Int
             var estimate = false
             var alternative: Int? = nil
@@ -350,6 +440,14 @@ enum RoutineResolver {
                     } else {
                         start = step.time
                         estimate = true
+                    }
+                case .inTimeForNext:
+                    if let anchor = anchors[step.id] {
+                        start = anchor.start
+                        alternative = anchor.alt
+                        estimate = anchor.estimate
+                    } else {
+                        start = previousEnd ?? step.time
                     }
                 }
             }
@@ -383,6 +481,8 @@ enum RoutineResolver {
             }
             if let alt = r.nextAlternative, step.timing == .firstAfter {
                 parts.append("next one " + ClockTime(minutes: alt).label)
+            } else if let alt = r.nextAlternative, step.timing == .inTimeForNext {
+                parts.append("earlier one " + ClockTime(minutes: alt).label)
             }
             return TimelineBlock(
                 id: step.id, start: start,
