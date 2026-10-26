@@ -27,6 +27,16 @@ final class AIAccessTests: XCTestCase {
         XCTAssertEqual(AIAccess.decide(ownKey: "  ", testerKey: nil, proxy: nil, isPro: true, consented: true), .unavailable)
     }
 
+    func testAppStoreBuildsNeverUseAKey() {
+        XCTAssertEqual(BuildChannel.from(isDebug: true, receiptName: nil), .development)
+        XCTAssertEqual(BuildChannel.from(isDebug: false, receiptName: "sandboxReceipt"), .testFlight)
+        XCTAssertEqual(BuildChannel.from(isDebug: false, receiptName: "receipt"), .appStore)
+        XCTAssertEqual(BuildChannel.from(isDebug: false, receiptName: nil), .appStore)
+        XCTAssertFalse(BuildChannel.appStore.allowsOwnKey)
+        XCTAssertFalse(BuildChannel.appStore.allowsTesterKey)
+        XCTAssertTrue(BuildChannel.testFlight.allowsTesterKey)
+    }
+
     func testProxyConfigParse() {
         let c = ProxyConfig.parse("# Daily server\nhttps://daily-ai.example.workers.dev\n  abc123  \n")
         XCTAssertEqual(c?.token, "abc123")
