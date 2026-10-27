@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Daily app preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:443px;height:960px;overflow:hidden;background:#F3F4F6}
+body{font-family:"Atkinson Hyperlegible",sans-serif;-webkit-font-smoothing:antialiased;color:#15171C}
+section{position:absolute;inset:0;opacity:0;background:#F3F4F6}
+h1,h2,b.tm,.ring span,.leave b,.macros b,.week b,.endc h1{font-family:"Bricolage Grotesque",sans-serif}
+@keyframes show{0%{opacity:1}99.9%{opacity:1}100%{opacity:0}}
+@keyframes showStay{0%{opacity:1}100%{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes grow{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes fill{to{stroke-dashoffset:var(--to)}}
+@keyframes bar{from{width:var(--from)}to{width:var(--to)}}
+@keyframes scan{0%{top:0;opacity:0}20%{opacity:1}80%{opacity:1}100%{top:100%;opacity:0}}
+.cap{position:absolute;left:0;right:0;top:0;height:200px;background:#15171C;color:#F2F3F5;padding:64px 28px 0;
+  font:800 38px/1.04 "Bricolage Grotesque",sans-serif;letter-spacing:-1px}
+.screen{position:absolute;left:0;right:0;top:200px;bottom:0;padding:24px 18px;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-size:15px;font-weight:700;color:#5E636E} .eyebrow.light{color:rgba(255,255,255,.8)}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
+.hdr h1{font-size:44px;font-weight:800;letter-spacing:-1.2px;line-height:1}
+.ring{position:relative;width:74px;height:74px} .ring svg{width:74px;height:74px}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px}
+.card{background:#FCFCFD;border-radius:26px;padding:18px 16px}
+.notif{background:rgba(250,250,252,.96);border-radius:22px;padding:14px 16px;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;box-shadow:0 12px 30px -10px rgba(0,0,0,.35)}
+.notif i{width:40px;height:40px;border-radius:10px;background:#15171C;display:grid;place-items:center} .notif i svg{width:26px;height:26px}
+.notif b{font-size:16px;display:block} .notif small{font-size:15px;color:#5E636E}
+.tl{position:relative} .tl::before{content:"";position:absolute;left:93px;top:30px;bottom:30px;border-left:3px dashed #DCDFE5}
+.stop{display:grid;grid-template-columns:52px 46px 1fr;gap:8px;align-items:center;padding:8px 0;position:relative}
+.stop .t{font:700 16px/1 "Bricolage Grotesque",sans-serif;color:#5E636E;text-align:right}
+.stop i{width:44px;height:44px;border-radius:99px;display:grid;place-items:center;color:#fff;z-index:1}
+.stop i svg{width:19px;height:19px}
+.stop b{display:block;font-size:20px;line-height:1.2} .stop small{display:block;font-size:15px;color:#5E636E}
+.now{margin:4px 0 4px 58px;display:flex;align-items:center;gap:8px;color:#C9433A;font:700 15px/1 "Atkinson Hyperlegible",sans-serif}
+.now::before{content:"";width:11px;height:11px;border-radius:9px;background:#C9433A}
+.now::after{content:"";flex:1;height:3px;background:#C9433A}
+.hero{border-radius:28px;padding:30px 22px;color:#fff;display:flex;gap:16px;align-items:center}
+.hico{width:60px;height:60px;border-radius:99px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.hico svg{width:28px;height:28px}
+.hero h2{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.leave{background:#FCFCFD;border-radius:26px;padding:16px 20px;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline}
+.leave span{font-weight:700;color:#5E636E;font-size:18px} .leave b{font-size:54px;font-weight:800;color:#2560C9;letter-spacing:-1.5px;line-height:1}
+.leave small{grid-column:1/3;color:#5E636E;font-size:15px}
+.dep{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;padding:14px 0;border-top:1px solid #DCDFE5}
+.dep .tm{font-size:22px;font-weight:800} .dep b{font-size:17px} .dep small{display:block;font-size:14px;color:#5E636E}
+.dep span{font-weight:700;font-size:15px}
+.credit{font-size:12px;color:#5E636E;margin-top:8px;text-align:right}
+.photo{position:relative;height:330px;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#3B4A3F,#1E2621);display:grid;place-items:center}
+.plate{position:relative;width:200px;height:200px;border-radius:50%;background:#EDEAE2;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.plate span{position:absolute;border-radius:50%}
+.rice{left:30px;top:40px;width:110px;height:110px;background:#F8F6F0}
+.chick{left:95px;top:55px;width:80px;height:70px;background:#C58A4E;border-radius:40% 50% 45% 50%}
+.greens{left:70px;top:120px;width:70px;height:50px;background:#4F8A3C}
+.scan{position:absolute;left:0;right:0;height:4px;background:#7FE0A6;box-shadow:0 0 18px #7FE0A6}
+.meal{font-size:22px;display:block;margin-bottom:10px}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.macros b{font-size:28px;font-weight:800;display:block} .macros small{color:#5E636E;font-size:14px}
+.pbar-l{display:flex;justify-content:space-between;font-size:17px;margin-bottom:8px} .pbar-l span{color:#5E636E}
+.pbar{height:14px;border-radius:9px;background:#DCDFE5;overflow:hidden} .pbar span{display:block;height:100%;background:#23744A;border-radius:9px}
+.ex b{font-size:21px;display:block} .ex small{color:#5E636E;font-size:15px}
+.sets{display:flex;gap:8px;margin:12px 0} .sets span{background:#FBEBE3;color:#C2531F;font-weight:700;font-size:16px;padding:9px 12px;border-radius:12px}
+.badge{display:inline-block;background:#C2531F;color:#fff;font-weight:700;font-size:16px;padding:9px 14px;border-radius:99px}
+.week{display:flex;align-items:baseline;gap:10px} .week b{font-size:34px;font-weight:800;color:#B83A6E} .week small{color:#5E636E;font-size:16px}
+.endc{position:absolute;inset:0;background:#15171C;color:#F2F3F5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;text-align:center}
+.endc .logo svg{width:110px;height:110px}
+.endc h1{font-size:64px;font-weight:800;letter-spacing:-2px}
+.endc p{font-size:24px;color:#9AA0AB;line-height:1.35}
+</style></head><body><section style="animation:show 5.5s linear 0s forwards"><div class="cap" style="animation:drop 0.5s cubic-bezier(.2,.8,.2,1) 0.05s both">Your whole day on one timeline</div>
+<div class="screen">
+  <div class="hdr" style="animation:fade 0.4s cubic-bezier(.2,.8,.2,1) 0.20s both"><div><p class="eyebrow">Tuesday, Oct 28</p><h1>Today</h1></div>
+  <div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#DCDFE5" stroke-width="4"/>
+  <circle cx="18" cy="18" r="15" fill="none" stroke="#23744A" stroke-width="4" stroke-dasharray="94.2" stroke-dashoffset="94.2" style="animation:fill 1.6s ease-out 1.2s forwards;--to:37.7" transform="rotate(-90 18 18)"/></svg><span>6/10</span></div></div>
+  <div class="card tl">
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 0.50s both"><span class="t">6:50</span><i style="background:#4F4FC4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></i><div style="opacity:.5"><b style="text-decoration:line-through">Wake up</b><small>Slept 7h 20m</small></div></div>
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 0.75s both"><span class="t">7:35</span><i style="background:#2560C9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/></svg></i><div style="opacity:.5"><b style="text-decoration:line-through">Leave for the shuttle</b><small>7:45 from 4th & King</small></div></div>
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 1.00s both"><span class="t">10:00</span><i style="background:#6B717D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></i><div style="opacity:.5"><b style="text-decoration:line-through">Standup</b><small>From your calendar</small></div></div>
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 1.25s both"><span class="t">12:30</span><i style="background:#23744A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 3v18M17 3c-2 2-3 4.5-3 8h3v10"/></svg></i><div style="opacity:.5"><b style="text-decoration:line-through">Lunch</b><small>42 g protein</small></div></div>
+    <div class="now" style="animation:grow 0.6s ease-out 2.60s both">Now · leave in 20 min</div>
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 1.50s both"><span class="t">3:00</span><i style="background:#C2531F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></i><div style=""><b style="">Leave for the gym</b><small>Push day</small></div></div>
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 1.75s both"><span class="t">5:19</span><i style="background:#2560C9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/></svg></i><div style=""><b style="">Caltrain home</b><small>On time</small></div></div>
+    <div class="stop" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 2.00s both"><span class="t">6:45</span><i style="background:#157A97"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M9 5v2M9 13v3"/></svg></i><div style=""><b style="">Dinner from the fridge</b><small>Use the chicken first</small></div></div>
+  </div>
+</div></section><section style="animation:show 5.0s linear 5.5s forwards"><div class="cap" style="animation:drop 0.5s cubic-bezier(.2,.8,.2,1) 5.55s both">Know exactly when to leave</div>
+<div class="screen">
+  <div class="hero" style="background:#1F4FA8;animation:fade 0.4s cubic-bezier(.2,.8,.2,1) 5.65s both">
+    <i class="hico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/></svg></i><div><p class="eyebrow light">5:19 PM · 45 min</p><h2>Caltrain home</h2></div>
+  </div>
+  <div class="leave" style="animation:pop 0.5s cubic-bezier(.2,.8,.2,1) 6.20s both"><span>Leave by</span><b>5:09</b><small>10 min walk to Sunnyvale</small></div>
+  <div class="card">
+    <p class="eyebrow" style="margin-bottom:8px">Live · Sunnyvale → San Francisco</p>
+    <div class="dep" style="animation:rise 0.4s cubic-bezier(.2,.8,.2,1) 6.80s both"><b class="tm">5:19</b><div><b>Local</b><small>at San Francisco 6:04 · 45 min</small></div><span style="color:#23744A">On time</span></div>
+    <div class="dep" style="animation:rise 0.4s cubic-bezier(.2,.8,.2,1) 7.00s both"><b class="tm">5:37</b><div><b>Express</b><small>at San Francisco 6:12 · 35 min</small></div><span style="color:#C2531F">+3 min</span></div>
+    <div class="dep" style="animation:rise 0.4s cubic-bezier(.2,.8,.2,1) 7.20s both"><b class="tm">5:49</b><div><b>Local</b><small>at San Francisco 6:34 · 45 min</small></div><span style="color:#5E636E">Scheduled</span></div>
+    <p class="credit">Powered by 511.org</p>
+  </div>
+  <div class="notif" style="animation:drop 0.5s cubic-bezier(.2,.8,.2,1) 8.10s both"><i><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#15171C"/><path d="M11 7v18" stroke="#F3F4F6" stroke-width="2.5" stroke-dasharray="3 3"/><circle cx="11" cy="11" r="3.5" fill="#2560C9"/><circle cx="11" cy="21" r="3.5" fill="#C2531F"/><path d="M17 11h7M17 21h5" stroke="#F3F4F6" stroke-width="2.5" stroke-linecap="round"/></svg></i>
+    <div><b>Leave in 10 minutes</b><small>for the 5:19 Caltrain from Sunnyvale</small></div></div>
+</div></section><section style="animation:show 5.0s linear 10.5s forwards"><div class="cap" style="animation:drop 0.5s cubic-bezier(.2,.8,.2,1) 10.55s both">Snap a meal, get the protein</div>
+<div class="screen">
+  <div class="hero" style="background:#1D5E3C;animation:fade 0.4s cubic-bezier(.2,.8,.2,1) 10.65s both">
+    <i class="hico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 3v18M17 3c-2 2-3 4.5-3 8h3v10"/></svg></i><div><p class="eyebrow light">12:30 PM</p><h2>Lunch</h2></div>
+  </div>
+  <div class="photo" style="animation:pop 0.5s cubic-bezier(.2,.8,.2,1) 11.00s both"><div class="plate"><span class="rice"></span><span class="chick"></span><span class="greens"></span></div>
+    <div class="scan" style="animation:scan 1.1s ease-in-out 11.50s 2 both"></div></div>
+  <div class="card" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 12.70s both">
+    <b class="meal">Chicken rice bowl</b>
+    <div class="macros"><div><b>620</b><small>kcal</small></div><div><b style="color:#23744A">42 g</b><small>protein</small></div><div><b>68 g</b><small>carbs</small></div></div>
+  </div>
+  <div class="card" style="animation:rise 0.45s cubic-bezier(.2,.8,.2,1) 13.10s both">
+    <div class="pbar-l"><b>Protein today</b><span>102 / 140 g</span></div>
+    <div class="pbar"><span style="animation:bar 1.2s ease-out 13.50s both;--from:43%;--to:73%"></span></div>
+  </div>
+</div></section><section style="animation:show 4.5s linear 15.5s forwards"><div class="cap" style="animation:drop 0.5s cubic-bezier(.2,.8,.2,1) 15.55s both">Train with a plan</div>
+<div class="screen">
+  <div class="hero" style="background:#8E3A13;animation:fade 0.4s cubic-bezier(.2,.8,.2,1) 15.65s both">
+    <i class="hico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></i><div><p class="eyebrow light">3:15 PM · 52 min</p><h2>Push day</h2></div>
+  </div>
+  <div class="card">
+    <div class="ex"><b>Bench press</b><small>last time 145 × 10, 10, 10</small></div>
+    <div class="sets">
+      <span style="animation:pop 0.35s cubic-bezier(.2,.8,.2,1) 16.30s both">150 × 9 ✓</span><span style="animation:pop 0.35s cubic-bezier(.2,.8,.2,1) 16.80s both">150 × 8 ✓</span><span style="animation:pop 0.35s cubic-bezier(.2,.8,.2,1) 17.30s both">150 × 8 ✓</span>
+    </div>
+    <div class="badge" style="animation:pop 0.45s cubic-bezier(.2,.8,.2,1) 17.90s both">+5 lb · every set hit 10 last time</div>
+  </div>
+  <div class="card" style="animation:rise 0.4s cubic-bezier(.2,.8,.2,1) 18.40s both">
+    <div class="ex"><b>Overhead press</b><small>next: 85 × 9 (add a rep)</small></div>
+  </div>
+  <div class="card" style="animation:rise 0.4s cubic-bezier(.2,.8,.2,1) 18.60s both">
+    <div class="ex"><b>Incline dumbbell press</b><small>next: 50 × 10 (add a rep)</small></div>
+  </div>
+  <div class="card week" style="animation:rise 0.4s cubic-bezier(.2,.8,.2,1) 18.80s both"><b>3 of 3</b><small>workouts this week</small></div>
+</div></section><section style="animation:showStay 4.0s linear 20.0s forwards"><div class="endc">
+  <div class="logo" style="animation:pop 0.5s cubic-bezier(.2,.8,.2,1) 20.10s both"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#F2F3F5"/><path d="M11 7v18" stroke="#15171C" stroke-width="2.5" stroke-dasharray="3 3"/><circle cx="11" cy="11" r="3.5" fill="#2560C9"/><circle cx="11" cy="21" r="3.5" fill="#C2531F"/><path d="M17 11h7M17 21h5" stroke="#15171C" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+  <h1 style="animation:rise 0.5s cubic-bezier(.2,.8,.2,1) 20.40s both">Daily</h1>
+  <p style="animation:rise 0.5s cubic-bezier(.2,.8,.2,1) 20.70s both">Commute, gym and meals,<br>planned on one timeline.</p>
+</div></section></body></html>
