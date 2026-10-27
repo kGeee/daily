@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Slideshow Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  /* Open this file in a browser on your computer. Pick photos, edit text, download 1080x1920 PNGs. */
+  :root { --bg:#F3F4F6; --card:#FFFFFF; --ink:#15171C; --muted:#5E636E; --line:#DCDFE5; --accent:#2560C9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0B0C0F; --card:#1A1C21; --ink:#F2F3F5; --muted:#9AA0AB; --line:#2A2D34; --accent:#4C8DF0; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Atkinson Hyperlegible", system-ui, sans-serif; }
+  header { padding:20px 24px 8px; display:flex; flex-wrap:wrap; gap:12px 24px; align-items:baseline; }
+  h1 { font:800 26px/1 "Bricolage Grotesque", sans-serif; margin:0; letter-spacing:-.5px; }
+  header p { margin:0; color:var(--muted); }
+  .decks { display:flex; gap:8px; flex-wrap:wrap; padding:8px 24px 16px; }
+  .decks button, .btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:9px 16px; font:700 14px "Atkinson Hyperlegible", sans-serif; cursor:pointer; }
+  .decks button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { display:grid; grid-template-columns: minmax(0,1fr); gap:20px; padding:0 24px 40px; }
+  @media (min-width: 980px) { main { grid-template-columns: 380px minmax(0,1fr); } }
+  .preview { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  canvas#view { width:360px; max-width:100%; aspect-ratio:9/16; border-radius:18px; box-shadow:0 20px 50px -25px rgba(0,0,0,.45); background:#222; }
+  .nav { display:flex; gap:8px; align-items:center; }
+  .strip { display:flex; gap:10px; overflow-x:auto; padding:4px 2px 10px; }
+  .strip canvas { width:72px; aspect-ratio:9/16; border-radius:8px; cursor:pointer; border:3px solid transparent; flex:none; }
+  .strip canvas.on { border-color:var(--accent); }
+  .panel { background:var(--card); border-radius:20px; padding:18px; display:grid; gap:14px; align-content:start; }
+  label { font-weight:700; display:grid; gap:6px; }
+  textarea { width:100%; min-height:110px; border-radius:12px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:10px; font:16px/1.4 "Atkinson Hyperlegible", sans-serif; resize:vertical; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  select, input[type=range] { accent-color:var(--accent); }
+  select { border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:8px; font:inherit; }
+  .hint { color:var(--muted); font-weight:400; font-size:14px; }
+  .note { color:var(--muted); font-size:13px; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Daily slideshow maker</h1>
+  <p>Pick a slideshow, add a photo to each slide, edit the words, then download. Slides are 1080 × 1920 for TikTok photo mode.</p>
+</header>
+<div class="decks" id="decks" role="group" aria-label="Slideshows"></div>
+<main>
+  <div class="preview">
+    <canvas id="view" width="1080" height="1920" aria-label="Slide preview"></canvas>
+    <div class="nav">
+      <button class="btn" id="prev">← Back</button>
+      <span id="count" class="hint"></span>
+      <button class="btn" id="next">Next →</button>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="dlOne">Download this slide</button>
+      <button class="btn" id="dlAll">Download all slides</button>
+    </div>
+    <p class="note">The dashed area at the bottom and right edge is where TikTok's buttons and caption go. It isn't in the download.</p>
+  </div>
+  <section class="panel">
+    <div class="strip" id="strip"></div>
+    <label>Photo <span class="hint" id="photoHint"></span>
+      <input type="file" id="photo" accept="image/*">
+    </label>
+    <div class="row">
+      <label class="hint">Zoom <input type="range" id="zoom" min="1" max="2.5" step="0.01" value="1"></label>
+      <label class="hint">Move up/down <input type="range" id="dy" min="-1" max="1" step="0.01" value="0"></label>
+      <label class="hint">Move left/right <input type="range" id="dx" min="-1" max="1" step="0.01" value="0"></label>
+    </div>
+    <label>Text <span class="hint">A blank line starts a new block</span>
+      <textarea id="text"></textarea>
+    </label>
+    <div class="row">
+      <label class="hint">Text sits <select id="pos"><option value="top">near the top</option><option value="middle">in the middle</option><option value="bottom">lower down</option></select></label>
+      <label class="hint">Style <select id="style">
+        <option value="label">TikTok label (white boxes)</option>
+        <option value="outline">TikTok plain (white, shadow)</option>
+        <option value="brand">Daily brand (dark fade)</option>
+      </select></label>
+    </div>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="safe" checked> Show TikTok's covered areas in the preview</label>
+    <p class="note">Photos stay on your computer; nothing is uploaded. Use photos you took. For the last slide, use an iPhone screenshot of Daily.</p>
+  </section>
+</main>
+
+<script>
+const W = 1080, H = 1920;
+const SAFE = { left: 60, right: 960, top: 230, bottom: 1500 }; // text stays inside this box
+
+// Each slide: text, where it sits, style, and what photo to add.
+const DECKS = [
+  { id: "ugc", name: "UGC: my commute + gym day", slides: [
+    { text: "i commute 90 min each way on caltrain and still lift 3x a week\n\nhere's my exact tuesday 👇", pos: "middle", style: "label", hint: "you on the platform or a train window (selfie-ish, natural light)" },
+    { text: "6:50 — alarm. gym bag packed last night, by the door", pos: "top", style: "label", hint: "gym bag by the front door" },
+    { text: "7:35 — out the door. i don't check times anymore, my phone tells me when to leave", pos: "top", style: "label", hint: "walking to the shuttle / station, phone in hand" },
+    { text: "3:00 — leave work early, gym is 10 min away\n\n(i start at 8 so this works)", pos: "top", style: "label", hint: "the gym, mirror or rack" },
+    { text: "5:19 — caltrain home. dinner is leftovers from monday's roast chicken", pos: "top", style: "label", hint: "inside the train, or the dinner bowl" },
+    { text: "i got tired of juggling 5 apps so i built one that plans the whole day\n\nit's called Daily", pos: "top", style: "label", hint: "a screenshot of Daily's Today screen", screenshot: true }
+  ]},
+  { id: "gym", name: "Photo: gym on commute days", slides: [
+    { text: "How I still hit the gym 3x a week with a 90-minute commute", pos: "middle", style: "brand", hint: "Caltrain platform or train at golden hour" },
+    { text: "1. Gym near work, not near home\n\nLeave at 3, train, then take the train home from there.", pos: "bottom", style: "brand", hint: "the gym near work" },
+    { text: "2. Plan backwards from the train, not the alarm\n\nWork out when you have to walk out the door. Count back to your alarm.", pos: "bottom", style: "brand", hint: "station clock or departure board" },
+    { text: "3. Pick dinner before you're starving\n\nNot decided by lunch? It's takeout.", pos: "bottom", style: "brand", hint: "a home-cooked dinner" },
+    { text: "4. Count good weeks, not perfect days\n\n3 sessions is a win, even if Wednesday fell apart.", pos: "bottom", style: "brand", hint: "you mid-workout or a gym selfie" },
+    { text: "So I put it all on one timeline\n\nDaily · iPhone & Mac · link in bio", pos: "top", style: "brand", hint: "a screenshot of Daily's Today screen", screenshot: true }
+  ]},
+  { id: "chicken", name: "Photo: one chicken, four dinners", slides: [
+    { text: "One roast chicken. Four different dinners.", pos: "middle", style: "brand", hint: "the roast chicken out of the oven" },
+    { text: "Monday — roast it\n\nEat the legs. Pull the breast meat. Keep the carcass.", pos: "bottom", style: "brand", hint: "carving the chicken" },
+    { text: "Tuesday — chicken tacos\n\nCumin, lime, tortillas, cabbage. 15 minutes.", pos: "bottom", style: "brand", hint: "the tacos" },
+    { text: "Wednesday — fried rice\n\nDay-old rice, the rest of the chicken, peas, eggs. Buy: nothing.", pos: "bottom", style: "brand", hint: "fried rice in the pan" },
+    { text: "Thursday — soup from the carcass\n\nAn hour on the stove. Noodles at the end.", pos: "bottom", style: "brand", hint: "the soup" },
+    { text: "I plan these from what's already in my fridge\n\nDaily · link in bio", pos: "top", style: "brand", hint: "a screenshot of Daily's fridge list", screenshot: true }
+  ]}
+];
+
+const state = { deck: 0, slide: 0, images: {} }; // images keyed by deck:slide → {img, zoom, dx, dy}
+const $ = (id) => document.getElementById(id);
+const view = $("view"), ctx = view.getContext("2d");
+
+function key(d = state.deck, s = state.slide) { return d + ":" + s; }
+function cur() { return DECKS[state.deck].slides[state.slide]; }
+
+// Wrap text into lines that fit `max` pixels.
+function wrap(c, text, max) {
+  const out = [];
+  for (const para of text.split("\n")) {
+    if (!para.trim()) { out.push(""); continue; }
+    let line = "";
+    for (const word of para.split(/\s+/)) {
+      const test = line ? line + " " + word : word;
+      if (c.measureText(test).width > max && line) { out.push(line); line = word; } else { line = test; }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+function drawPhoto(c, slide, entry) {
+  if (!entry) {
+    const g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#3A4352"); g.addColorStop(1, "#1C2028");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = "rgba(255,255,255,.55)"; c.font = "700 34px 'Atkinson Hyperlegible', sans-serif"; c.textAlign = "center";
+    const lines = wrap(c, "Add photo: " + slide.hint, 820);
+    lines.forEach((l, i) => c.fillText(l, W / 2, H - 260 - (lines.length - 1 - i) * 44));
+    return;
+  }
+  const { img, zoom, dx, dy } = entry;
+  if (slide.screenshot) {
+    // Screenshots: whole screen visible, on Daily's ink background.
+    c.fillStyle = "#15171C"; c.fillRect(0, 0, W, H);
+    const s = Math.min(760 / img.width, 1240 / img.height) * zoom;
+    const w = img.width * s, h = img.height * s;
+    const x = (W - w) / 2 + dx * 200, y = 560 + dy * 200;
+    c.save(); roundRect(c, x, y, w, h, 46); c.clip(); c.drawImage(img, x, y, w, h); c.restore();
+    return;
+  }
+  const s = Math.max(W / img.width, H / img.height) * zoom;
+  const w = img.width * s, h = img.height * s;
+  const x = (W - w) / 2 + dx * (w - W) / 2, y = (H - h) / 2 + dy * (h - H) / 2;
+  c.drawImage(img, x, y, w, h);
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+function drawText(c, slide, text, style, pos) {
+  const blocks = text.split(/\n\s*\n/);
+  const brand = style === "brand";
+  const main = brand ? "800 70px 'Bricolage Grotesque', sans-serif" : "800 54px Montserrat, 'Atkinson Hyperlegible', sans-serif";
+  const small = brand ? "400 40px 'Atkinson Hyperlegible', sans-serif" : "600 46px Montserrat, 'Atkinson Hyperlegible', sans-serif";
+  const maxW = SAFE.right - SAFE.left - (style === "label" ? 60 : 0);
+  // Lay out: first block big, the rest smaller.
+  const layout = blocks.map((b, i) => {
+    c.font = i === 0 ? main : small;
+    const lh = i === 0 ? (brand ? 74 : 72) : (brand ? 54 : 62);
+    return { font: c.font, lh, lines: wrap(c, b.trim(), maxW), first: i === 0 };
+  });
+  const gap = 34;
+  const total = layout.reduce((t, b) => t + b.lines.length * b.lh, 0) + gap * (layout.length - 1);
+  let y = pos === "top" ? SAFE.top : pos === "middle" ? (SAFE.top + SAFE.bottom - total) / 2 : SAFE.bottom - total;
+  y = Math.max(SAFE.top, Math.min(y, SAFE.bottom - total));
+
+  if (brand) {
+    // Fade behind the text so it reads on any photo.
+    const top = Math.max(0, y - 220), bot = Math.min(H, y + total + 220);
+    const g = c.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, "rgba(11,12,15,0)"); g.addColorStop(.3, "rgba(11,12,15,.72)");
+    g.addColorStop(.7, "rgba(11,12,15,.72)"); g.addColorStop(1, "rgba(11,12,15,0)");
+    c.fillStyle = g; c.fillRect(0, top, W, bot - top);
+  }
+
+  c.textBaseline = "top";
+  for (const b of layout) {
+    c.font = b.font;
+    for (const line of b.lines) {
+      if (!line) { y += b.lh * .5; continue; }
+      if (style === "label") {
+        c.textAlign = "center";
+        const w = c.measureText(line).width;
+        c.fillStyle = "#FFFFFF";
+        roundRect(c, W / 2 - w / 2 - 22, y - 8, w + 44, b.lh - 2, 14); c.fill();
+        c.fillStyle = "#111111"; c.fillText(line, W / 2, y + 4);
+      } else if (style === "outline") {
+        c.textAlign = "center";
+        c.shadowColor = "rgba(0,0,0,.75)"; c.shadowBlur = 12; c.shadowOffsetY = 3;
+        c.fillStyle = "#FFFFFF"; c.fillText(line, W / 2, y);
+        c.shadowColor = "transparent";
+      } else {
+        c.textAlign = "left";
+        c.fillStyle = b.first ? "#F2F3F5" : "rgba(242,243,245,.86)";
+        c.fillText(line, SAFE.left, y);
+      }
+      y += b.lh;
+    }
+    y += gap;
+  }
+}
+
+function render(c, d, s, withSafe) {
+  const slide = DECKS[d].slides[s];
+  const entry = state.images[key(d, s)];
+  c.clearRect(0, 0, W, H);
+  drawPhoto(c, slide, entry);
+  drawText(c, slide, slide.text, slide.style, slide.pos);
+  if (withSafe) {
+    c.save(); c.setLineDash([18, 14]); c.lineWidth = 4; c.strokeStyle = "rgba(255,255,255,.55)";
+    c.fillStyle = "rgba(0,0,0,.18)";
+    c.fillRect(0, 1560, W, H - 1560); c.strokeRect(2, 1560, W - 4, H - 1562);
+    c.fillRect(960, 700, 120, 860); c.strokeRect(960, 700, 118, 860);
+    c.restore();
+  }
+}
+
+function refresh() {
+  const deck = DECKS[state.deck], slide = cur();
+  render(ctx, state.deck, state.slide, $("safe").checked);
+  $("count").textContent = `Slide ${state.slide + 1} of ${deck.slides.length}`;
+  $("text").value = slide.text;
+  $("pos").value = slide.pos;
+  $("style").value = slide.style;
+  $("photoHint").textContent = "Suggested: " + slide.hint;
+  const e = state.images[key()];
+  $("zoom").value = e ? e.zoom : 1; $("dx").value = e ? e.dx : 0; $("dy").value = e ? e.dy : 0;
+  $("photo").value = "";
+  // Thumbnails
+  const strip = $("strip"); strip.innerHTML = "";
+  deck.slides.forEach((_, i) => {
+    const t = document.createElement("canvas"); t.width = 270; t.height = 480;
+    const tc = t.getContext("2d"); tc.scale(270 / W, 480 / H); render(tc, state.deck, i, false);
+    t.className = i === state.slide ? "on" : ""; t.setAttribute("role", "button"); t.tabIndex = 0;
+    t.setAttribute("aria-label", "Slide " + (i + 1));
+    t.onclick = () => { state.slide = i; refresh(); };
+    t.onkeydown = (ev) => { if (ev.key === "Enter") t.onclick(); };
+    strip.appendChild(t);
+  });
+  document.querySelectorAll("#decks button").forEach((b, i) => b.setAttribute("aria-pressed", i === state.deck));
+}
+
+function download(d, s) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  render(c.getContext("2d"), d, s, false);
+  const a = document.createElement("a");
+  a.download = `${DECKS[d].id}-${String(s + 1).padStart(2, "0")}.png`;
+  a.href = c.toDataURL("image/png"); a.click();
+}
+
+DECKS.forEach((deck, i) => {
+  const b = document.createElement("button"); b.textContent = deck.name;
+  b.onclick = () => { state.deck = i; state.slide = 0; refresh(); };
+  $("decks").appendChild(b);
+});
+$("prev").onclick = () => { state.slide = Math.max(0, state.slide - 1); refresh(); };
+$("next").onclick = () => { state.slide = Math.min(DECKS[state.deck].slides.length - 1, state.slide + 1); refresh(); };
+$("text").oninput = (e) => { cur().text = e.target.value; render(ctx, state.deck, state.slide, $("safe").checked); };
+$("pos").onchange = (e) => { cur().pos = e.target.value; refresh(); };
+$("style").onchange = (e) => { cur().style = e.target.value; refresh(); };
+$("safe").onchange = refresh;
+for (const id of ["zoom", "dx", "dy"]) {
+  $(id).oninput = (e) => { const en = state.images[key()]; if (!en) return; en[id] = +e.target.value; render(ctx, state.deck, state.slide, $("safe").checked); };
+}
+$("photo").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { state.images[key()] = { img, zoom: 1, dx: 0, dy: 0 }; refresh(); };
+  img.src = URL.createObjectURL(f);
+};
+$("dlOne").onclick = () => download(state.deck, state.slide);
+$("dlAll").onclick = () => DECKS[state.deck].slides.forEach((_, i) => setTimeout(() => download(state.deck, i), i * 400));
+document.fonts.ready.then(refresh);
+refresh();
+</script>
+</body>
+</html>
