@@ -15,7 +15,7 @@ enum SavedPlaces {
     static let homeKey = "pref.place.home"
     static let workKey = "pref.place.work"
 
-    static func get(_ key: String, defaults: UserDefaults = .standard) -> SavedPlace {
+    static func load(_ key: String, defaults: UserDefaults = .standard) -> SavedPlace {
         guard let data = defaults.data(forKey: key),
               let place = try? JSONDecoder().decode(SavedPlace.self, from: data) else { return SavedPlace() }
         return place
@@ -25,8 +25,8 @@ enum SavedPlaces {
         if let data = try? JSONEncoder().encode(place) { defaults.set(data, forKey: key) }
     }
 
-    static var home: SavedPlace { get(homeKey) }
-    static var work: SavedPlace { get(workKey) }
+    static var home: SavedPlace { load(homeKey) }
+    static var work: SavedPlace { load(workKey) }
 }
 
 /// Door-to-door transit routes (walk, bus, light rail, train…) from Google's Routes API, using the
