@@ -521,14 +521,14 @@ struct AISettingsPage: View {
                     if let url = URL(string: "https://console.anthropic.com/settings/keys") {
                         Link("Get a key", destination: url)
                     }
+                } header: {
+                    Text("Your own Anthropic key")
                 } footer: {
                     if AIKey.tester != nil {
                         Text("This test build includes a shared key, so AI features work without adding your own. Add your own key to use your account instead.")
                     } else {
                         Text("Optional. With your own key, AI features work without Pro and are billed to your Anthropic account. Stored in your Keychain and sent only to Anthropic.")
                     }
-                } header: {
-                    Text("Your own Anthropic key")
                 }
             }
         }
