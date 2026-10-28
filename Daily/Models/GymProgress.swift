@@ -249,7 +249,8 @@ enum Warmup {
         for (pct, reps) in [(0.5, 8), (0.7, 5), (0.85, 3)] {
             var w = round(workWeight * pct)
             if kind == .barbell { w = max(w, bar) }
-            guard w > 0, w < workWeight, w > (plan.last?.0 ?? 0) else { continue }
+            let previous = plan.last?.0 ?? 0
+            guard w > 0, workWeight > w, w > previous else { continue }
             plan.append((w, reps))
         }
         return plan.map { (weight: $0.0, reps: $0.1) }
