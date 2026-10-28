@@ -55,7 +55,6 @@ struct SettingsView: View {
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
     @AppStorage(Health.enabledKey) private var healthOn = false
     @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
-    @AppStorage(Health.saveWorkoutsKey) private var saveWorkouts = false
     @AppStorage(CalendarSync.showKey) private var calendarShow = false
     @AppStorage(CalendarSync.pushKey) private var calendarPush = false
 
@@ -585,6 +584,7 @@ struct MapsSettingsPage: View {
 struct HealthSettingsPage: View {
     @AppStorage(Health.enabledKey) private var healthOn = false
     @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
+    @AppStorage(Health.saveWorkoutsKey) private var saveWorkouts = false
 
     var body: some View {
         SettingsPage(title: "Health", symbol: "heart.fill", tint: Palette.danger) {
