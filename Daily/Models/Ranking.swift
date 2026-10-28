@@ -73,15 +73,17 @@ enum RecipeSearch {
     }
 
     static func fields(of recipe: Recipe) -> [String] {
-        [recipe.name, recipe.note, recipe.ingredientsRaw, recipe.yieldUnit, recipe.slot.title]
+        [recipe.name, recipe.note, recipe.ingredientsRaw, recipe.yieldUnit, recipe.slot.title,
+         recipe.creatorName, recipe.creatorHandle]
     }
 }
 
 /// A recipe as plain text, for Messages, Notes or another Daily (its importer reads this back in).
 enum RecipeShare {
     static func text(name: String, makes: String, ingredients: [String], steps: [String],
-                     nutrition: String?, score: Double?, source: String) -> String {
+                     nutrition: String?, score: Double?, source: String, credit: String? = nil) -> String {
         var lines: [String] = [name]
+        if let credit, !credit.isEmpty { lines.append(credit) }
         var meta = [makes]
         if let score { meta.append("My rating: " + String(format: "%.1f", score) + "/10") }
         lines.append(meta.joined(separator: " · "))
@@ -107,6 +109,7 @@ enum RecipeShare {
 
     static func text(for recipe: Recipe, score: Double?) -> String {
         text(name: recipe.name, makes: recipe.makesLine, ingredients: recipe.ingredients, steps: recipe.steps,
-             nutrition: recipe.macroLine, score: score, source: recipe.sourceURL)
+             nutrition: recipe.macroLine, score: score, source: recipe.sourceURL,
+             credit: recipe.credit.map(Creators.creditLine))
     }
 }

@@ -368,7 +368,9 @@ struct NowLockScreenView: View {
                                 .lineLimit(1)
                         }
                         Spacer()
-                        if state.itemID == NowActivity.focusItemID {
+                        if state.itemID == NowActivity.restItemID {
+                            pill("Skip", symbol: "forward.fill", intent: NowDoneIntent(itemID: state.itemID))
+                        } else if state.itemID == NowActivity.focusItemID {
                             pill("Stop", symbol: "stop.fill", intent: NowDoneIntent(itemID: state.itemID))
                         } else {
                             pill("Done", symbol: "checkmark", intent: NowDoneIntent(itemID: state.itemID))

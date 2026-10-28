@@ -14,6 +14,7 @@ struct RecipeDetailView: View {
     @State private var editing = false
     @State private var estimating = false
     @State private var errorText: String?
+    @State private var creator: CreatorRef?
 
     var body: some View { gatedBody.aiGate() }
 
@@ -28,6 +29,10 @@ struct RecipeDetailView: View {
                         Text(recipe.makesLine)
                             .font(.daily(.subheadline))
                             .foregroundStyle(Palette.muted)
+                    }
+
+                    RecipeCreditCard(recipe: recipe, moreCount: Creators.others(of: recipe, in: allRecipes).count) {
+                        if let key = recipe.credit?.key { creator = CreatorRef(key: key) }
                     }
 
                     ratingCard
@@ -74,7 +79,7 @@ struct RecipeDetailView: View {
 
                     RecipeMapCard(recipe: recipe)
 
-                    if let url = URL(string: recipe.sourceURL), !recipe.sourceURL.isEmpty {
+                    if recipe.credit == nil, let url = URL(string: recipe.sourceURL), !recipe.sourceURL.isEmpty {
                         Link(destination: url) {
                             Label("Open original post", systemImage: "arrow.up.right.square")
                                 .font(.daily(.subheadline).weight(.bold))
@@ -137,6 +142,7 @@ struct RecipeDetailView: View {
                 RankRecipeSheet(recipe: recipe)
             }
             .onAppear(perform: renderCard)
+            .sheet(item: $creator) { CreatorPageView(key: $0.key) }
         }
     }
 
@@ -283,6 +289,10 @@ struct ImportRecipeView: View {
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var readingPhotos = false
     @State private var autoRun = false
+    /// Who made it: found from the link/page/caption, editable in the preview.
+    @State private var foundCredit: RecipeCredit?
+    @State private var creditText = ""
+    @State private var pageHandle: String?
 
     init(link: String = "", text: String = "", autoRun: Bool = false) {
         _link = State(initialValue: link)
@@ -362,6 +372,13 @@ struct ImportRecipeView: View {
                             Text("~\(Int(cal.rounded())) cal · \(Int((parsed.protein ?? 0).rounded()))g protein · \(Int((parsed.carbs ?? 0).rounded()))g carbs · \(Int((parsed.fat ?? 0).rounded()))g fat per serving")
                                 .font(.daily(.subheadline))
                         }
+                        HStack {
+                            Image(systemName: (foundCredit?.platform ?? .instagram).symbol)
+                                .foregroundStyle(Palette.food)
+                            TextField("Who made it? @handle or name", text: $creditText)
+                                .noAutocapitalization()
+                                .autocorrectionDisabled()
+                        }
                         Picker("For", selection: $slot) {
                             ForEach(MealSlot.allCases) { s in Text(s.title).tag(s) }
                         }
@@ -435,9 +452,10 @@ struct ImportRecipeView: View {
             var source = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if source.isEmpty, let url = URL(string: link.trimmingCharacters(in: .whitespaces)) {
                 status = "Fetching the caption…"
-                if let caption = await InstagramFetcher.caption(for: url) {
-                    source = caption
-                    text = caption
+                if let post = await InstagramFetcher.post(for: url) {
+                    source = post.caption
+                    text = post.caption
+                    pageHandle = post.handle
                 } else {
                     status = "Couldn't read the caption from Instagram. Copy the caption and paste it in step 2."
                     working = false
@@ -448,6 +466,8 @@ struct ImportRecipeView: View {
                 status = "Reading the recipe…"
                 let result = try await RecipeAI.parseRecipe(from: source)
                 parsed = result
+                foundCredit = RecipeCredits.credit(link: link, pageHandle: pageHandle, aiCreator: result.creator)
+                creditText = foundCredit?.display ?? ""
                 status = "Check it below, then tap Save."
             } catch {
                 status = error.localizedDescription
@@ -469,6 +489,12 @@ struct ImportRecipeView: View {
         recipe.carbsPerServing = parsed.carbs.map { Int($0.rounded()) }
         recipe.fatPerServing = parsed.fat.map { Int($0.rounded()) }
         recipe.sourceURL = link.trimmingCharacters(in: .whitespaces)
+        let typed = creditText.trimmingCharacters(in: .whitespaces)
+        if let foundCredit, typed == foundCredit.display {
+            recipe.credit = foundCredit
+        } else if !typed.isEmpty {
+            recipe.credit = RecipeCredits.credit(link: link, pageHandle: nil, aiCreator: typed)
+        }
         let unit = (parsed.yieldUnit ?? "").trimmingCharacters(in: .whitespaces)
         if !unit.isEmpty && !["serving", "servings"].contains(unit.lowercased()) {
             recipe.yieldUnit = unit

@@ -318,6 +318,8 @@ struct ParsedRecipe: Decodable {
     var note: String?
     var yieldUnit: String?
     var unitsPerMeal: Double?
+    /// Who made it, if the text says: "@handle" or a name.
+    var creator: String?
 }
 
 struct MacroEstimate: Decodable {
@@ -353,6 +355,8 @@ enum RecipeAI {
         properties["steps"] = ["type": "array", "items": ["type": "string"],
                                "description": "Clear cooking steps in order, one action each, with times and temperatures"] as [String: Any]
         properties["note"] = ["type": "string", "description": "Short tip, e.g. 'Reheats well' or 'Best fresh'"]
+        properties["creator"] = ["type": "string",
+                                 "description": "Who made the recipe if the text says: their @handle if shown (e.g. '@chefjohn'), else their name. Omit if unknown."]
 
         let schema: [String: Any] = [
             "type": "object",
@@ -452,10 +456,33 @@ enum InstagramFetcher {
     /// Best-effort caption lookup: first the public embed page (full caption),
     /// then the post page's preview tags (often shortened). Returns nil if Instagram blocks both.
     static func caption(for url: URL) async -> String? {
-        if let code = shortcode(in: url), let embedded = await embedCaption(code: code) {
-            return embedded
+        await post(for: url)?.caption
+    }
+
+    /// The caption and, when the page shows it, the account that posted it.
+    static func post(for url: URL) async -> (caption: String, handle: String?)? {
+        if let code = shortcode(in: url), let html = await embedHTML(code: code), let embedded = embedCaption(in: html) {
+            return (embedded, embedUsername(in: html))
         }
-        return await previewCaption(for: url)
+        guard let preview = await previewCaption(for: url) else { return nil }
+        return (preview, RecipeCredits.handle(inPreview: preview))
+    }
+
+    /// The account name on the embed page.
+    static func embedUsername(in html: String) -> String? {
+        for pattern in ["class=\"CaptionUsername\"[^>]*>([^<]+)<", "class=\"UsernameText\"[^>]*>([^<]+)<"] {
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+                  let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+                  let range = Range(match.range(at: 1), in: html) else { continue }
+            let name = html[range].trimmingCharacters(in: .whitespacesAndNewlines)
+            if !name.isEmpty { return name }
+        }
+        return nil
+    }
+
+    private static func embedHTML(code: String) async -> String? {
+        guard let url = URL(string: "https://www.instagram.com/p/\(code)/embed/captioned/") else { return nil }
+        return await fetch(url)
     }
 
     /// The post ID in links like instagram.com/reel/ABC123/ or /p/ABC123/.
@@ -466,9 +493,7 @@ enum InstagramFetcher {
         return parts[index + 1]
     }
 
-    private static func embedCaption(code: String) async -> String? {
-        guard let url = URL(string: "https://www.instagram.com/p/\(code)/embed/captioned/"),
-              let html = await fetch(url) else { return nil }
+    static func embedCaption(in html: String) -> String? {
         let patterns = [
             "class=\"Caption\"[^>]*>([\\s\\S]*?)<div class=\"CaptionComments",
             "class=\"Caption\"[^>]*>([\\s\\S]*?)</div>"

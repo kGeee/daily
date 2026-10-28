@@ -52,6 +52,8 @@ final class WorkoutSession {
     var cardioKindRaw: String = ""
     /// Saved when you finish (and editable); nil while the workout is going.
     var caloriesBurned: Int? = nil
+    /// When the finished workout was written to Apple Health (iPhone), so it's only saved once.
+    var healthSavedAt: Date? = nil
     /// Optional because iCloud sync requires it; read through `allSets`.
     @Relationship(deleteRule: .cascade, inverse: \SetLog.session) var sets: [SetLog]? = []
 
@@ -69,6 +71,37 @@ final class WorkoutSession {
     }
 
     var allSets: [SetLog] { sets ?? [] }
+
+    /// Adds an exercise at the end (ignored if it's already in this workout).
+    func addExercise(_ name: String) {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !exercises.contains(name) else { return }
+        exercisesRaw = (exercises + [name]).joined(separator: "\n")
+    }
+
+    /// Renames an exercise in this workout, its sets included. No-op if the new name is already here.
+    func swapExercise(_ old: String, for new: String) {
+        let new = new.trimmingCharacters(in: .whitespaces)
+        guard !new.isEmpty, old != new, !exercises.contains(new) else { return }
+        exercisesRaw = exercises.map { $0 == old ? new : $0 }.joined(separator: "\n")
+        for set in allSets where set.exercise == old { set.exercise = new }
+    }
+
+    /// Takes an exercise out of the list and returns its sets so the caller can delete them.
+    func removeExercise(_ name: String) -> [SetLog] {
+        exercisesRaw = exercises.filter { $0 != name }.joined(separator: "\n")
+        return allSets.filter { $0.exercise == name }
+    }
+
+    /// Moves an exercise up (-1) or down (+1) in the list.
+    func moveExercise(_ name: String, by offset: Int) {
+        var list = exercises
+        guard let from = list.firstIndex(of: name) else { return }
+        let to = from + offset
+        guard list.indices.contains(to) else { return }
+        list.swapAt(from, to)
+        exercisesRaw = list.joined(separator: "\n")
+    }
 }
 
 @Model
@@ -78,6 +111,8 @@ final class SetLog {
     var weight: Double = 0
     var reps: Int = 0
     var isDone: Bool = false
+    /// Warm-up sets don't count toward targets, volume or records.
+    var isWarmup: Bool = false
     var date: Date = Date()
     var session: WorkoutSession?
 
@@ -95,7 +130,7 @@ enum GymHistory {
     /// The completed sets from the most recent earlier workout that included this exercise.
     static func lastSets(for exercise: String, excluding current: PersistentIdentifier?, in all: [SetLog]) -> [SetLog] {
         let prior = all.filter { set in
-            guard set.exercise == exercise, set.isDone, let session = set.session else { return false }
+            guard set.exercise == exercise, set.isDone, !set.isWarmup, let session = set.session else { return false }
             return session.persistentModelID != current
         }
         guard let latest = prior.max(by: { $0.date < $1.date }),

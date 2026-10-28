@@ -44,10 +44,24 @@ enum NowActivity {
     static let focusItemID = "focus"
     /// Notification id for "pomodoro finished".
     static let focusNotificationID = "daily.focus.end"
+    /// The item id used for the rest timer between sets.
+    static let restItemID = "rest"
+    /// Notification id for "rest is over".
+    static let restNotificationID = "daily.rest.end"
 
     /// What the Live Activity should show, or nil when there's nothing on or coming up soon.
     static func content(for state: NowPlan.State, at date: Date,
-                        focus: Pomodoro.Active? = nil) -> NowAttributes.ContentState? {
+                        focus: Pomodoro.Active? = nil,
+                        rest: GymRest? = nil) -> NowAttributes.ContentState? {
+        // Resting between sets takes over the card (you're at the gym, not in a pomodoro).
+        if let rest, rest.isRunning(at: date) {
+            return NowAttributes.ContentState(
+                itemID: restItemID, title: "Rest", subtitle: rest.workout,
+                symbol: "timer", category: "gym",
+                start: rest.start, end: rest.end, isUpcoming: false,
+                nextTitle: rest.next.isEmpty ? nil : rest.next, nextSymbol: "dumbbell.fill",
+                nextStart: rest.next.isEmpty ? nil : rest.end)
+        }
         // A running pomodoro takes over the card.
         if let focus, focus.isPaused || focus.end > date {
             let label = focus.label.trimmingCharacters(in: .whitespaces)
@@ -87,7 +101,7 @@ enum NowActivity {
         guard SharedStore.nowActivityEnabled,
               ActivityAuthorizationInfo().areActivitiesEnabled,
               let state = content(for: NowPlan.state(at: date, items: SharedStore.currentItems()), at: date,
-                                  focus: SharedStore.activeFocus) else {
+                                  focus: SharedStore.activeFocus, rest: SharedStore.activeRest) else {
             for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
             return
         }
@@ -123,7 +137,10 @@ struct NowDoneIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        if itemID == NowActivity.focusItemID {
+        if itemID == NowActivity.restItemID {
+            SharedStore.activeRest = nil
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [NowActivity.restNotificationID])
+        } else if itemID == NowActivity.focusItemID {
             SharedStore.stopFocusFromLockScreen()
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [NowActivity.focusNotificationID])
         } else if SharedStore.currentItems().first(where: { $0.id == itemID })?.done == false {

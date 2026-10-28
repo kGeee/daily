@@ -16,6 +16,13 @@ struct CoachReply: Decodable {
     }
     var answer: String
     var workout: Workout?
+    /// The exercise the answer is about when they asked about technique (e.g. "Squat").
+    var formExercise: String?
+
+    /// The form demo to show under the answer, if there's one for what they asked about.
+    var formMove: FormMove? {
+        formExercise.flatMap(FormMove.match)
+    }
 }
 
 enum CoachAI {
@@ -25,6 +32,7 @@ enum CoachAI {
             "You're a friendly, practical personal trainer inside a fitness app. Be brief (under 120 words), specific and safe.",
             "Use their history to pick weights (progressive overload: add 5 lb once they hit the top of their rep range).",
             "If they ask for a workout, or one clearly helps, include `workout` with 3–6 exercises, sets, reps and a weight in lb when you can guess it from their history (omit weight for bodyweight moves). Otherwise leave workout out.",
+            "If they ask how to do an exercise or about technique, give 3–4 short form cues and set `formExercise` to that exercise's name.",
             "If something sounds like an injury, suggest easing off and seeing a professional rather than training through pain.",
             "It's \(now.formatted(.dateTime.weekday(.wide).hour().minute())).",
             "",
@@ -56,6 +64,7 @@ enum CoachAI {
             "type": "object",
             "properties": [
                 "answer": ["type": "string"],
+                "formExercise": ["type": "string", "description": "Exercise name when the question is about how to do it"],
                 "workout": [
                     "type": "object",
                     "properties": [
@@ -90,12 +99,14 @@ struct CoachSheet: View {
     @StateObject private var speech = SpeechRecognizer()
     @State private var turns: [Turn] = []
     @State private var asking = false
+    @State private var form: FormMove?
 
     private let suggestions = [
         "What should I do today?",
         "I only have 40 minutes",
         "Make me a push day",
-        "How do I break my bench plateau?"
+        "How do I break my bench plateau?",
+        "How should a squat look?"
     ]
 
     init() {}
@@ -146,6 +157,7 @@ struct CoachSheet: View {
             }
             .background(Palette.bg.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { inputBar }
+            .sheet(item: $form) { move in FormGuideSheet(move: move) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { speech.stop(); dismiss() }
@@ -171,6 +183,9 @@ struct CoachSheet: View {
                     .padding(14)
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .padding(.trailing, 30)
+                if let move = reply.formMove {
+                    formCard(move)
+                }
                 if let workout = reply.workout, !workout.exercises.isEmpty {
                     workoutCard(workout)
                 }
@@ -182,6 +197,34 @@ struct CoachSheet: View {
         }
     }
 
+    /// A small looping figure under the answer; tap for the full guide.
+    private func formCard(_ move: FormMove) -> some View {
+        Button { form = move } label: {
+            HStack(spacing: 12) {
+                RepFigureView(move: move)
+                    .frame(width: 96, height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .allowsHitTesting(false)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("WATCH THE FORM")
+                        .font(.daily(.caption2).weight(.heavy))
+                        .foregroundStyle(Palette.gymText)
+                    Text(move.title)
+                        .font(.daily(.headline))
+                        .foregroundStyle(Palette.ink)
+                    Text(move.tempoLabel + " · tap for cues")
+                        .font(.daily(.caption))
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .background(Palette.gymTint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 30)
+    }
+
     private func workoutCard(_ workout: CoachReply.Workout) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(workout.name.uppercased())
@@ -190,6 +233,13 @@ struct CoachSheet: View {
             ForEach(workout.exercises, id: \.self) { ex in
                 HStack(alignment: .firstTextBaseline) {
                     Text(ex.name).font(.daily(.subheadline).weight(.semibold)).foregroundStyle(Palette.ink)
+                    if let move = FormMove.match(ex.name) {
+                        Button { form = move } label: {
+                            Image(systemName: "play.circle.fill").foregroundStyle(Palette.gym)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("How to do \(ex.name)")
+                    }
                     Spacer()
                     Text("\(ex.sets) × \(ex.reps)" + (ex.weight.map { " · \(Coach.format($0)) lb" } ?? ""))
                         .font(.daily(.subheadline).weight(.semibold))
@@ -299,7 +349,7 @@ struct WorkoutSummarySheet: View {
 
     var body: some View {
         let minutes = Int(((session.finishedAt ?? Date()).timeIntervalSince(session.date) / 60).rounded())
-        let done = session.allSets.filter(\.isDone)
+        let done = session.allSets.filter { $0.isDone && !$0.isWarmup }
         let bests = Coach.newBests(in: session, allSets: allSets)
         ScrollView {
             VStack(spacing: 14) {
@@ -358,6 +408,13 @@ struct WorkoutSummarySheet: View {
                     }
                     .card()
                 }
+                if Health.savesWorkouts {
+                    Label(session.healthSavedAt == nil ? "Saves to Apple Health when you close this" : "Saved to Apple Health",
+                          systemImage: session.healthSavedAt == nil ? "heart" : "heart.fill")
+                        .font(.daily(.subheadline).weight(.semibold))
+                        .foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Text("Calories are an estimate from your weight (\(Int(Burn.bodyWeightLb)) lb) and time lifting vs. on cardio. Tap the number to change it.")
                     .font(.daily(.footnote))
                     .foregroundStyle(Palette.muted)
@@ -370,6 +427,8 @@ struct WorkoutSummarySheet: View {
         }
         .background(Palette.bg.ignoresSafeArea())
         .presentationDragIndicator(.visible)
+        // Saved on close so an edited calorie number is what Health gets.
+        .onDisappear { WorkoutHealthSaver.saveIfNeeded(session) }
     }
 
     private var timeRange: String {

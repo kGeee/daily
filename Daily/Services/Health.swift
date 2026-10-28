@@ -3,13 +3,16 @@ import Foundation
 import HealthKit
 #endif
 
-/// Read-only Apple Health: today's steps and last night's sleep. iPhone only (the Mac has no Health data).
+/// Apple Health: reads today's steps and last night's sleep, and (if you turn it on) saves finished
+/// workouts. iPhone only (the Mac has no Health data).
 enum Health {
     static let enabledKey = "pref.healthOn"
+    static let saveWorkoutsKey = "pref.healthWorkouts"
     static let stepGoalKey = "pref.stepGoal"
     static let stepGoalDefault = 8000
 
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+    static var savesWorkouts: Bool { UserDefaults.standard.bool(forKey: saveWorkoutsKey) }
     static var stepGoal: Int {
         let v = UserDefaults.standard.integer(forKey: stepGoalKey)
         return v > 0 ? v : stepGoalDefault
@@ -88,10 +91,140 @@ enum Health {
         let total = mergedDuration(intervals)
         return total > 0 ? total : nil
     }
+    // MARK: Saving workouts
+
+    private static var energyType: HKQuantityType? { HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) }
+
+    /// Asks to save workouts and the calories they burned.
+    static func requestWorkoutAccess() async -> Bool {
+        guard isAvailable, let energy = energyType else { return false }
+        do {
+            try await store.requestAuthorization(toShare: [HKObjectType.workoutType(), energy], read: [])
+            return store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized
+        } catch {
+            return false
+        }
+    }
+
+    static var canSaveWorkouts: Bool {
+        isAvailable && store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized
+    }
+
+    /// Writes one workout (with its calories) to Health. Returns true when it was saved.
+    static func save(_ workout: HealthWorkout) async -> Bool {
+        guard canSaveWorkouts, workout.end > workout.start else { return false }
+        let config = HKWorkoutConfiguration()
+        config.activityType = workout.kind.activityType
+        config.locationType = .indoor
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: .local())
+        do {
+            try await step { done in builder.beginCollection(withStart: workout.start, completion: done) }
+            if workout.calories > 0, let energy = energyType {
+                let sample = HKQuantitySample(type: energy,
+                                              quantity: HKQuantity(unit: .kilocalorie(), doubleValue: Double(workout.calories)),
+                                              start: workout.start, end: workout.end)
+                try await step { done in builder.add([sample], completion: done) }
+            }
+            try await step { done in builder.endCollection(withEnd: workout.end, completion: done) }
+            let saved: Bool = try await withCheckedThrowingContinuation { cont in
+                builder.finishWorkout { result, error in
+                    if let error { cont.resume(throwing: error) } else { cont.resume(returning: result != nil) }
+                }
+            }
+            return saved
+        } catch {
+            return false
+        }
+    }
+
+    /// Wraps HealthKit's (success, error) callbacks.
+    private static func step(_ body: (@escaping (Bool, Error?) -> Void) -> Void) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            body { ok, error in
+                if let error { cont.resume(throwing: error) }
+                else if !ok { cont.resume(throwing: HealthSaveError.failed) }
+                else { cont.resume() }
+            }
+        }
+    }
+
+    enum HealthSaveError: Error { case failed }
     #else
+    static func requestWorkoutAccess() async -> Bool { false }
+    static var canSaveWorkouts: Bool { false }
+    static func save(_ workout: HealthWorkout) async -> Bool { false }
     static var isAvailable: Bool { false }
     static func requestAccess() async -> Bool { false }
     static func steps(on day: Date) async -> Int? { nil }
     static func sleep(endingOn day: Date) async -> TimeInterval? { nil }
     #endif
+}
+
+/// A finished workout, as Health will record it.
+struct HealthWorkout: Equatable {
+    var start: Date
+    var end: Date
+    var calories: Int
+    var kind: HealthWorkoutKind
+
+    init(start: Date, end: Date, calories: Int, kind: HealthWorkoutKind) {
+        self.start = start
+        self.end = end
+        self.calories = calories
+        self.kind = kind
+    }
+
+    /// Nil while the workout is still going.
+    init?(session: WorkoutSession) {
+        guard let end = session.finishedAt else { return nil }
+        let lifted = session.allSets.contains { $0.isDone && !$0.isWarmup }
+        self.init(start: session.date, end: end, calories: Burn.calories(for: session),
+                  kind: .from(liftedSets: lifted, cardioMinutes: session.cardioMinutes, cardioKind: session.cardioKindRaw))
+    }
+}
+
+/// The Health workout type: strength, or the cardio you did if that's all there was.
+enum HealthWorkoutKind: String, Equatable {
+    case strength, walking, running, cycling, rowing, stairs, elliptical, mixedCardio
+
+    static func from(liftedSets: Bool, cardioMinutes: Int, cardioKind: String) -> HealthWorkoutKind {
+        guard !liftedSets, cardioMinutes > 0 else { return .strength }
+        switch CardioKind(rawValue: cardioKind) {
+        case .inclineWalk: return .walking
+        case .run: return .running
+        case .bike: return .cycling
+        case .row: return .rowing
+        case .stairs: return .stairs
+        case .elliptical: return .elliptical
+        case .other, .none: return .mixedCardio
+        }
+    }
+
+    #if os(iOS)
+    var activityType: HKWorkoutActivityType {
+        switch self {
+        case .strength: return .traditionalStrengthTraining
+        case .walking: return .walking
+        case .running: return .running
+        case .cycling: return .cycling
+        case .rowing: return .rowing
+        case .stairs: return .stairClimbing
+        case .elliptical: return .elliptical
+        case .mixedCardio: return .mixedCardio
+        }
+    }
+    #endif
+}
+
+/// Saves a finished workout to Health once, if that's turned on.
+@MainActor
+enum WorkoutHealthSaver {
+    static func saveIfNeeded(_ session: WorkoutSession) {
+        guard Health.savesWorkouts, session.healthSavedAt == nil,
+              let workout = HealthWorkout(session: session) else { return }
+        session.healthSavedAt = Date()
+        Task {
+            if !(await Health.save(workout)) { session.healthSavedAt = nil }
+        }
+    }
 }

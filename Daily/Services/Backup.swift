@@ -32,6 +32,7 @@ enum Backup {
         var ingredients: String; var steps: String; var calories, protein, carbs, fat: Int?; var sourceURL: String
         var yieldUnit: String? = nil; var unitsPerMeal: Double? = nil
         var feeling: String? = nil; var rank: Int? = nil; var map: String? = nil
+        var creatorName: String? = nil; var creatorHandle: String? = nil; var creatorPlatform: String? = nil
     }
     struct PlanDTO: Codable { var dayKey, slot, title: String }
     struct KitchenDTO: Codable { var name, quantity, place: String; var addedAt: Date; var useBy: Date?; var isLeftover: Bool; var note: String }
@@ -40,7 +41,7 @@ enum Backup {
     struct OverrideDTO: Codable { var dayKey, type: String }
     struct EventDTO: Codable { var id: UUID; var title, note: String; var start: Date; var duration: Int; var kind, repeats: String; var remind: Bool; var link: String? = nil; var location: String? = nil }
     struct TemplateDTO: Codable { var name: String; var order: Int; var exercises: String; var isCardio: Bool }
-    struct SetDTO: Codable { var exercise: String; var index: Int; var weight: Double; var reps: Int; var isDone: Bool; var date: Date }
+    struct SetDTO: Codable { var exercise: String; var index: Int; var weight: Double; var reps: Int; var isDone: Bool; var date: Date; var isWarmup: Bool? = nil }
     struct SessionDTO: Codable {
         var date: Date; var templateName, exercises: String; var finishedAt: Date?
         var cardioMinutes: Int; var cardioNote: String; var sets: [SetDTO]
@@ -86,7 +87,8 @@ enum Backup {
             RecipeDTO(name: $0.name, servings: $0.servings, slot: $0.slotRaw, note: $0.note, createdAt: $0.createdAt,
                       ingredients: $0.ingredientsRaw, steps: $0.stepsRaw, calories: $0.caloriesPerServing,
                       protein: $0.proteinPerServing, carbs: $0.carbsPerServing, fat: $0.fatPerServing, sourceURL: $0.sourceURL,
-                      yieldUnit: $0.yieldUnit, unitsPerMeal: $0.unitsPerMeal, feeling: $0.feelingRaw, rank: $0.rank, map: $0.mapJSON)
+                      yieldUnit: $0.yieldUnit, unitsPerMeal: $0.unitsPerMeal, feeling: $0.feelingRaw, rank: $0.rank, map: $0.mapJSON,
+                      creatorName: $0.creatorName, creatorHandle: $0.creatorHandle, creatorPlatform: $0.creatorPlatform)
         }
         file.plans = try context.fetch(FetchDescriptor<MealPlan>()).map { PlanDTO(dayKey: $0.dayKey, slot: $0.slotRaw, title: $0.title) }
         file.kitchen = try context.fetch(FetchDescriptor<FridgeItem>()).map {
@@ -108,7 +110,8 @@ enum Backup {
             SessionDTO(date: s.date, templateName: s.templateName, exercises: s.exercisesRaw, finishedAt: s.finishedAt,
                        cardioMinutes: s.cardioMinutes, cardioNote: s.cardioNote,
                        sets: s.allSets.map { SetDTO(exercise: $0.exercise, index: $0.index, weight: $0.weight,
-                                                 reps: $0.reps, isDone: $0.isDone, date: $0.date) })
+                                                 reps: $0.reps, isDone: $0.isDone, date: $0.date,
+                                                 isWarmup: $0.isWarmup ? true : nil) })
         }
 
         let encoder = JSONEncoder()
@@ -211,6 +214,9 @@ enum Backup {
             recipe.feelingRaw = r.feeling ?? ""
             recipe.mapJSON = r.map ?? ""
             recipe.rank = r.rank ?? 0
+            recipe.creatorName = r.creatorName ?? ""
+            recipe.creatorHandle = r.creatorHandle ?? ""
+            recipe.creatorPlatform = r.creatorPlatform ?? ""
             context.insert(recipe)
         }
         for p in file.plans { context.insert(MealPlan(dayKey: p.dayKey, slot: MealSlot(rawValue: p.slot) ?? .dinner, title: p.title)) }
@@ -246,6 +252,7 @@ enum Backup {
             for entry in s.sets {
                 let log = SetLog(exercise: entry.exercise, index: entry.index, weight: entry.weight, reps: entry.reps)
                 log.isDone = entry.isDone
+                log.isWarmup = entry.isWarmup ?? false
                 log.date = entry.date
                 context.insert(log)
                 log.session = session

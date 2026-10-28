@@ -55,6 +55,7 @@ struct SettingsView: View {
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
     @AppStorage(Health.enabledKey) private var healthOn = false
     @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
+    @AppStorage(Health.saveWorkoutsKey) private var saveWorkouts = false
     @AppStorage(CalendarSync.showKey) private var calendarShow = false
     @AppStorage(CalendarSync.pushKey) private var calendarPush = false
 
@@ -609,7 +610,22 @@ struct HealthSettingsPage: View {
                     }
                 }
             } footer: {
-                Text("Daily only reads your steps and sleep; it never writes to Health. Steps earn a Body point on your day score and show on Today with last night's sleep. To change access later: Settings app → Health → Data Access & Devices → Daily.")
+                Text("Steps earn a Body point on your day score and show on Today with last night's sleep. To change access later: Settings app → Health → Data Access & Devices → Daily.")
+            }
+            Section {
+                Toggle("Save workouts to Apple Health", isOn: Binding(
+                    get: { saveWorkouts },
+                    set: { on in
+                        if on {
+                            Task { saveWorkouts = await Health.requestWorkoutAccess() }
+                        } else {
+                            saveWorkouts = false
+                        }
+                    }
+                ))
+                .disabled(!Health.isAvailable)
+            } footer: {
+                Text("When you finish a workout, Daily adds it to Health with its time and estimated calories, so it counts toward your Activity rings. Nothing else is written.")
             }
         }
     }

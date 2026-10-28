@@ -487,7 +487,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos and short clips for your journal and meals. A meal photo is sent to Claude (Anthropic) only when you ask for a calorie estimate.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your steps and last night's sleep on Today and counts steps toward your day score. Health data stays on your device: it is never stored in iCloud or sent to AI.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Daily only reads from Health; it does not write any data.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "If you turn it on, saves the workouts you finish in Daily (time and calories) to Apple Health.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach. Only the text of what you say is used.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
@@ -525,7 +525,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos and short clips for your journal and meals. A meal photo is sent to Claude (Anthropic) only when you ask for a calorie estimate.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your steps and last night's sleep on Today and counts steps toward your day score. Health data stays on your device: it is never stored in iCloud or sent to AI.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Daily only reads from Health; it does not write any data.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "If you turn it on, saves the workouts you finish in Daily (time and calories) to Apple Health.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talk to Daily to plan your day or ask your coach. Only the text of what you say is used.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Shows your calendar events on your Daily timeline and adds the events you make in Daily to a Daily calendar.";

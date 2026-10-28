@@ -87,6 +87,10 @@ final class Recipe {
     var fatPerServing: Int? = nil
     /// Where it came from, e.g. an Instagram reel link.
     var sourceURL: String = ""
+    /// Who made it (see `RecipeCredit`): display name, account without "@", and `CreatorPlatform` raw value.
+    var creatorName: String = ""
+    var creatorHandle: String = ""
+    var creatorPlatform: String = ""
     /// What `servings` counts, e.g. "nuggets" for a recipe that makes 30 nuggets. Empty = servings.
     /// Nutrition is per one of these.
     var yieldUnit: String = ""

@@ -25,6 +25,7 @@ struct RecipesSection: View {
     @State private var rating: Recipe?
     @State private var adding = false
     @State private var importing = false
+    @State private var creator: CreatorRef?
 
     /// Rated best first, then unrated newest first.
     private var shown: [Recipe] {
@@ -46,6 +47,10 @@ struct RecipesSection: View {
                         ChoiceChip(title: f.rawValue, isOn: filter == f, tint: Palette.food) { filter = f }
                     }
                 }
+            }
+            let creators = Creators.groups(recipes)
+            if !creators.isEmpty && query.isEmpty {
+                CreatorsStrip(groups: creators) { creator = CreatorRef(key: $0) }
             }
             if recipes.isEmpty {
                 emptyState
@@ -77,6 +82,9 @@ struct RecipesSection: View {
         }
         .sheet(item: $rating) { recipe in
             RankRecipeSheet(recipe: recipe)
+        }
+        .sheet(item: $creator) { ref in
+            CreatorPageView(key: ref.key)
         }
         .sheet(isPresented: $adding) {
             AddRecipeSheet(recipe: nil)

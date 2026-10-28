@@ -87,7 +87,8 @@ FAQ = [
      "iPhone with iOS 17 or later, and Mac with macOS 14 or later. There's no Android or web version."),
     ("Can I use Daily with Apple Health?",
      "Yes. Daily can read your steps and last night's sleep to show on Today and count steps toward your day "
-     "score. It only reads; it never writes to Health, stores Health data in iCloud or sends it to AI."),
+     "score. If you turn it on, it also saves the workouts you finish (time and calories) to Health. It never "
+     "stores Health data in iCloud or sends it to AI."),
 ]
 
 # ---------------------------------------------------------------- icons (24px, stroke = currentColor)

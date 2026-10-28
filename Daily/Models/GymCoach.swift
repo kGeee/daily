@@ -83,7 +83,7 @@ enum Coach {
 
     /// Based on the finished sets from last time.
     static func target(lastSets: [SetLog]) -> Target? {
-        let done = lastSets.filter(\.isDone)
+        let done = lastSets.filter { $0.isDone && !$0.isWarmup }
         guard let top = done.map(\.weight).max() else { return nil }
         let atTop = done.filter { $0.weight == top }
         let minReps = atTop.map(\.reps).min() ?? 0
@@ -109,18 +109,18 @@ enum Coach {
 
     /// Total weight moved (weight × reps of finished sets).
     static func volume(_ sets: [SetLog]) -> Double {
-        sets.filter(\.isDone).reduce(0) { $0 + $1.weight * Double($1.reps) }
+        sets.filter { $0.isDone && !$0.isWarmup }.reduce(0) { $0 + $1.weight * Double($1.reps) }
     }
 
     /// Exercises where this session's heaviest finished set beats every earlier session.
     static func newBests(in session: WorkoutSession, allSets: [SetLog]) -> [(exercise: String, weight: Double, reps: Int)] {
         var result: [(String, Double, Int)] = []
-        let mine = session.allSets.filter(\.isDone)
+        let mine = session.allSets.filter { $0.isDone && !$0.isWarmup }
         for exercise in Set(mine.map(\.exercise)).sorted() {
             guard let best = mine.filter({ $0.exercise == exercise }).max(by: { $0.weight < $1.weight }), best.weight > 0
             else { continue }
             let earlier = allSets.filter {
-                $0.exercise == exercise && $0.isDone && $0.session?.persistentModelID != session.persistentModelID
+                $0.exercise == exercise && $0.isDone && !$0.isWarmup && $0.session?.persistentModelID != session.persistentModelID
                     && ($0.session?.date ?? .distantFuture) < session.date
             }
             guard !earlier.isEmpty else { continue }
@@ -146,7 +146,7 @@ enum Coach {
                 let days = Calendar.current.dateComponents([.day], from: s.date, to: now).day ?? 0
                 var parts: [String] = []
                 for exercise in s.exercises {
-                    let sets = s.allSets.filter { $0.exercise == exercise && $0.isDone }.sorted { $0.index < $1.index }
+                    let sets = s.allSets.filter { $0.exercise == exercise && $0.isDone && !$0.isWarmup }.sorted { $0.index < $1.index }
                     guard !sets.isEmpty else { continue }
                     parts.append(exercise + " " + sets.map { "\(format($0.weight))×\($0.reps)" }.joined(separator: ", "))
                 }

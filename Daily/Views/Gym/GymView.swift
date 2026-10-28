@@ -11,6 +11,8 @@ struct GymView: View {
     @State private var showNewTemplate = false
     @State private var showCoach = false
     @State private var finished: WorkoutSession?
+    @State private var openLift: LiftRef?
+    @State private var showAllLifts = false
 
     private var active: WorkoutSession? { sessions.first { $0.finishedAt == nil } }
     private var upNext: String? { WorkoutTemplate.nextName(templates: templates, sessions: sessions) }
@@ -35,6 +37,12 @@ struct GymView: View {
         }
         .sheet(item: $finished) { session in
             WorkoutSummarySheet(session: session)
+        }
+        .sheet(item: $openLift) { ref in
+            ExerciseHistoryView(exercise: ref.name)
+        }
+        .sheet(isPresented: $showAllLifts) {
+            AllLiftsSheet(summaries: LiftProgress.summaries(LiftProgress.sets(from: allSets)))
         }
     }
 
@@ -92,6 +100,13 @@ struct GymView: View {
                 Text("Long-press a workout to edit its exercises.")
                     .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
+
+                let lifts = LiftProgress.summaries(LiftProgress.sets(from: allSets))
+                if !lifts.isEmpty {
+                    LiftsCard(summaries: lifts,
+                              onOpen: { openLift = LiftRef(name: $0) },
+                              onSeeAll: { showAllLifts = true })
+                }
 
                 history
             }
@@ -155,7 +170,7 @@ struct GymView: View {
                     .padding(.vertical, 8)
             }
             ForEach(finished) { session in
-                let doneSets = session.allSets.filter { $0.isDone }.count
+                let doneSets = session.allSets.filter { $0.isDone && !$0.isWarmup }.count
                 let minutes = Int((session.finishedAt ?? session.date).timeIntervalSince(session.date) / 60)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
