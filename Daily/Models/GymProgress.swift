@@ -135,13 +135,14 @@ enum LiftProgress {
 
 /// How an exercise is loaded; changes the weight label, warm-ups and the plate math.
 enum LoadKind: String, CaseIterable, Identifiable {
-    case barbell, dumbbell, machine, bodyweight
+    case barbell, dumbbell, kettlebell, machine, bodyweight
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .barbell: return "Barbell"
         case .dumbbell: return "Dumbbells"
+        case .kettlebell: return "Kettlebell"
         case .machine: return "Machine / cable"
         case .bodyweight: return "Bodyweight"
         }
@@ -151,6 +152,7 @@ enum LoadKind: String, CaseIterable, Identifiable {
         switch self {
         case .barbell: return "figure.strengthtraining.traditional"
         case .dumbbell: return "dumbbell.fill"
+        case .kettlebell: return "scalemass.fill"
         case .machine: return "gearshape.fill"
         case .bodyweight: return "figure.core.training"
         }
@@ -161,6 +163,7 @@ enum LoadKind: String, CaseIterable, Identifiable {
         switch self {
         case .barbell, .machine: return "LB"
         case .dumbbell: return "LB EACH"
+        case .kettlebell: return "LB BELL"
         case .bodyweight: return "+LB"
         }
     }
@@ -170,16 +173,23 @@ enum LoadKind: String, CaseIterable, Identifiable {
     /// A guess from the name, used until you pick one.
     static func guess(_ name: String) -> LoadKind {
         let n = name.lowercased()
+        let kettlebell = ["kettlebell", "gorilla row", "turkish get", "suitcase deadlift", "single-leg deadlift", "farmer"]
+        if kettlebell.contains(where: { n.contains($0) }) { return .kettlebell }
         let bodyweight = ["pull-up", "pull up", "pullup", "chin-up", "chin up", "chinup", "push-up", "push up", "pushup",
                           "dip", "plank", "sit-up", "sit up", "crunch", "burpee", "lunge walk", "air squat",
-                          "hanging leg raise", "leg raise", "mountain climber", "inverted row"]
-        if bodyweight.contains(where: { n.contains($0) }) && !n.contains("weighted") && !n.contains("machine") { return .bodyweight }
+                          "hanging leg raise", "leg raise", "mountain climber", "inverted row",
+                          "jump squat", "reverse lunge", "walking lunge", "glute bridge", "jumping jack", "dead bug", "bird dog",
+                          "hollow hold", "superman", "wall sit"]
+        if bodyweight.contains(where: { n.contains($0) }) && !n.contains("weighted") && !n.contains("machine")
+            && !n.contains("cable") { return .bodyweight }
         if n.contains("dumbbell") || n.contains("db ") || n.hasPrefix("db") || n.contains("goblet")
-            || n.contains("hammer curl") || n.contains("lateral raise") { return .dumbbell }
+            || n.contains("hammer curl") || n.contains("lateral raise") || n.contains("bicep curl") || n.contains("rear delt fly")
+            || n.contains("overhead tricep") || n.contains("bulgarian") { return .dumbbell }
         if n.contains("cable") || n.contains("machine") || n.contains("pulldown") || n.contains("leg press")
             || n.contains("leg extension") || n.contains("leg curl") || n.contains("pushdown") || n.contains("pec deck")
             || n.contains("smith") || n.contains("seated row") || n.contains("face pull") || n.contains("fly") { return .machine }
         if n.contains("barbell") || n.contains("bench") || n.contains("squat") || n.contains("deadlift")
+            || n.contains("skull crusher") || n.contains("preacher")
             || n.contains("overhead press") || n.contains("ohp") || n.contains("row") || n.contains("hip thrust") { return .barbell }
         return .machine
     }
@@ -259,14 +269,69 @@ enum Warmup {
 
 // MARK: - During a workout
 
+/// What a workout adds up to: pounds if there was weight, otherwise reps.
+struct WorkoutTotals: Equatable {
+    var sets: Int
+    var pounds: Double
+    var reps: Int
+
+    init(_ done: [SetLog]) {
+        sets = done.count
+        pounds = Coach.volume(done)
+        reps = done.filter { !GymUnits.isTimed($0.exercise) }.reduce(0) { $0 + $1.reps }
+    }
+
+    var isWeight: Bool { pounds > 0 }
+    /// "7,440 lb" or "84 reps".
+    var label: String { isWeight ? "\(Int(pounds).formatted()) lb" : "\(reps.formatted()) reps" }
+}
+
+/// How a lift has been going, in a few words, with the numbers behind the little line.
+struct LiftTrend: Equatable {
+    var text: String
+    /// Up to eight workouts, oldest first (estimated one-rep max, or reps for bodyweight).
+    var values: [Double]
+
+    static func make(_ points: [LiftPoint]) -> LiftTrend {
+        let recent = Array(points.suffix(8))
+        guard let first = recent.first, let last = recent.last else { return LiftTrend(text: "First time", values: []) }
+        let body = LiftProgress.isBodyweight(recent)
+        let values = recent.map { body ? Double($0.maxReps) : $0.best1RM }
+        guard recent.count > 1 else { return LiftTrend(text: "Done once so far", values: values) }
+
+        let days = last.date.timeIntervalSince(first.date) / 86400
+        let weeks = max(Int((days / 7).rounded()), 1)
+        let span = "in \(weeks) week\(weeks == 1 ? "" : "s")"
+        let timed = GymUnits.isTimed(first.sets.first?.exercise ?? "")
+        let unit = timed ? "sec" : "reps"
+        if body {
+            let change = last.maxReps - first.maxReps
+            if change == 0 { return LiftTrend(text: "Steady at \(last.maxReps) \(unit)", values: values) }
+            return LiftTrend(text: (change > 0 ? "Up " : "Down ") + "\(abs(change)) \(unit) " + span, values: values)
+        }
+        let change = last.topWeight - first.topWeight
+        if change == 0 {
+            let reps = last.topReps - first.topReps
+            if reps > 0 { return LiftTrend(text: "Up \(reps) \(unit) at \(Coach.format(last.topWeight)) lb", values: values) }
+            return LiftTrend(text: "Steady at \(Coach.format(last.topWeight)) lb", values: values)
+        }
+        return LiftTrend(text: (change > 0 ? "Up " : "Down ") + "\(Coach.format(abs(change))) lb " + span, values: values)
+    }
+}
+
 enum WorkoutFlow {
-    /// The next set still to do, in exercise order: "Bench press · 135 × 8".
-    static func nextSetLabel(exercises: [String], sets: [SetLog]) -> String? {
+    /// One exercise's sets in the order you do them: warm-ups, then working sets.
+    static func sets(of exercise: String, in all: [SetLog]) -> [SetLog] {
+        all.filter { $0.exercise == exercise }
+            .sorted { ($0.isWarmup ? 0 : 1, $0.index) < ($1.isWarmup ? 0 : 1, $1.index) }
+    }
+
+    /// The set you're on: the next one of the exercise you picked, else the next in the workout.
+    static func current(exercises: [String], sets all: [SetLog], picked: String?) -> SetLog? {
+        if let picked, exercises.contains(picked),
+           let next = sets(of: picked, in: all).first(where: { !$0.isDone }) { return next }
         for exercise in exercises {
-            let pending = sets.filter { $0.exercise == exercise && !$0.isDone }.sorted { $0.index < $1.index }
-            guard let next = pending.first else { continue }
-            let load = next.weight > 0 ? "\(Coach.format(next.weight)) × \(next.reps)" : "\(next.reps) reps"
-            return "\(exercise) · " + (next.isWarmup ? "warm-up " : "") + load
+            if let next = sets(of: exercise, in: all).first(where: { !$0.isDone }) { return next }
         }
         return nil
     }
@@ -307,6 +372,11 @@ enum WorkoutFlow {
         "Face pull", "Rear delt fly", "Bicep curl", "Hammer curl", "Preacher curl",
         "Squat", "Front squat", "Goblet squat", "Leg press", "Romanian deadlift", "Deadlift", "Hip thrust",
         "Bulgarian split squat", "Walking lunge", "Leg extension", "Leg curl", "Calf raise",
-        "Plank", "Hanging leg raise", "Cable crunch"
+        "Plank", "Hanging leg raise", "Cable crunch",
+        "Kettlebell swing", "Kettlebell clean", "Kettlebell press", "Kettlebell snatch", "Turkish get-up", "Kettlebell windmill",
+        "Kettlebell halo", "Gorilla row", "Kettlebell front rack squat", "Suitcase deadlift", "Single-leg deadlift",
+        "Kettlebell thruster", "Farmer's carry",
+        "Air squat", "Jump squat", "Reverse lunge", "Glute bridge", "Burpee", "Mountain climber", "Jumping jack",
+        "Inverted row", "Pike push-up", "Dead bug", "Bird dog", "Hollow hold", "Side plank", "Superman"
     ]
 }

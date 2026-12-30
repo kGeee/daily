@@ -322,7 +322,7 @@ struct ExercisePickerSheet: View {
 
     var body: some View {
         let typed = query.trimmingCharacters(in: .whitespaces)
-        let options = WorkoutFlow.suggestions(query: typed, yours: WorkoutFlow.yours(allSets, templates: templates), exclude: exclude)
+        let options = WorkoutFlow.suggestions(query: typed, yours: WorkoutFlow.yours(allSets, templates: templates), exclude: exclude, limit: 90)
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -341,14 +341,14 @@ struct ExercisePickerSheet: View {
                     .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .onSubmit { if !typed.isEmpty { pick(typed) } }
 
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     if !typed.isEmpty && !options.contains(where: { $0.caseInsensitiveCompare(typed) == .orderedSame })
                         && !exclude.contains(where: { $0.caseInsensitiveCompare(typed) == .orderedSame }) {
                         row("Add “\(typed)”", symbol: "plus.circle.fill") { pick(typed) }
                         Divider().overlay(Palette.line)
                     }
                     ForEach(options, id: \.self) { name in
-                        row(name, symbol: LoadKind.of(name).symbol) { pick(name) }
+                        exerciseRow(name)
                         if name != options.last { Divider().overlay(Palette.line) }
                     }
                 }
@@ -373,6 +373,28 @@ struct ExercisePickerSheet: View {
             }
             .padding(.horizontal, 8)
             .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func exerciseRow(_ name: String) -> some View {
+        Button { pick(name) } label: {
+            HStack(spacing: 12) {
+                MoveTile(exercise: name, size: 48, isMoving: false)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name)
+                        .font(.daily(.subheadline).weight(.bold))
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                    Text(LoadKind.of(name).title)
+                        .font(.daily(.caption))
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
