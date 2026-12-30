@@ -55,6 +55,11 @@ struct RootView: View {
         .modifier(AddSheetHost(isPresented: $showAdd, tab: lastPage, tabs: tabs,
                                onSwitch: { selected = .page($0) }))
         .tint(Palette.ink)
+        .environment(\.openTab) { tab in
+            guard tabs.contains(tab) else { return false }
+            selected = .page(tab)
+            return true
+        }
         .modifier(AppLifecycle())
         .aiGate()
     }

@@ -38,6 +38,15 @@ struct TodayView: View {
     @State private var steps: Int?
     @State private var sleep: TimeInterval?
     @AppStorage(Pref.revision) private var revision = 0
+    #if os(iOS)
+    @AppStorage(OneThing.onKey) private var oneThing = true
+    @Environment(\.openTab) private var openTab
+    /// The whole day, opened from One thing's thin line.
+    @State private var showDay = false
+    @State private var showWeek = false
+    /// The day this page last opened on, so a new morning starts on today.
+    @State private var openedOn = Calendar.current.startOfDay(for: .now)
+    #endif
 
     private var planner: DayPlanner { DayPlanner(pattern: pattern, overrides: overrides) }
     private var dayKey: String { DayKey.of(selectedDay) }
@@ -89,25 +98,42 @@ struct TodayView: View {
                 }
             }
             #else
-            // Now → score → timeline → the rest. Voice lives in the + sheet ("Say it").
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    header
-                    WeekStrip(selected: $selectedDay, planner: planner)
-                    nowSection(now: tl.date)
-                    scoreSection(dayScore, streaks: streaks)
-                    timeline(now: tl.date)
-                    soFarSection(now: tl.date)
+            // `openedOn` keeps this page up when the clock passes midnight with the app open.
+            if oneThing, !showDay, selectedDay == openedOn || Calendar.current.isDate(selectedDay, inSameDayAs: tl.date) {
+                OneThingView(planner: planner, now: tl.date,
+                             onOpenDay: { withAnimation(.snappy) { showDay = true } },
+                             onWeek: { if !openTab(.week) { showWeek = true } },
+                             onMonth: { showMonth = true })
+            } else {
+                // Now → score → timeline → the rest. Voice lives in the + sheet ("Say it").
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        if oneThing { backToToday }
+                        header
+                        WeekStrip(selected: $selectedDay, planner: planner)
+                        nowSection(now: tl.date)
+                        scoreSection(dayScore, streaks: streaks)
+                        timeline(now: tl.date)
+                        soFarSection(now: tl.date)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
+                .background(Palette.bg.ignoresSafeArea())
             }
-            .background(Palette.bg.ignoresSafeArea())
             #endif
         }
+        #if os(iOS)
+        .sheet(isPresented: $showWeek) { WeekView() }
+        #endif
         .task(id: "\(healthOn)|\(dayKey)") { await loadHealth() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await loadHealth() } }
+            if phase == .active {
+                #if os(iOS)
+                startNewDay()
+                #endif
+                Task { await loadHealth() }
+            }
         }
         .sheet(isPresented: $showWeekPlan) {
             WeekPlanView()
@@ -314,6 +340,36 @@ struct TodayView: View {
         let scored = thisWeekSoFar().map { (day: $0, score: builder.score(for: $0).score) }
         return scored.count > 1 ? scored.max { $0.score < $1.score } : nil
     }
+
+    #if os(iOS)
+    /// Coming back on a later day opens on today, not on the day you left.
+    private func startNewDay() {
+        let today = Calendar.current.startOfDay(for: .now)
+        guard oneThing, today != openedOn else { return }
+        openedOn = today
+        selectedDay = today
+        showDay = false
+    }
+
+    /// From the whole day (or another day) back to the one thing.
+    private var backToToday: some View {
+        Button {
+            withAnimation(.snappy) {
+                selectedDay = Calendar.current.startOfDay(for: .now)
+                showDay = false
+            }
+        } label: {
+            Label("Today", systemImage: "chevron.left")
+                .font(.daily(size: 17, weight: .bold))
+                .foregroundStyle(Palette.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 4)
+        .padding(.bottom, -14)
+    }
+    #endif
 
     // MARK: Header
 

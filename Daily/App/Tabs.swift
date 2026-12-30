@@ -146,3 +146,16 @@ struct TabBarSettingsSection: View {
         }
     }
 }
+
+/// Moves the iPhone app to another tab. Returns false when that tab isn't on the bar, so the caller
+/// can show the page another way.
+private struct OpenTabKey: EnvironmentKey {
+    static let defaultValue: (AppTab) -> Bool = { _ in false }
+}
+
+extension EnvironmentValues {
+    var openTab: (AppTab) -> Bool {
+        get { self[OpenTabKey.self] }
+        set { self[OpenTabKey.self] = newValue }
+    }
+}

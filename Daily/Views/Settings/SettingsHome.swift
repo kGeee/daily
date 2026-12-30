@@ -52,6 +52,7 @@ struct SettingsView: View {
     @AppStorage(CheckIn.timeKey) private var checkInTime = CheckIn.defaultTime
     @AppStorage(MapsApp.prefKey) private var mapsApp = MapsApp.apple.rawValue
     @AppStorage(AppTab.key) private var tabsRaw = ""
+    @AppStorage(OneThing.onKey) private var oneThing = true
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
     @AppStorage(Health.enabledKey) private var healthOn = false
     @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
@@ -66,9 +67,17 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     headerCard
                     LazyVGrid(columns: columns, spacing: 12) {
-                        tile("Your day", symbol: "sunrise.fill", tint: Palette.sleep,
-                             detail: "Wake " + SettingsSummary.clock(wake) + "\nBed " + SettingsSummary.clock(bedtime)) {
-                            DaySettingsPage()
+                        Group {
+                            #if os(iOS)
+                            tile("Today", symbol: "clock.fill", tint: Palette.commute,
+                                 detail: oneThing ? "One thing at a time" : "Your day in one list") {
+                                TodaySettingsPage()
+                            }
+                            #endif
+                            tile("Your day", symbol: "sunrise.fill", tint: Palette.sleep,
+                                 detail: "Wake " + SettingsSummary.clock(wake) + "\nBed " + SettingsSummary.clock(bedtime)) {
+                                DaySettingsPage()
+                            }
                         }
                         tile("Commute", symbol: "tram.fill", tint: Palette.commute,
                              detail: "Routines, trains and reminders") {
@@ -305,6 +314,31 @@ struct DaySettingsPage: View {
         }
     }
 }
+
+#if os(iOS)
+/// Settings → Today.
+struct TodaySettingsPage: View {
+    @AppStorage(OneThing.onKey) private var oneThing = true
+    @AppStorage(OneThing.commuteKey) private var commute = true
+    @AppStorage(OneThing.waterKey) private var water = false
+
+    var body: some View {
+        SettingsPage(title: "Today", symbol: "clock.fill", tint: Palette.commute) {
+            Section {
+                Toggle("One thing at a time", isOn: $oneThing)
+            } footer: {
+                Text("The next meal, workout, ride or meeting fills the page. Off shows the whole day in one list.")
+            }
+            if oneThing {
+                Section("What shows on Today") {
+                    Toggle("Commute", isOn: $commute)
+                    Toggle("Water", isOn: $water)
+                }
+            }
+        }
+    }
+}
+#endif
 
 struct GoalsSettingsPage: View {
     @AppStorage(Pref.waterGoal) private var waterGoal = Pref.waterGoalDefault
