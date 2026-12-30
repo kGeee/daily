@@ -12,6 +12,8 @@ struct NowEntry: TimelineEntry {
     let upcoming: [SharedStore.Item]
     /// A running or paused pomodoro (shown instead of the timeline item).
     var focus: Pomodoro.Active? = nil
+    /// Which of the day's six slices it is, if the app has said.
+    var slice: Int? = nil
 }
 
 struct NowProvider: TimelineProvider {
@@ -23,32 +25,42 @@ struct NowProvider: TimelineProvider {
         let gym = SharedStore.Item(blockID: "gym", dayKey: "", title: "Gym", subtitle: "Push day",
                                    start: now.addingTimeInterval(7200), end: now.addingTimeInterval(11000),
                                    symbol: "dumbbell.fill", category: "gym", done: false)
-        return NowEntry(date: now, state: NowPlan.State(current: work, next: gym), upcoming: [gym])
+        return NowEntry(date: now, state: NowPlan.State(current: work, next: gym), upcoming: [gym], slice: 1)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NowEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context)
-                   : entry(at: Date(), items: SharedStore.currentItems(), focus: SharedStore.activeFocus))
+                   : entry(at: Date(), items: SharedStore.currentItems(), focus: SharedStore.activeFocus,
+                         slices: SharedStore.load().slices))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NowEntry>) -> Void) {
         let now = Date()
         let items = SharedStore.currentItems()
         let focus = SharedStore.activeFocus
+        let slices = SharedStore.load().slices
         // A new entry every time something starts or ends; the countdowns tick on their own in between.
         var changes = NowPlan.changeDates(after: now, items: items)
         if let focus, !focus.isPaused, focus.end > now { changes.append(focus.end) }
-        let dates = [now] + changes.sorted().prefix(30)
-        let entries = dates.map { entry(at: $0, items: items, focus: focus) }
+        changes += (slices ?? []).filter { $0 > now }
+        let dates: [Date] = [now] + Set(changes).sorted().prefix(30)
+        let entries = dates.map { entry(at: $0, items: items, focus: focus, slices: slices) }
         let policy: TimelineReloadPolicy = dates.count > 1 ? .atEnd : .after(now.addingTimeInterval(3600))
         completion(Timeline(entries: entries, policy: policy))
     }
 
-    private func entry(at date: Date, items: [SharedStore.Item], focus: Pomodoro.Active?) -> NowEntry {
+    private func entry(at date: Date, items: [SharedStore.Item], focus: Pomodoro.Active?, slices: [Date]?) -> NowEntry {
         let state = NowPlan.state(at: date, items: items)
         let upcoming = items.filter { !$0.done && $0.start > date }.sorted { $0.start < $1.start }
         let liveFocus = focus.flatMap { $0.isPaused || $0.end > date ? $0 : nil }
-        return NowEntry(date: date, state: state, upcoming: Array(upcoming.prefix(3)), focus: liveFocus)
+        return NowEntry(date: date, state: state, upcoming: Array(upcoming.prefix(3)), focus: liveFocus,
+                        slice: slice(at: date, slices))
+    }
+
+    /// How many of today's slices have passed. Nil when the app hasn't written any for this day.
+    private func slice(at date: Date, _ slices: [Date]?) -> Int? {
+        let today = (slices ?? []).filter { Calendar.current.isDate($0, inSameDayAs: date) }
+        return today.isEmpty ? nil : min(today.filter { $0 <= date }.count, 5)
     }
 }
 
@@ -65,161 +77,110 @@ struct NowWidgetView: View {
         case .systemMedium:
             HStack(alignment: .top, spacing: 14) {
                 main
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("THEN")
-                        .font(.caption2.weight(.heavy))
-                        .foregroundStyle(.white.opacity(0.5))
-                    ForEach(laterItems.prefix(3), id: \.id) { item in
-                        HStack(spacing: 8) {
-                            Circle().fill(item.color).frame(width: 8, height: 8)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(item.title).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                                Text(item.start.formatted(date: .omitted, time: .shortened))
-                                    .font(.caption2).foregroundStyle(.white.opacity(0.55))
-                            }
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Then")
+                        .font(.footnote.weight(.bold))
+                        .opacity(0.8)
+                    ForEach(laterItems.prefix(3), id: \.id) { item in laterRow(item) }
                     Spacer(minLength: 0)
                 }
-                .frame(width: 112, alignment: .leading)
+                .frame(width: 128, alignment: .leading)
             }
-            .containerBackground(Color.widgetDark, for: .widget)
+            .foregroundStyle(.white)
+            .containerBackground(fill, for: .widget)
         default:
-            main.containerBackground(Color.widgetDark, for: .widget)
+            main
+                .foregroundStyle(.white)
+                .containerBackground(fill, for: .widget)
         }
     }
 
-    /// Items for the "Then" column (skips the one already shown as "up next").
+    /// The color says what kind of moment it is; free time and focus are the quiet one.
+    private var fill: Color {
+        guard entry.focus == nil, let current = entry.state.current else { return Color.spotQuiet }
+        return Color.spot(current.category)
+    }
+
+    /// Items for the "Then" column (skips the one already shown).
     private var laterItems: [SharedStore.Item] {
-        entry.state.current == nil ? Array(entry.upcoming.dropFirst()) : entry.upcoming
+        entry.state.current == nil && !isFree ? Array(entry.upcoming.dropFirst()) : entry.upcoming
+    }
+
+    /// Nothing on, and the next thing is still today.
+    private var isFree: Bool {
+        guard entry.state.current == nil, let next = entry.state.next else { return false }
+        return Calendar.current.isDate(next.start, inSameDayAs: entry.date)
+    }
+
+    private func laterRow(_ item: SharedStore.Item) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: item.symbol).font(.caption.weight(.semibold)).frame(width: 18)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.name).font(.caption.weight(.bold)).lineLimit(1)
+                Text(item.start.formatted(date: .omitted, time: .shortened)).font(.caption2).opacity(0.8)
+            }
+        }
     }
 
     @ViewBuilder
     private var main: some View {
         if let focus = entry.focus {
-            let color = Color.category(focus.phase == .focus ? "focus" : "break")
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    ZStack {
-                        Circle().fill(Color.widgetCircle)
-                        Image(systemName: focus.phase.symbol)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(color)
-                    }
-                    .frame(width: 30, height: 30)
-                    Spacer()
-                    Text(focus.isPaused ? "PAUSED" : "POMODORO")
-                        .font(.caption2.weight(.heavy))
-                        .foregroundStyle(color)
-                }
-                Spacer(minLength: 0)
-                Text(focus.phase == .focus && !focus.label.isEmpty ? focus.label : focus.phase.title)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Group {
-                    if let paused = focus.pausedRemaining {
-                        Text(Pomodoro.clock(paused))
-                    } else {
-                        Text(timerInterval: focus.virtualStart...focus.end, countsDown: true)
-                    }
-                }
-                .font(.system(size: 26, weight: .heavy).monospacedDigit())
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.7)
-                if focus.isPaused {
-                    ProgressView(value: Pomodoro.progress(focus, at: entry.date)).tint(color)
+            block(note: focusNote(focus), title: focus.phase == .focus && !focus.label.isEmpty ? focus.label : focus.phase.title,
+                  symbol: focus.phase.symbol, showsWheel: false) {
+                if let paused = focus.pausedRemaining {
+                    Text(Pomodoro.clock(paused))
                 } else {
-                    ProgressView(timerInterval: focus.virtualStart...focus.end, countsDown: false) {
-                        EmptyView()
-                    } currentValueLabel: {
-                        EmptyView()
-                    }
-                    .tint(color)
+                    Text(timerInterval: focus.virtualStart...focus.end, countsDown: true)
                 }
-                Text(focus.phase == .focus ? "Round \(focus.round)" : "Break")
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.55))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if let current = entry.state.current {
             let end = NowPlan.end(of: current)
-            VStack(alignment: .leading, spacing: 4) {
-                header(current, label: "NOW")
-                Spacer(minLength: 0)
-                Text(current.title)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+            block(note: "Until " + end.formatted(date: .omitted, time: .shortened), title: current.name,
+                  symbol: current.symbol, showsWheel: true) {
                 Text(timerInterval: current.start...end, countsDown: true)
-                    .font(.system(size: 26, weight: .heavy).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .minimumScaleFactor(0.7)
-                ProgressView(timerInterval: current.start...end, countsDown: false) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
-                }
-                .tint(current.color)
-                Text("until " + end.formatted(date: .omitted, time: .shortened))
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.55))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if let next = entry.state.next {
-            VStack(alignment: .leading, spacing: 4) {
-                header(next, label: "UP NEXT")
-                Spacer(minLength: 0)
-                Text(next.title)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                if Calendar.current.isDate(next.start, inSameDayAs: entry.date) {
+            if isFree {
+                block(note: "Until " + next.start.formatted(date: .omitted, time: .shortened), title: "Free",
+                      symbol: "sun.max.fill", showsWheel: true) {
                     Text(timerInterval: entry.date...next.start, countsDown: true)
-                        .font(.system(size: 26, weight: .heavy).monospacedDigit())
-                        .foregroundStyle(.white)
-                        .minimumScaleFactor(0.7)
-                    Text("free until " + next.start.formatted(date: .omitted, time: .shortened))
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.55))
-                } else {
-                    Text(next.start.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
-                        .font(.system(size: 20, weight: .heavy))
-                        .foregroundStyle(.white)
+                }
+            } else {
+                block(note: "Next, " + next.start.formatted(.dateTime.weekday(.wide)), title: next.name,
+                      symbol: next.symbol, showsWheel: false) {
+                    Text(next.start.formatted(date: .omitted, time: .shortened))
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("NOW")
-                    .font(.caption2.weight(.heavy))
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer(minLength: 0)
-                Text("All clear")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                Text("Open Daily to refresh")
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.55))
+            block(note: "Open Daily to plan", title: "Nothing coming up", symbol: "sun.max.fill", showsWheel: false) {
+                EmptyView()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
-    private func header(_ item: SharedStore.Item, label: String) -> some View {
-        HStack {
-            ZStack {
-                Circle().fill(Color.widgetCircle)
-                Image(systemName: item.symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(item.color)
+    private func focusNote(_ focus: Pomodoro.Active) -> String {
+        if focus.isPaused { return "Paused" }
+        return focus.phase == .focus ? "Round \(focus.round)" : "Break"
+    }
+
+    /// The day's wheel (or a symbol) on top, then when, what and the big number.
+    private func block<Number: View>(note: String, title: String, symbol: String, showsWheel: Bool,
+                                     @ViewBuilder number: () -> Number) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if showsWheel, let slice = entry.slice {
+                WidgetWheel(now: slice).frame(width: 48, height: 48)
+            } else {
+                Image(systemName: symbol).font(.system(size: 26, weight: .semibold)).frame(height: 40)
             }
-            .frame(width: 30, height: 30)
-            Spacer()
-            Text(label)
-                .font(.caption2.weight(.heavy))
-                .foregroundStyle(item.color)
+            Spacer(minLength: 0)
+            Text(note).font(.footnote).opacity(0.9).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+            number()
+                .font(.system(size: 28, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
@@ -227,7 +188,7 @@ struct NowWidgetView: View {
         if let current = entry.state.current {
             let end = NowPlan.end(of: current)
             VStack(alignment: .leading, spacing: 2) {
-                Label(current.title, systemImage: current.symbol)
+                Label(current.name, systemImage: current.symbol)
                     .font(.headline)
                     .lineLimit(1)
                     .widgetAccentable()
@@ -242,15 +203,15 @@ struct NowWidgetView: View {
             }
         } else if let next = entry.state.next {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Up next").font(.caption)
-                Label(next.title, systemImage: next.symbol)
+                Text("Next").font(.caption)
+                Label(next.name, systemImage: next.symbol)
                     .font(.headline)
                     .lineLimit(1)
                     .widgetAccentable()
                 Text(next.start.formatted(date: .omitted, time: .shortened)).font(.caption)
             }
         } else {
-            Text("All clear")
+            Text("Nothing coming up")
         }
     }
 
@@ -288,7 +249,137 @@ struct NowWidget: Widget {
     }
 }
 
+// MARK: - Next widget (the next meal, workout or event, in its color)
+
+struct NextThingView: View {
+    let entry: NowEntry
+
+    /// Getting up and winding down aren't worth a widget.
+    private var item: SharedStore.Item? { entry.upcoming.first { $0.category != "sleep" } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Spacer(minLength: 0)
+            if let item {
+                Text(note(item)).font(.footnote).opacity(0.9).lineLimit(1).minimumScaleFactor(0.8)
+                Text(item.name).font(.title3.weight(.bold)).lineLimit(2).minimumScaleFactor(0.7)
+            } else {
+                Text("Nothing coming up").font(.title3.weight(.bold))
+            }
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .overlay(alignment: .topTrailing) { picture }
+        .containerBackground(item.map { Color.spot($0.category) } ?? Color.spotQuiet, for: .widget)
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if let art = item?.art {
+            Image(art).resizable().scaledToFit().frame(width: 74, height: 74).offset(x: 8, y: -8).accessibilityHidden(true)
+        } else {
+            Image(systemName: item?.symbol ?? "sun.max.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.white)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func note(_ item: SharedStore.Item) -> String {
+        let time = item.start.formatted(date: .omitted, time: .shortened)
+        if item.daysAhead(from: entry.date) == 0 { return "Next, " + time }
+        return item.start.formatted(.dateTime.weekday(.abbreviated)) + ", " + time
+    }
+}
+
+struct NextThingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NextThing", provider: NowProvider()) { entry in
+            NextThingView(entry: entry)
+        }
+        .configurationDisplayName("Next")
+        .description("The next meal, workout or event.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+// MARK: - The day's wheel
+
+/// The day as Daily's icon: the white slice is now, brighter ones are done, faint ones are still to come.
+/// The same drawing as `DaySlices` in the app.
+struct WidgetWheel: View {
+    /// 0...5.
+    let now: Int
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<6, id: \.self) { index in
+                if index == now {
+                    WidgetWedge(turns: index - 1, raised: true).fill(Color.white)
+                } else {
+                    WidgetWedge(turns: index - 2).fill(Color.white.opacity(index < now ? 0.55 : 0.25))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct WidgetWedge: Shape {
+    var turns: Int
+    var raised = false
+
+    /// Drawn in the icon's 1024-point space; the wheel sits in the middle 860 points.
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        if raised {
+            p.move(to: CGPoint(x: 584.3, y: 447.5))
+            p.addLine(to: CGPoint(x: 727.4, y: 204.6))
+            p.addQuadCurve(to: CGPoint(x: 794.0, y: 189.7), control: CGPoint(x: 752.8, y: 161.5))
+            p.addRelativeArc(center: CGPoint(x: 564.02, y: 482.09), radius: 372,
+                             startAngle: .degrees(-51.81), delta: .degrees(43.59))
+            p.addQuadCurve(to: CGPoint(x: 885.9, y: 479.2), control: CGPoint(x: 935.9, y: 478.8))
+            p.addLine(to: CGPoint(x: 604.0, y: 481.7))
+            p.addQuadCurve(to: CGPoint(x: 584.3, y: 447.5), control: CGPoint(x: 564.0, y: 482.0))
+        } else {
+            p.move(to: CGPoint(x: 578.2, y: 530.0))
+            p.addLine(to: CGPoint(x: 825.3, y: 536.4))
+            p.addQuadCurve(to: CGPoint(x: 866.9, y: 583.4), control: CGPoint(x: 871.3, y: 537.6))
+            p.addRelativeArc(center: CGPoint(x: 541.41, y: 529.05), radius: 330,
+                             startAngle: .degrees(9.48), delta: .degrees(41.02))
+            p.addQuadCurve(to: CGPoint(x: 689.8, y: 771.1), control: CGPoint(x: 713.9, y: 810.4))
+            p.addLine(to: CGPoint(x: 560.7, y: 560.4))
+            p.addQuadCurve(to: CGPoint(x: 578.2, y: 530.0), control: CGPoint(x: 541.4, y: 529.0))
+        }
+        p.closeSubpath()
+        let scale = min(rect.width, rect.height) / 860
+        let fit = CGAffineTransform(translationX: -512, y: -512)
+            .concatenating(CGAffineTransform(rotationAngle: CGFloat(turns) * .pi / 3))
+            .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(translationX: rect.midX, y: rect.midY))
+        return p.applying(fit)
+    }
+}
+
 // MARK: - Now Live Activity (Lock Screen + Dynamic Island)
+
+extension NowContentState {
+    /// When to walk out the door, for the ride that's coming up. The app keeps it with the departures.
+    var leaveBy: Date? {
+        guard gym == nil, isUpcoming, category == "commute" else { return nil }
+        let ride = SharedStore.load().departures.first { $0.title == title && abs($0.start.timeIntervalSince(end)) < 1 }
+        return ride.map { max($0.leaveBy, start) }
+    }
+
+    /// What the card counts down to.
+    var countsTo: Date { leaveBy ?? end }
+
+    /// "Starts at 6:52 PM", "Until 5:00 PM", "Leave by 6:40 PM".
+    var when: String {
+        if let leaveBy { return "Leave by " + leaveBy.formatted(date: .omitted, time: .shortened) }
+        return (isUpcoming ? "Starts at " : "Until ") + end.formatted(date: .omitted, time: .shortened)
+    }
+}
 
 /// Time left on the card; a fixed value while a pomodoro is paused.
 struct NowTimerText: View {
@@ -298,7 +389,7 @@ struct NowTimerText: View {
         if let paused = state.pausedRemaining {
             Text(Pomodoro.clock(paused))
         } else {
-            Text(timerInterval: state.start...state.end, countsDown: true)
+            Text(timerInterval: state.start...state.countsTo, countsDown: true)
         }
     }
 }
@@ -311,7 +402,7 @@ struct NowProgressBar: View {
             let total = max(state.end.timeIntervalSince(state.start), 1)
             ProgressView(value: min(max(1 - paused / total, 0), 1))
         } else {
-            ProgressView(timerInterval: state.start...state.end, countsDown: false) {
+            ProgressView(timerInterval: state.start...state.countsTo, countsDown: false) {
                 EmptyView()
             } currentValueLabel: {
                 EmptyView()
@@ -320,117 +411,134 @@ struct NowProgressBar: View {
     }
 }
 
+/// The first line of a card: what it is, and a time on the right.
+struct CardTop: View {
+    let symbol: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).frame(minWidth: 24)
+            Text(title).font(.headline).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(detail).font(.subheadline).opacity(0.9).lineLimit(1).layoutPriority(1)
+        }
+    }
+}
+
+/// The small label over the big number.
+struct CardNumber<Number: View>: View {
+    let label: String
+    @ViewBuilder let number: () -> Number
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.footnote).opacity(0.85)
+            number()
+                .font(.system(size: 34, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The white button on a card.
+struct CardPill<I: AppIntent>: View {
+    let title: String
+    var isMain = true
+    let intent: I
+
+    var body: some View {
+        Button(intent: intent) {
+            Text(title)
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1)
+                .foregroundStyle(isMain ? Color.widgetInk : Color.white)
+                .padding(.horizontal, isMain ? 18 : 14)
+                .frame(height: 42)
+                .background(isMain ? Color.white : Color.white.opacity(0.2), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+    }
+}
+
 struct NowLockScreenView: View {
     let state: NowAttributes.ContentState
     let isStale: Bool
 
-    private var color: Color { Color.category(state.category) }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             if let card = state.gym {
                 GymLockScreenView(card: card, state: state, isStale: isStale)
             } else if isStale {
                 staleView
             } else {
-                HStack(spacing: 12) {
-                    icon(state.symbol, color: color)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(state.isUpcoming ? "UP NEXT" : "NOW")
-                            .font(.caption2.weight(.heavy))
-                            .foregroundStyle(color)
-                        Text(state.title)
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        Text((state.isUpcoming ? "Starts " : "Until ") + state.end.formatted(date: .omitted, time: .shortened))
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
-                    Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        NowTimerText(state: state)
-                            .font(.system(size: 28, weight: .heavy).monospacedDigit())
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 120, alignment: .trailing)
-                        Text(state.pausedRemaining != nil ? "paused" : (state.isUpcoming ? "to go" : "left"))
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
+                CardTop(symbol: state.symbol, title: state.title, detail: detail)
+                HStack(alignment: .bottom, spacing: 10) {
+                    CardNumber(label: label) { NowTimerText(state: state) }
+                    button
                 }
-                if !state.isUpcoming {
-                    NowProgressBar(state: state)
-                        .tint(color)
-                    HStack {
-                        if let next = state.nextTitle, let at = state.nextStart {
-                            Text("Then \(next) · \(at.formatted(date: .omitted, time: .shortened))")
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.7))
-                                .lineLimit(1)
-                        }
-                        Spacer()
-                        if state.itemID == NowActivity.restItemID {
-                            pill("Skip", symbol: "forward.fill", intent: NowDoneIntent(itemID: state.itemID))
-                        } else if state.itemID == NowActivity.focusItemID {
-                            pill("Stop", symbol: "stop.fill", intent: NowDoneIntent(itemID: state.itemID))
-                        } else {
-                            pill("Done", symbol: "checkmark", intent: NowDoneIntent(itemID: state.itemID))
-                        }
-                    }
+                NowProgressBar(state: state).tint(.white)
+                if !state.isUpcoming, let next = state.nextTitle, let at = state.nextStart {
+                    Text("Then \(next) at \(at.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption)
+                        .opacity(0.85)
+                        .lineLimit(1)
                 }
             }
         }
+        .foregroundStyle(.white)
         .padding(16)
+    }
+
+    /// The ride's own time on the right; everything else says when it ends or starts.
+    private var detail: String {
+        state.leaveBy == nil ? state.when : state.end.formatted(date: .omitted, time: .shortened)
+    }
+
+    private var label: String {
+        if state.pausedRemaining != nil { return "Paused" }
+        if let leaveBy = state.leaveBy { return leaveBy > Date() ? "Leave in" : "Time to go" }
+        return state.isUpcoming ? "Starts in" : "Time left"
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if state.leaveBy != nil {
+            CardPill(title: "See the trip", intent: SeeTripIntent())
+        } else if !state.isUpcoming {
+            if state.itemID == NowActivity.restItemID {
+                CardPill(title: "I’m ready", intent: NowDoneIntent(itemID: state.itemID))
+            } else if state.itemID == NowActivity.focusItemID {
+                CardPill(title: "Stop", intent: NowDoneIntent(itemID: state.itemID))
+            } else {
+                CardPill(title: "Done", intent: NowDoneIntent(itemID: state.itemID))
+            }
+        }
     }
 
     /// Shown once the block's time is up and the app hasn't updated the card yet.
     @ViewBuilder
     private var staleView: some View {
-        HStack(spacing: 12) {
-            if !state.isUpcoming, let next = state.nextTitle, let at = state.nextStart {
-                icon(state.nextSymbol ?? "arrow.right", color: .white)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("UP NEXT").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.6))
-                    Text(next).font(.headline).foregroundStyle(.white).lineLimit(1)
-                    Text(at.formatted(date: .omitted, time: .shortened))
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-            } else {
-                icon(state.symbol, color: color)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(state.title).font(.headline).foregroundStyle(.white).lineLimit(1)
-                    Text(state.isUpcoming ? "Starting now" : "Time's up")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-            }
-            Spacer(minLength: 4)
-            pill("Update", symbol: "arrow.clockwise", intent: NowRefreshIntent())
+        if !state.isUpcoming, let next = state.nextTitle, let at = state.nextStart {
+            CardTop(symbol: state.nextSymbol ?? "arrow.right", title: next, detail: at.formatted(date: .omitted, time: .shortened))
+            staleRow("Next")
+        } else {
+            CardTop(symbol: state.symbol, title: state.title, detail: state.end.formatted(date: .omitted, time: .shortened))
+            staleRow(state.isUpcoming ? (state.category == "commute" ? "Leaving now" : "Starting now") : "Time’s up")
         }
     }
 
-    private func icon(_ symbol: String, color: Color) -> some View {
-        ZStack {
-            Circle().fill(Color.widgetCircle)
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(color)
+    private func staleRow(_ text: String) -> some View {
+        HStack {
+            Text(text).font(.title3.weight(.bold))
+            Spacer(minLength: 8)
+            CardPill(title: "Update", intent: NowRefreshIntent())
         }
-        .frame(width: 44, height: 44)
-    }
-
-    private func pill<I: AppIntent>(_ title: String, symbol: String, intent: I) -> some View {
-        Button(intent: intent) {
-            Label(title, systemImage: symbol)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.widgetDark)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(color, in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -456,7 +564,7 @@ private struct IslandTitle: View {
     private var title: String { state.gym?.title(isStale: isStale) ?? state.title }
     private var subtitle: String {
         if let card = state.gym { return card.subtitle(isStale: isStale) }
-        return (state.isUpcoming ? "Starts " : "Until ") + state.end.formatted(date: .omitted, time: .shortened)
+        return state.when
     }
 
     var body: some View {
@@ -500,7 +608,7 @@ private struct IslandBottom: View {
                 NowProgressBar(state: state)
                     .tint(Color.category(state.category))
                 if let next = state.nextTitle, let at = state.nextStart {
-                    Text("Then \(next) · \(at.formatted(date: .omitted, time: .shortened))")
+                    Text("Then \(next) at \(at.formatted(date: .omitted, time: .shortened))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -545,7 +653,7 @@ struct NowLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NowAttributes.self) { context in
             NowLockScreenView(state: context.state, isStale: context.isStale)
-                .activityBackgroundTint(Color.widgetDark)
+                .activityBackgroundTint(Color.spot(context.state.gym == nil ? context.state.category : "gym"))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
