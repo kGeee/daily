@@ -37,8 +37,7 @@ struct OneThingView: View {
         let now = data.now
         let items = data.items(on: now)
         let spot = OneThing.spot(at: now, items: items)
-        let isEmpty = !items.contains { $0.kind == .meal && data.plan(OneThing.mealSlot(of: $0.id) ?? .snack, on: now) != nil || ($0.kind != .meal && $0.kind != .quiet) }
-            && data.eaten(on: now).isEmpty
+        let isEmpty = isBlank(items, data)
         let fill = isEmpty ? Palette.spotQuiet : color(for: spot.big)
 
         return GeometryReader { geo in
@@ -89,6 +88,16 @@ struct OneThingView: View {
             LeftoversSheet(draft: draft, day: now).presentationDetents([.medium, .large])
         }
         .sheet(item: $stepEdit) { edit in StepDayEditor(edit: edit) }
+    }
+
+    /// Nothing eaten, no meal planned and nothing else in the day.
+    private func isBlank(_ items: [OneThing.Item], _ data: OneData) -> Bool {
+        guard data.eaten(on: data.now).isEmpty else { return false }
+        for item in items where item.kind != .quiet {
+            guard let slot = OneThing.mealSlot(of: item.id) else { return false }
+            if data.plan(slot, on: data.now) != nil { return false }
+        }
+        return true
     }
 
     /// Before anything is planned: the slices, all faint, and one way to start.
@@ -246,8 +255,9 @@ struct OneThingView: View {
             headline(item.title)
             why(item.kind == .meal ? mealWhy(item, data) : workoutWhy(item, data))
         case .on(let item):
+            let after: String = spot.waiting.map { ", then " + $0.title } ?? ""
             headline(item.kind == .work ? "Working" : item.title)
-            why("Until " + time(item.end) + (spot.waiting.map { ", then " + $0.title } ?? ""))
+            why("Until " + time(item.end) + after)
             countdown(to: item.end, data.now)
         case .free(let until):
             headline("Free")

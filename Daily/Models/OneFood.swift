@@ -281,10 +281,11 @@ enum OneFood {
 
     /// The ingredients a step names, with their amounts.
     static func mentioned(in step: String, ingredients: [String]) -> [String] {
-        let lower = step.lowercased()
+        // Whole words, so "boil" doesn't bring up the oil.
+        let said = Set(step.lowercased().split(whereSeparator: { !$0.isLetter }).map { Fridge.key(String($0)) })
         return ingredients.filter { line in
             let words = MealSwap.core(line).split(separator: " ").map(String.init)
-            return words.contains { $0.count > 2 && !filler.contains($0) && lower.contains($0) }
+            return words.contains { $0.count > 2 && !filler.contains($0) && said.contains(Fridge.key($0)) }
         }
     }
 

@@ -22,7 +22,8 @@ struct OneTrainingDaysPage: View {
 
     private func page(_ data: OneData) -> some View {
         let _ = changes
-        let times: [ClockTime?] = (0..<7).map { DayMix.training(on: $0) }
+        let mix = DayMix.load()
+        let times: [ClockTime?] = (0..<7).map { day in mix.training(on: day).map { ClockTime(minutes: $0) } }
         let count = times.filter { $0 != nil }.count
         return OnePage("Training days") {
             OneTitle("Your usual week")
@@ -132,10 +133,10 @@ private struct OneTrainingDaySheet: View {
     init(weekday: Int, onSave: @escaping (ClockTime?) -> Void) {
         self.weekday = weekday
         self.onSave = onSave
-        let now = DayMix.training(on: weekday)
+        let mix = DayMix.load()
         // A new day starts with the time of another one.
-        let other = (0..<7).compactMap { DayMix.training(on: $0) }.first
-        let start: ClockTime = now ?? other ?? MySchedule.gymStart
+        let minutes: Int? = mix.training(on: weekday) ?? (0..<7).compactMap { mix.training(on: $0) }.first
+        let start: ClockTime = minutes.map { ClockTime(minutes: $0) } ?? MySchedule.gymStart
         _isOn = State(initialValue: true)
         _time = State(initialValue: start.on(Date()))
     }

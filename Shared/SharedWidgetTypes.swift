@@ -68,6 +68,7 @@ struct SeeTripIntent: AppIntent {
 
     init() {}
 
+    @MainActor
     func perform() async throws -> some IntentResult {
         TripRequest.ask()
         return .result()
@@ -77,8 +78,13 @@ struct SeeTripIntent: AppIntent {
 /// Remembers for a minute that the app was opened to see a trip, so it can go straight to it.
 enum TripRequest {
     private static let key = "openTrip"
+    /// Posted too, because the app can already be on screen by the time the button's action runs.
+    static let asked = Notification.Name("daily.openTrip")
 
-    static func ask(at date: Date = Date()) { SharedStore.defaults.set(date, forKey: key) }
+    static func ask(at date: Date = Date()) {
+        SharedStore.defaults.set(date, forKey: key)
+        NotificationCenter.default.post(name: asked, object: nil)
+    }
 
     static func take(at date: Date = Date()) -> Bool {
         defer { SharedStore.defaults.removeObject(forKey: key) }

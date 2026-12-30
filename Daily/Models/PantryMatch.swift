@@ -27,6 +27,9 @@ enum PantryMatch {
         return isBasic(name) ? .have("You likely have it") : .missing
     }
 
+    /// How the note reads after cooking: "some used in turkey chili".
+    static let usedPrefix = "some used in "
+
     /// Cooking a recipe takes its ingredients down a step in the kitchen. Returns the way back.
     static func cooked(_ recipe: Recipe, stock: [FridgeItem], context: ModelContext) -> () -> Void {
         var before: [(item: FridgeItem, level: String, note: String)] = []
@@ -38,7 +41,7 @@ enum PantryMatch {
                   item.level == .plenty else { continue }
             before.append((item: item, level: item.levelRaw, note: item.note))
             item.level = .some
-            item.note = "some used in " + mid(recipe.name)
+            item.note = usedPrefix + mid(recipe.name)
         }
         return {
             for old in before where isAlive(old.item) {
@@ -63,10 +66,12 @@ enum PantryMatch {
     /// Kitchen items an ingredient could mean, the ones to use first at the front. The same name beats a
     /// rough match, and leftovers never count as an ingredient.
     static func matches(_ name: String, in stock: [FridgeItem], now: Date = .now) -> [FridgeItem] {
-        let raw = Fridge.sorted(stock.filter { !$0.isLeftover }, now: now)
+        let raw = stock.filter { !$0.isLeftover }
         let key = Fridge.key(name)
         let same = raw.filter { Fridge.key($0.name) == key }
-        return same.isEmpty ? raw.filter { Fridge.have(name, in: [$0.name]) } : same
+        let found = same.isEmpty ? raw.filter { Fridge.have(name, in: [$0.name]) } : same
+        // Sorting reads the calendar a lot, and this runs for every ingredient of every recipe.
+        return found.count > 1 ? Fridge.sorted(found, now: now) : found
     }
 
     /// False once a model was deleted, so Undo never touches one that's gone.
@@ -547,6 +552,7 @@ enum PantryMatch {
             item.useBy = before.useBy
             item.levelRaw = before.levelRaw
             item.checkedAt = before.checkedAt
+            item.note = before.note
         }
     }
 

@@ -93,8 +93,14 @@ struct OneEatingOutPage: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(score.map { "Your score " + String(format: "%.1f", $0) + ". About " + place.name } ?? "About " + place.name)
+            .accessibilityLabel(aboutLabel(place, score: score))
         }
+    }
+
+    private func aboutLabel(_ place: Restaurant, score: Double?) -> String {
+        guard let score else { return "About \(place.name)" }
+        let number = String(format: "%.1f", score)
+        return "Your score \(number). About \(place.name)"
     }
 
     // MARK: Adding one

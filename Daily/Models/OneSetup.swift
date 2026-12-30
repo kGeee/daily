@@ -18,6 +18,8 @@ enum OneSetup {
         var train: Int? = nil
 
         var isOff: Bool { out == nil && train == nil }
+        /// There and back, without the empty ones.
+        var ways: [CommuteMode] { [out, back].compactMap { $0 } }
     }
 
     /// The week as it's saved now, for running setup again.
@@ -115,6 +117,8 @@ enum OneSetup {
         var modes: [CommuteMode] = []
         var workStart = 9 * 60
         var workEnd = 17 * 60
+        /// False until there's a real shuttle to go by; its times are guessed from work then.
+        var knowsShuttle = false
         /// Ride lengths, stops and the rest that setup doesn't ask about.
         var details = SetupAnswers()
 
@@ -228,8 +232,10 @@ enum OneSetup {
         draft.saved = saved
         draft.days = saved.days
         draft.trainTime = saved.days.compactMap(\.train).first ?? draft.trainTime
-        let used: [CommuteMode] = saved.days.flatMap { [$0.out, $0.back] }.compactMap { $0 }
-        draft.modes = CommuteMode.allCases.filter { $0 != .remote && used.contains($0) }
+        // Ways you turned on in Commute settings count too, used this week or not.
+        let used: [CommuteMode] = saved.days.flatMap { $0.ways }
+        let on: [CommuteMode] = OneWeekMix.parse(modes: defaults.string(forKey: DayMix.modesKey) ?? "")
+        draft.modes = CommuteMode.allCases.filter { $0 != .remote && (used.contains($0) || on.contains($0)) }
         draft.workStart = saved.workStart ?? draft.workStart
         draft.workEnd = saved.workEnd ?? draft.workEnd
         draft.commute = !draft.modes.isEmpty && (defaults.object(forKey: OneThing.commuteKey) as? Bool ?? true)
@@ -238,6 +244,8 @@ enum OneSetup {
         draft.photo = defaults.bool(forKey: OneThing.photoKey)
         draft.photoWas = draft.photo
         draft.water = defaults.bool(forKey: OneThing.waterKey)
+        draft.knowsShuttle = defaults.object(forKey: Pref.shuttleOut) != nil
+            || saved.routines.values.contains { steps in steps.contains { $0.kind == .shuttle } }
         draft.details = Self.details(from: saved, defaults: defaults)
         return draft
     }
@@ -272,8 +280,13 @@ enum OneSetup {
             a.busLine = line(in: ride.title, fallback: "Bus")
         }
         if let ride = first(.bike) { a.bikeMinutes = ride.duration }
-        if let workout = first(.gym) { a.workoutLength = workout.duration }
-        if let go = steps.first(where: { $0.id == "go" && $0.duration > 0 }) { a.gymTravel = go.duration }
+        // Older routines say when a workout ends, not how long it is. Backwards, so the week's own come last and win.
+        for id in ids.reversed() {
+            let day = RoutineResolver.resolve(saved.routines[id] ?? [])
+            guard let workout = day.first(where: { $0.step.kind == .gym }) else { continue }
+            if let end = workout.end, end > workout.start { a.workoutLength = end - workout.start }
+            if let go = day.first(where: { $0.step.id == "go" }), go.start < workout.start { a.gymTravel = workout.start - go.start }
+        }
         return a
     }
 
@@ -301,13 +314,13 @@ enum OneSetup {
     static func answers(_ draft: Draft) -> SetupAnswers {
         var a = draft.details
         let days = draft.finalDays
-        let used: [CommuteMode] = days.flatMap { [$0.out, $0.back] }.compactMap { $0 }
+        let used: [CommuteMode] = days.flatMap { $0.ways }
         a.modes = CommuteMode.allCases.filter { used.contains($0) || (draft.commute && draft.modes.contains($0)) }
         // Setup saves nothing without a way to work, and the original shuttle week would stay.
         if a.modes.isEmpty { a.modes = [.remote] }
         a.workStart = draft.workStart
         a.workEnd = max(draft.workEnd, draft.workStart)
-        if draft.saved == nil {
+        if !draft.knowsShuttle {
             a.shuttleOut = a.workStart - a.shuttleRide - 10
             a.shuttleHome = a.workEnd
         }
@@ -415,7 +428,10 @@ enum OneSetup {
         if let saved = draft.saved {
             // What you already have is used again, with any changes you made to it.
             for id in saved.week + saved.types.map(\.id) {
-                let day = Self.day(from: saved.routines[id] ?? [])
+                let steps = saved.routines[id] ?? []
+                let day = Self.day(from: steps)
+                // An evening out isn't a plain ride home, and work hours nobody uses aren't the ones you just gave.
+                if steps.contains(where: { $0.kind == .hangout }) || (day.out != nil && saved.workStart == nil) { continue }
                 if !day.isOff, ids[day] == nil { ids[day] = id }
             }
             if let start = saved.workStart, let end = saved.workEnd, start != a.workStart || end != a.workEnd {
@@ -430,6 +446,7 @@ enum OneSetup {
         let wanted: [Day] = plain + trainingDays(in: days) + mixed
         for day in wanted { if let id = ids[day] { taken.insert(id) } }
 
+        let own = routines
         for day in wanted where ids[day] == nil {
             let base = baseID(for: day)
             var id = base
@@ -442,7 +459,7 @@ enum OneSetup {
             // This id may have meant another day until now.
             for (old, oldID) in ids where oldID == id { ids[old] = nil }
             ids[day] = id
-            routines[id] = steps(for: day, a)
+            routines[id] = draft.saved.flatMap { borrowed(for: day, from: $0, own, a) } ?? steps(for: day, a)
             let info = Self.info(for: day, id: id, a)
             if let index = types.firstIndex(where: { $0.id == id }) { types[index] = info } else { types.append(info) }
         }
@@ -456,6 +473,20 @@ enum OneSetup {
         }
         let dinner = draft.saved == nil ? dinnerTime(week.compactMap { routines[$0] }) : nil
         return Plan(types: types, routines: routines, week: week, days: days, dinner: dinner)
+    }
+
+    /// A new day put together from the ones you have, so it keeps your own rides, timetables and workout.
+    /// Nil when there's nothing to go by, or when it comes out as another day than you asked for.
+    private static func borrowed(for day: Day, from saved: Saved, _ routines: [String: [RoutineStep]],
+                                 _ a: SetupAnswers) -> [RoutineStep]? {
+        guard saved.workStart != nil, let out = day.out else { return nil }
+        let mix = OneWeekMix(types: saved.types, routines: routines, pattern: saved.week.joined(separator: ","),
+                             answers: a, savedModes: a.modes, times: Timetables.times)
+        var steps = mix.traveling(out: out, back: day.back ?? out, in: [])
+        if let train = day.train { steps = mix.withTraining(train, in: steps) }
+        guard Self.day(from: steps) == day, let work = steps.first(where: { $0.kind == .work }),
+              work.time == a.workStart else { return nil }
+        return steps
     }
 
     private static func baseID(for day: Day) -> String {
@@ -523,7 +554,8 @@ enum OneSetup {
         }
         if !timetables.isEmpty {
             let known = Set(timetables.map(\.id))
-            Timetables.save(timetables + Timetables.all.filter { !known.contains($0.id) })
+            let used = Set(plan.routines.values.flatMap { $0 }.compactMap { $0.timetableID })
+            Timetables.save(timetables + Timetables.all.filter { !known.contains($0.id) && used.contains($0.id) })
         }
         DayTypes.save(plan.types)
         for (id, steps) in plan.routines {
@@ -536,7 +568,10 @@ enum OneSetup {
         }
         // `DayMix` remembers how you went home before training moved it; a new week makes that out of date.
         if plan.days != draft.saved?.days { defaults.removeObject(forKey: DayMix.backsKey) }
-        if draft.commute, !draft.modes.isEmpty { DayMix.setModes(draft.modes, defaults: defaults) }
+        // Written straight: `DayMix.setModes` would also move days it reads another way than this does.
+        if draft.commute, !draft.modes.isEmpty {
+            defaults.set(draft.modes.map { $0.rawValue }.joined(separator: ","), forKey: DayMix.modesKey)
+        }
         defaults.set(draft.commute, forKey: OneThing.commuteKey)
         defaults.set(draft.water, forKey: OneThing.waterKey)
         defaults.set(draft.photo, forKey: OneThing.photoKey)
@@ -668,7 +703,7 @@ enum OneSettingsWords {
 
     /// "Shuttle and train", from the rides in your week.
     static func commute(_ days: [OneSetup.Day]) -> String {
-        let used: [CommuteMode] = days.flatMap { [$0.out, $0.back] }.compactMap { $0 }
+        let used: [CommuteMode] = days.flatMap { $0.ways }
         let modes = CommuteMode.allCases.filter { $0 != .remote && used.contains($0) }.map { OneSetup.word($0) }
         guard let first = modes.first else { return used.isEmpty ? "No commute" : "You work at home" }
         return list([first] + modes.dropFirst().map { $0.lowercased() })

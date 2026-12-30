@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 /// Your week without kinds of day: which days you train, and how you travel there and back. The app still
 /// keeps kinds of day underneath; this finds or makes the one that fits, so nobody has to pick a "gym day".
@@ -82,6 +83,7 @@ enum DayMix {
                         defaults: UserDefaults = .standard) -> String {
         let before = load(defaults: defaults)
         var after = before
+        tidy(&after, keeping: id)
         let found = after.dayType(out: out, back: back, from: id)
         save(after, was: before, defaults: defaults)
         return found
@@ -156,11 +158,32 @@ enum DayMix {
     private static func change(_ defaults: UserDefaults, _ edit: (inout OneWeekMix) -> Void) {
         let before = load(defaults: defaults)
         var after = before
+        tidy(&after)
         edit(&after)
         save(after, was: before, defaults: defaults)
     }
 
+    /// Drops kinds of day this made earlier that no weekday or date uses any more, so they don't pile up.
+    private static func tidy(_ mix: inout OneWeekMix, keeping id: String? = nil) {
+        // Without an answer from the database, leave everything.
+        guard let dates = typesOnDates() else { return }
+        mix.onDates = dates
+        mix.dropUnused(keeping: id)
+    }
+
+    /// The kinds of day picked for single dates.
+    private static func typesOnDates() -> Set<String>? {
+        let context = ModelContext(DataStore.shared)
+        return withExtendedLifetime(context) { () -> Set<String>? in
+            guard let rows = try? context.fetch(FetchDescriptor<DayTypeOverride>()) else { return nil }
+            return Set(rows.map(\.typeRaw))
+        }
+    }
+
     private static func save(_ mix: OneWeekMix, was before: OneWeekMix, defaults: UserDefaults) {
+        for info in before.types where !mix.types.contains(where: { $0.id == info.id }) {
+            if let type = DayType(rawValue: info.id) { Routines.reset(type) }
+        }
         if mix.types != before.types { DayTypes.save(mix.types) }
         // Only the ones that changed, so untouched built-in routines keep following your settings.
         for info in mix.types {
@@ -321,6 +344,8 @@ struct OneWeekMix {
     var backs: [Int: CommuteMode]
     /// Ways of travelling whose times you typed in.
     var known: Set<CommuteMode> = []
+    /// Kinds of day also picked for single dates: changing a weekday mustn't change those.
+    var onDates: Set<String> = []
     var times: (String) -> [Int]
 
     static let madePrefix = "mix-"
@@ -462,6 +487,7 @@ struct OneWeekMix {
 
     mutating func setModes(_ modes: [CommuteMode]) {
         savedModes = modes
+        backs = backs.filter { $0.value == .remote || modes.contains($0.value) }
         let first = modes.first { $0 != .remote } ?? .remote
         for weekday in 0..<7 {
             guard let day = travel(on: weekday) else { continue }
@@ -485,6 +511,8 @@ struct OneWeekMix {
         var works: Bool
         var out: CommuteMode?
         var back: CommuteMode?
+        /// When you set off, so an early shuttle isn't swapped for a late one.
+        var leaves: Int?
         var training: Int?
         var others: [String]
     }
@@ -496,17 +524,36 @@ struct OneWeekMix {
             if step.kind == .work || step.kind == .gym { return false }
             return day == nil || !step.kind.isTransit
         }
-        return Signature(works: day != nil, out: day?.out, back: day?.back, training: training(in: steps)?.start,
+        let first = day == nil ? nil : OneDayParts(steps).out.first
+        let leaves = first.flatMap { span($0.id, in: steps)?.start }
+        return Signature(works: day != nil, out: day?.out, back: day?.back, leaves: leaves,
+                         training: training(in: steps)?.start,
                          others: others.map { $0.title.lowercased() })
     }
 
     private func find(_ steps: [RoutineStep]) -> String? {
         let wanted = signature(of: steps)
+        var best: String?
+        var most = -1
         for id in pattern + types.map(\.id) {
-            guard types.contains(where: { $0.id == id }), let have = routines[id] else { continue }
-            if signature(of: have) == wanted { return id }
+            guard types.contains(where: { $0.id == id }), let have = routines[id], signature(of: have) == wanted else { continue }
+            // If more than one fits, the one with the most steps exactly like these.
+            let same = steps.filter { have.contains($0) }.count
+            if same > most {
+                best = id
+                most = same
+            }
         }
-        return nil
+        return best
+    }
+
+    /// Removes the ones this made that are no longer on a weekday or a date.
+    mutating func dropUnused(keeping id: String?) {
+        let gone = types.map(\.id).filter {
+            $0.hasPrefix(Self.madePrefix) && $0 != id && !pattern.contains($0) && !onDates.contains($0)
+        }
+        types.removeAll { gone.contains($0.id) }
+        for id in gone { routines[id] = nil }
     }
 
     private mutating func add(_ steps: [RoutineStep]) -> String {
@@ -520,18 +567,18 @@ struct OneWeekMix {
     }
 
     private mutating func assign(_ made: [RoutineStep], to weekday: Int) {
+        let steps = Self.withOwnIDs(made)
+        if !steps.isEmpty, let id = find(steps) {
+            pattern[weekday] = id
+            return
+        }
         guard made.contains(where: { !$0.kind.isTransit }) else {
             pattern[weekday] = DayPlanner.off
             return
         }
-        let steps = Self.withOwnIDs(made)
-        if let id = find(steps) {
-            pattern[weekday] = id
-            return
-        }
         // One this made earlier for this weekday alone can change; any other gets copied.
         let current = pattern[weekday]
-        if current.hasPrefix(Self.madePrefix), pattern.filter({ $0 == current }).count == 1,
+        if current.hasPrefix(Self.madePrefix), !onDates.contains(current), pattern.filter({ $0 == current }).count == 1,
            let index = types.firstIndex(where: { $0.id == current }) {
             types[index] = info(id: current, for: steps)
             routines[current] = steps
@@ -597,7 +644,13 @@ struct OneWeekMix {
         var day = OneDayParts(steps)
         let usual = trainingDefaults
         let old = training(in: steps)
+        if day.work == nil, let old, let last = day.go.last, let there = span(last.id, in: steps)?.end, old.start - there > 30 {
+            // A ride that's over long before isn't the way to training.
+            day.early += day.go
+            day.go = []
+        }
         let oldGo = day.go, oldGym = day.gym, oldBack = day.back
+        let oldEarly: [RoutineStep] = day.place == .evening ? day.early : []
         let travelTime: Int
         if let old, let first = oldGo.first.flatMap({ span($0.id, in: steps) }) {
             travelTime = max(old.start - first.start, 0)
@@ -606,6 +659,8 @@ struct OneWeekMix {
         }
         let wasEvening = day.place == .evening && day.work != nil
         let out = Self.mode(of: day.out)
+        let usualWay = usualBack ?? travel(in: steps)?.back ?? .remote
+        let atHome = out == nil && usualWay == .remote
         day.removeGym()
 
         if wasEvening, day.after.isEmpty {
@@ -614,9 +669,12 @@ struct OneWeekMix {
                 // The shuttle is what training replaced, so it comes back.
                 home = out == .shuttle ? .shuttle : Self.mode(of: oldBack)
             }
-            let found = backSteps(out == nil ? .remote : (home ?? .remote))
+            let found = backSteps(atHome ? .remote : (home ?? .remote))
             day.back = found.steps
             day.workEnd = found.workEnd
+        } else if wasEvening, let old, let end = day.workEnd, end >= old.start - travelTime {
+            // Work stopped early to train.
+            day.workEnd = max(end, usualWorkEnd)
         }
         guard let time else { return day.compose() }
 
@@ -635,7 +693,23 @@ struct OneWeekMix {
         guard let work = day.work, let start = span(work.id, in: day.compose())?.start else {
             day.place = .evening
             day.go = Self.go(oldGo, leaving: time - travelTime, minutes: travelTime)
-            day.back = Self.following(day.back)
+            if oldGym == nil {
+                // In between what's already on that day.
+                let rest: [RoutineStep] = day.after + day.back
+                let resolved = RoutineResolver.resolve(rest, timesFor: times)
+                let cut = resolved.firstIndex(where: { $0.start >= time }) ?? rest.count
+                day.early = Array(rest[..<cut])
+                day.after = Array(rest[cut...])
+                day.back = []
+            } else {
+                day.early = oldEarly
+                day.after = Array(day.after.dropFirst(oldEarly.count))
+                if day.after.isEmpty {
+                    day.back = Self.following(day.back)
+                } else {
+                    day.after = Self.following(day.after)
+                }
+            }
             return day.compose()
         }
         let lastWork = day.moreWork ?? work
@@ -653,21 +727,35 @@ struct OneWeekMix {
             day.moreWork = later
             day.work?.endTime = time
             day.place = .midday
+        } else if var later = day.moreWork, time + length + 60 <= end {
+            // The day already has a break in it: train in that, or over the second stretch of work.
+            let firstEnd = span(work.id, in: day.compose())?.end ?? time
+            if time < firstEnd {
+                day.work?.endTime = time
+            } else {
+                day.early = day.middle
+                day.middle = []
+            }
+            if later.timing == .fixed, time < later.time {
+                later.time = max(later.time, time + length)
+                day.moreWork = later
+            }
+            day.place = .midday
         } else {
             let leave = time - travelTime
             day.place = .evening
             day.workEnd = max(min(end, leave), start)
-            if out == nil {
-                day.back = []
-            } else {
+            day.early = oldEarly
+            day.after = Array(day.after.dropFirst(oldEarly.count))
+            if !oldGo.isEmpty || !atHome {
                 day.go = Self.go(oldGo.isEmpty ? usual.go : oldGo, leaving: leave, minutes: travelTime)
-                if !day.after.isEmpty {
-                    day.after = Self.following(day.after)
-                } else if wasEvening, Self.mode(of: oldBack) != .shuttle {
-                    day.back = Self.following(oldBack)
-                } else {
-                    day.back = homeAfterTraining(day.back, out: out, ends: time + length)
-                }
+            }
+            if !day.after.isEmpty {
+                day.after = Self.following(day.after)
+            } else if wasEvening, atHome || Self.mode(of: oldBack) != .shuttle {
+                day.back = Self.following(oldBack)
+            } else {
+                day.back = homeAfterTraining(day.back, out: out, ends: time + length)
             }
         }
         return day.compose()
@@ -682,6 +770,8 @@ struct OneWeekMix {
         }
         var day = OneDayParts(steps)
         let trained = training(in: steps)
+        // When the last thing before the way home is over.
+        let ends = (day.after.last ?? day.gym).flatMap { span($0.id, in: steps)?.end }
         if now.out != out {
             day.out = day.out.filter { !$0.kind.isTransit } + outSteps(out)
         }
@@ -693,8 +783,8 @@ struct OneWeekMix {
                 day.workEnd = found.workEnd
             } else if back == .remote {
                 day.back = []
-            } else if back == .shuttle, day.after.isEmpty, let trained {
-                day.back = homeAfterTraining(backSteps(.shuttle).steps, out: leaves, ends: trained.end)
+            } else if back == .shuttle, let ends {
+                day.back = homeAfterTraining(backSteps(.shuttle).steps, out: leaves, ends: ends)
             } else {
                 day.back = afterSteps(back, out: leaves)
             }
@@ -708,6 +798,11 @@ struct OneWeekMix {
                 day.go = Self.go(usual.go, leaving: leave, minutes: usual.travel)
                 if let work = day.work, let end = day.workEnd { day.workEnd = max(min(end, leave), work.time) }
             }
+        }
+        // Training that followed another step stays at its time when that step changes.
+        if let trained, training(in: day.compose())?.start != trained.start {
+            day.gym?.timing = .fixed
+            day.gym?.time = trained.start
         }
         return day.compose()
     }
@@ -876,9 +971,11 @@ struct OneWeekMix {
         known.contains(mode) || !rides(mode, out: true).isEmpty || !rides(mode, out: false).isEmpty
     }
 
-    /// False for a shuttle that has left before you finish training.
+    /// False for a shuttle that has left before you finish training, or an evening out.
     func leavesInTime(_ mode: CommuteMode, in steps: [RoutineStep]) -> Bool {
-        guard mode == .shuttle, OneDayParts(steps).place == .evening, let ends = training(in: steps)?.end else { return true }
+        let day = OneDayParts(steps)
+        guard mode == .shuttle, day.follows, let last = day.after.last ?? day.gym,
+              let ends = span(last.id, in: steps)?.end else { return true }
         return shuttleHome >= ends
     }
 
@@ -894,19 +991,18 @@ struct OneWeekMix {
     }
 
     mutating func setShuttle(out: Int, home: Int, ride: Int) {
-        let before = shuttleTimes.home
+        // Work ends when the shuttle leaves, on days it did before.
+        for (id, steps) in routines {
+            var day = OneDayParts(steps)
+            guard !day.follows, let end = day.workEnd, Self.mode(of: day.back) == .shuttle,
+                  day.back.contains(where: { $0.kind == .shuttle && $0.timing == .fixed && $0.time == end }) else { continue }
+            day.workEnd = home
+            routines[id] = day.compose()
+        }
         edit(.shuttle) { step, isOut in
             guard step.timing == .fixed else { return }
             step.time = isOut ? out : home
             step.duration = ride
-        }
-        // Work ends when the shuttle leaves, on days it did before.
-        guard let oldHome = before else { return }
-        for (id, steps) in routines {
-            var day = OneDayParts(steps)
-            guard !day.follows, day.workEnd == oldHome, Self.mode(of: day.back) == .shuttle else { continue }
-            day.workEnd = home
-            routines[id] = day.compose()
         }
     }
 
@@ -920,16 +1016,17 @@ struct OneWeekMix {
         }
     }
 
+    /// Changes the ride itself on every trip that goes this way; other legs keep their own times.
     private mutating func edit(_ mode: CommuteMode, _ change: (inout RoutineStep, Bool) -> Void) {
         let kinds = Self.kinds(of: mode)
+        func ride(_ steps: [RoutineStep]) -> Int? {
+            guard Self.mode(of: steps) == mode else { return nil }
+            return steps.firstIndex { kinds.contains($0.kind) && $0.duration > 0 } ?? steps.firstIndex { kinds.contains($0.kind) }
+        }
         for (id, steps) in routines {
             var day = OneDayParts(steps)
-            if Self.mode(of: day.out) == mode {
-                for index in day.out.indices where kinds.contains(day.out[index].kind) { change(&day.out[index], true) }
-            }
-            if Self.mode(of: day.back) == mode {
-                for index in day.back.indices where kinds.contains(day.back[index].kind) { change(&day.back[index], false) }
-            }
+            if let index = ride(day.out) { change(&day.out[index], true) }
+            if let index = ride(day.back) { change(&day.back[index], false) }
             routines[id] = day.compose()
         }
     }

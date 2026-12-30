@@ -88,20 +88,23 @@ enum NowActivity {
         }
         if let current = state.current {
             return NowAttributes.ContentState(
-                itemID: current.id, title: current.title, subtitle: current.subtitle,
+                itemID: current.id, title: clip(current.title), subtitle: clip(current.subtitle),
                 symbol: current.symbol, category: current.category,
                 start: current.start, end: NowPlan.end(of: current), isUpcoming: false,
-                nextTitle: state.next?.title, nextSymbol: state.next?.symbol, nextStart: state.next?.start)
+                nextTitle: state.next.map { clip($0.title) }, nextSymbol: state.next?.symbol, nextStart: state.next?.start)
         }
         if let next = state.next, next.start.timeIntervalSince(date) <= NowPlan.upcomingWindow {
             return NowAttributes.ContentState(
-                itemID: next.id, title: next.title, subtitle: next.subtitle,
+                itemID: next.id, title: clip(next.title), subtitle: clip(next.subtitle),
                 symbol: next.symbol, category: next.category,
                 start: next.start.addingTimeInterval(-NowPlan.upcomingWindow), end: next.start, isUpcoming: true,
                 nextTitle: nil, nextSymbol: nil, nextStart: nil)
         }
         return nil
     }
+
+    /// A long note would push the card past the 4 KB a Live Activity may hold, and it wouldn't show at all.
+    private static func clip(_ text: String) -> String { String(text.prefix(160)) }
 
     private static func gymContent(_ gym: GymLive, rest: GymRest?, at date: Date) -> NowAttributes.ContentState {
         let card = GymCard(live: gym, rest: rest, at: date)

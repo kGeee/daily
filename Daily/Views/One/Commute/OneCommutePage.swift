@@ -83,12 +83,15 @@ struct OneCommutePage: View {
     private func nextRide(_ data: OneData, mix: OneWeekMix) -> Ride? {
         let cal = Calendar.current
         let today = cal.startOfDay(for: data.now)
+        // By the clock, so a day when the clocks change isn't an hour off.
+        let clock = cal.dateComponents([.hour, .minute], from: data.now)
+        let nowMinute = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
         for offset in 0..<7 {
             guard let day = cal.date(byAdding: .day, value: offset, to: today),
                   let type = data.planner.type(for: day) else { continue }
             let steps = mix.routines[type.rawValue] ?? []
             let overrides = Routines.overrides(for: DayKey.of(day))
-            let minute = Int((data.now.timeIntervalSince(day) / 60).rounded(.down))
+            let minute = nowMinute - offset * 1440
             let done = Set(steps.map(\.id).filter { data.isChecked($0, on: day) })
             let trips = OneCommute.trips(for: steps, overrides: overrides, timesFor: mix.times)
             if let trip = OneCommute.current(in: trips, at: minute, done: done) {
@@ -253,11 +256,23 @@ struct OneCommutePage: View {
         if let row = data.planner.overrides.first(where: { $0.dayKey == key }) {
             let before = row.typeRaw
             row.typeRaw = id
-            return { row.typeRaw = before }
+            try? context.save()
+            return {
+                // It may have been removed since, as a duplicate.
+                guard !row.isDeleted, row.modelContext != nil else { return }
+                row.typeRaw = before
+                try? context.save()
+            }
         }
         let row = DayTypeOverride(dayKey: key, typeRaw: id)
         context.insert(row)
-        return { context.delete(row) }
+        // Saved right away: `DayMix` looks here before it drops kinds of day nothing uses.
+        try? context.save()
+        return {
+            guard !row.isDeleted, row.modelContext != nil else { return }
+            context.delete(row)
+            try? context.save()
+        }
     }
 
     // MARK: Switches

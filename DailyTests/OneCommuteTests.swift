@@ -244,6 +244,85 @@ final class OneWeekMixTests: XCTestCase {
         XCTAssertEqual(mix.dayType(out: .train, back: .train, from: "shuttle"), "caltrain")
     }
 
+    /// The three usual kinds of day and one made by hand.
+    private func week(own: [RoutineStep], _ pattern: String) -> OneWeekMix {
+        let info = DayTypeInfo(id: "own", name: "Own", short: "Own", color: .general)
+        return OneWeekMix(types: Array(DayTypes.builtIns.prefix(3)) + [info],
+                          routines: ["shuttle": Sample.shuttle, "gym": Sample.gym, "caltrain": Sample.caltrain, "own": own],
+                          pattern: pattern, times: Sample.times)
+    }
+
+    func testTrainingFitsBetweenYourOwnPlans() {
+        let own: [RoutineStep] = [
+            RoutineStep(id: "market", title: "Market", kind: .other, time: 540, duration: 60, isDeparture: false),
+            RoutineStep(id: "back", title: "Drive home", kind: .drive, timing: .afterPrevious, duration: 20)
+        ]
+        var mix = week(own: own, "shuttle,gym,gym,shuttle,caltrain,own")
+        mix.setTraining(900, on: 5)
+        XCTAssertEqual(mix.steps(on: 5)?.map(\.id), ["market", "back", "gym"])
+        XCTAssertEqual(mix.training(on: 5), 900)
+        mix.setTraining(nil, on: 5)
+        XCTAssertEqual(mix.pattern[5], "own")
+    }
+
+    func testTrainingInALunchBreakKeepsTheAfternoon() {
+        let own: [RoutineStep] = [
+            Sample.shuttleOut,
+            RoutineStep(id: "work", title: "Work", kind: .work, time: 510, endTime: 720, isDeparture: false),
+            RoutineStep(id: "lunch", title: "Lunch out", kind: .other, time: 720, duration: 60, isDeparture: false),
+            RoutineStep(id: "work-2", title: "Work", kind: .work, time: 780, endTime: 960, isDeparture: false),
+            Sample.shuttle[2]
+        ]
+        var mix = week(own: own, "own,gym,gym,shuttle,caltrain")
+        mix.setTraining(720, on: 0)
+        let steps = mix.steps(on: 0) ?? []
+        XCTAssertEqual(steps.map(\.id), ["out", "work", "lunch", "gym", "work-2", "home"])
+        XCTAssertEqual(steps.first { $0.id == "work-2" }?.time, 805)
+        XCTAssertEqual(steps.first { $0.id == "work-2" }?.endTime, 960)
+    }
+
+    func testTrainingKeepsItsTimeWhenTheWayThereGoes() {
+        var own = Sample.gym
+        own[2].duration = 30
+        own[3].timing = .afterPrevious
+        own[3].endTime = nil
+        own[3].duration = 85
+        var mix = week(own: own, "shuttle,own,gym,shuttle,caltrain")
+        XCTAssertEqual(mix.training(on: 1), 930)
+        mix.setTravel(out: .remote, back: .train, on: 1)
+        XCTAssertEqual(mix.steps(on: 1)?.map(\.id), ["work", "gym", "home"])
+        XCTAssertEqual(mix.training(on: 1), 930)
+    }
+
+    func testALateShuttleComesBackLate() {
+        var own = Sample.shuttle
+        own[0].time = 525
+        own[1].time = 570
+        own[1].endTime = 1050
+        own[2].time = 1050
+        var mix = week(own: own, "shuttle,own,gym,shuttle,shuttle")
+        mix.setTraining(930, on: 1)
+        XCTAssertEqual(mix.steps(on: 1)?.first?.time, 525)
+        mix.setTraining(nil, on: 1)
+        XCTAssertEqual(mix.pattern[1], "own")
+    }
+
+    func testDaysPickedForADateStayAndOthersAreDropped() {
+        var mix = Sample.week()
+        mix.setTraining(1080, on: 4)
+        XCTAssertEqual(mix.pattern[4], "mix-1")
+        mix.onDates = ["mix-1"]
+        mix.setTraining(1110, on: 4)
+        XCTAssertEqual(mix.pattern[4], "mix-2")
+        XCTAssertEqual(mix.training(in: mix.routines["mix-1"] ?? [])?.start, 1080)
+        mix.dropUnused(keeping: nil)
+        XCTAssertEqual(mix.types.count, 5, "A date still uses it")
+        mix.onDates = []
+        mix.dropUnused(keeping: nil)
+        XCTAssertEqual(mix.types.map(\.id), ["shuttle", "gym", "caltrain", "mix-2"])
+        XCTAssertNil(mix.routines["mix-1"])
+    }
+
     func testShuttleTimesAndWalk() {
         var mix = Sample.week()
         mix.setShuttle(out: 480, home: 990, ride: 40)

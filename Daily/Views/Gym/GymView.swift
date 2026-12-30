@@ -22,7 +22,7 @@ struct GymView: View {
     var body: some View {
         Group {
             if let active {
-                ActiveWorkoutView(session: active) { done in finished = done }
+                ActiveWorkoutView(session: active, onFinish: { done in finished = done })
                     .id(active.date)
             } else {
                 home

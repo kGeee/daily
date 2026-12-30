@@ -237,6 +237,47 @@ final class OneSetupTests: XCTestCase {
         XCTAssertEqual(later.routines["gym"]?.first { $0.id == "go" }?.time, 18 * 60 - 15)
     }
 
+    /// From the original kinds of day, where the workout has an end instead of a length.
+    func testMovingTrainingKeepsYourTrains() {
+        defaults.set(true, forKey: Setup.doneKey)
+        var draft = OneSetup.draft()
+        XCTAssertEqual(draft.trainTime, 15 * 60 + 30)
+        draft.setTrainTime(17 * 60)
+        let plan = OneSetup.plan(draft)
+        XCTAssertEqual(plan.week, ["shuttle", "gym", "gym", "shuttle", "caltrain", "off", "off"])
+        let steps = plan.routines["gym"] ?? []
+        XCTAssertEqual(steps.map(\.id), ["out", "work", "go", "gym", "home"])
+        XCTAssertEqual(steps.first { $0.id == "go" }?.time, 16 * 60 + 30, "Still half an hour to get there")
+        XCTAssertEqual(steps.first { $0.id == "gym" }?.duration, 85)
+        XCTAssertEqual(steps.last?.timetableID, Timetable.fromSunnyvale)
+    }
+
+    func testFinishingAgainLeavesYourOwnDaysAlone() {
+        OneSetup.apply(shuttleWeek())
+        let before = defaults.string(forKey: OneSetup.patternKey)
+        var steps = Array(Routines.steps(for: .shuttle).prefix(2))
+        steps.append(RoutineStep(id: "bus", title: "Bus to the climbing gym", kind: .bus, time: 1020, duration: 20))
+        steps.append(RoutineStep(id: "climb", title: "Climbing", kind: .hangout, timing: .afterPrevious, duration: 90))
+        steps.append(RoutineStep(id: "home", title: "Ride home", kind: .drive, timing: .afterPrevious, duration: 25))
+        Routines.save(steps, for: .shuttle)
+        OneSetup.apply(OneSetup.draft())
+        XCTAssertEqual(defaults.string(forKey: OneSetup.patternKey), before)
+        XCTAssertEqual(Routines.steps(for: .shuttle), steps)
+    }
+
+    func testNoCommuteThenTrainingReadsBackInTheWeek() {
+        var draft = OneSetup.Draft()
+        draft.toggleTraining(1)
+        draft.commute = false
+        OneSetup.apply(draft)
+        XCTAssertEqual(DayMix.training(on: 1), ClockTime(17, 30))
+        XCTAssertNil(DayMix.training(on: 0))
+        XCTAssertNil(DayMix.travel(on: 1))
+        XCTAssertFalse(defaults.bool(forKey: OneThing.commuteKey))
+        let planner = DayPlanner(pattern: defaults.string(forKey: OneSetup.patternKey) ?? "", overrides: [])
+        XCTAssertEqual(planner.blocks(for: day(1), lunchNote: nil, dinnerNote: nil).map(\.id), ["wake", "lunch", "gym", "dinner", "wind"])
+    }
+
     func testSwitchingCommuteOffLaterKeepsWork() {
         var first = OneSetup.Draft()
         first.toggle(.drive)

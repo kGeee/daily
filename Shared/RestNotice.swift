@@ -13,7 +13,7 @@ enum RestNotice {
         let seconds = rest.end.timeIntervalSince(now)
         guard !rest.isPaused, seconds >= 1 else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Rest's up"
+        content.title = "Rest’s up"
         content.body = rest.next.isEmpty ? "Time for your next set." : "Next: \(rest.next)"
         content.sound = .default
         let request = UNNotificationRequest(identifier: NowActivity.restNotificationID, content: content,

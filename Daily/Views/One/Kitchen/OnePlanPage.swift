@@ -134,9 +134,10 @@ struct OnePlanPage: View {
     @ViewBuilder
     private func dinnersFooter(_ days: [Date], _ dishes: [OnePlan.Dish], _ data: OneData) -> some View {
         let empty = OnePlan.emptyDinners(in: days, data: data)
-        let choices = candidates(for: empty, days, data)
-        if !empty.isEmpty, !choices.isEmpty {
-            Button { fill(empty, choices, days, data) } label: {
+        // Ranking the recipes is slow, so it waits for the tap.
+        let hasChoices = data.recipes.contains { $0.feelingRaw != "disliked" && ($0.slot == .dinner || $0.slot == .lunch) }
+        if !empty.isEmpty, hasChoices {
+            Button { fill(empty, candidates(for: empty, days, data), days, data) } label: {
                 Label(empty.count == 1 ? "Fill the empty dinner" : "Fill the \(empty.count) empty dinners",
                       systemImage: "sparkles")
             }
@@ -423,7 +424,8 @@ private struct OnePickDinnerSheet: View {
                 } else if data.recipes.isEmpty {
                     OneNote("Save a recipe and it shows up here.")
                 } else {
-                    OneNote("No recipe with that name.")
+                    OneNote(search.isEmpty ? "None of your recipes are lunches or dinners."
+                            : "No recipe with that name.")
                 }
                 OneCard {
                     otherRow("Eating out", symbol: "mappin.and.ellipse", title: MealPlan.eatOut)

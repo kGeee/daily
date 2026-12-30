@@ -133,7 +133,7 @@ struct OneRecipePage: View {
         let all = (try? context.fetch(FetchDescriptor<GroceryItem>())) ?? []
         let added = all.filter { $0.createdAt >= start }
         toast = OneToast(count == 1 ? "1 thing added to your list" : "\(count) things added to your list") {
-            for item in added { context.delete(item) }
+            for item in added where PantryMatch.isAlive(item) { context.delete(item) }
         }
     }
 

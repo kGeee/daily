@@ -230,6 +230,8 @@ private struct OneCheckStack: View {
     let answer: (PantryMatch.Check, Bool) -> Void
 
     @GestureState private var drag: CGFloat = 0
+    /// Stays true for a moment after a swipe, so the button under the finger doesn't answer too.
+    @State private var swiping = false
 
     var body: some View {
         let behind = min(checks.count - 1, 2)
@@ -258,6 +260,23 @@ private struct OneCheckStack: View {
                     .transition(.opacity)
             }
         }
+        // Out here, because the card itself is replaced after each answer.
+        .onChange(of: drag) { _, now in moved(now) }
+    }
+
+    private func moved(_ distance: CGFloat) {
+        if distance != 0 {
+            swiping = true
+        } else {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(150))
+                swiping = false
+            }
+        }
+    }
+
+    private func tap(_ check: PantryMatch.Check, _ yes: Bool) {
+        if !swiping { answer(check, yes) }
     }
 
     private func layer(_ depth: Int) -> some View {
@@ -285,8 +304,8 @@ private struct OneCheckStack: View {
                 .padding(.top, 20)
                 .padding(.bottom, 16)
             HStack(spacing: 10) {
-                choice("No, buy it", fill: Palette.card2, ink: Palette.ink) { answer(check, false) }
-                choice("Yes, have it", fill: Palette.foodTint, ink: Palette.foodText) { answer(check, true) }
+                choice("No, buy it", fill: Palette.card2, ink: Palette.ink) { tap(check, false) }
+                choice("Yes, have it", fill: Palette.foodTint, ink: Palette.foodText) { tap(check, true) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)

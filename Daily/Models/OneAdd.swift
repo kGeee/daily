@@ -474,8 +474,11 @@ enum OneAdd {
 
     private static func eventKind(_ text: String) -> EventKind {
         let all = Set(words(text))
-        if !all.isDisjoint(with: ["gym", "workout", "training", "yoga", "pilates", "run", "swim", "climbing", "tennis", "soccer"]) { return .gym }
-        if !all.isDisjoint(with: ["flight", "airport", "drive", "uber", "train"]) { return .commute }
+        let training: Set<String> = ["gym", "workout", "training", "yoga", "pilates", "run", "swim", "climbing", "tennis", "soccer"]
+        let travel: Set<String> = ["flight", "airport", "drive", "uber", "train"]
+        if all.contains("errands") || all.contains("errand") { return .general }
+        if !all.isDisjoint(with: training) { return .gym }
+        if !all.isDisjoint(with: travel) { return .commute }
         return .general
     }
 
@@ -489,7 +492,7 @@ enum OneAdd {
     }
 
     private static func takeSlot(from text: inout String) -> MealSlot? {
-        var found = take(#"^\s*(breakfast|lunch|dinner|snack)\s*[:–-]\s*"#, from: &text)
+        var found = take(#"^\s*(breakfast|lunch|dinner|snack)\s*[–:-]\s*"#, from: &text)
         if found == nil {
             found = take(#"\s+(?:for|as)\s+(?:a\s+|an\s+|my\s+)?(breakfast|lunch|dinner|snack)\b"#, from: &text)
         }

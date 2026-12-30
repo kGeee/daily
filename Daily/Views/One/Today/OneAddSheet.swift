@@ -314,6 +314,7 @@ struct OneAddSheet: View {
     private func workoutTap(_ data: OneData) -> some View {
         if let open = data.openSession {
             tap("Back to your workout", detail: open.templateName, lead: { workoutIcon }) {
+                NotificationCenter.default.post(name: .oneOpenWorkout, object: nil)
                 shell?.tab = .gym
                 dismiss()
             }

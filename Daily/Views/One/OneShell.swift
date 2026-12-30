@@ -186,6 +186,7 @@ struct OneTodayTab: View {
         .navigationDestination(isPresented: $showTrip) { OneCommutePage() }
         .onAppear(perform: openTrip)
         .onChange(of: scenePhase) { _, phase in if phase == .active { openTrip() } }
+        .onReceive(NotificationCenter.default.publisher(for: TripRequest.asked)) { _ in openTrip() }
     }
 
     private func openTrip() {

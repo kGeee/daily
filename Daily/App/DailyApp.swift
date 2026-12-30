@@ -164,6 +164,8 @@ struct AppLifecycle: ViewModifier {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 appBecameActive()
+                // After "Erase everything", start over instead of showing the sample week.
+                if Setup.needsSetup() { showSetup = true }
                 Task { await refreshReminders() }
             } else if phase == .background {
                 refreshWidgets()

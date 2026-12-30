@@ -97,7 +97,11 @@ struct OneDataPage: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result {
                 pendingRestore = url
-                askRestore = true
+                // The question waits for the file picker to leave the screen, or it wouldn't show.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    askRestore = true
+                }
             }
         }
         .confirmationDialog("Replace everything with this backup?", isPresented: $askRestore, titleVisibility: .visible) {

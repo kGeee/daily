@@ -114,7 +114,7 @@ struct MoveDetailView: View {
                 ChoiceChip(title: "Slow motion", symbol: "tortoise.fill", isOn: isSlow, tint: Palette.gym) { isSlow.toggle() }
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(move.cues, id: \.self) { cue in
-                        Text(cue)
+                        Text(OneTrain.curly(cue))
                             .font(.daily(.body))
                             .foregroundStyle(Palette.ink)
                     }

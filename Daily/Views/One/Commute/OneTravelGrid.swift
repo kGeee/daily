@@ -147,6 +147,7 @@ struct OneTravelGrid: View {
             out = mode
             home = mode
         }
+        guard now?.out != out || now?.back != home else { return }
         let undo = DayMix.undoable { DayMix.setTravel(out: out, back: home, on: day) }
         toast = OneToast(Calendar.current.weekdaySymbols[(day + 1) % 7] + " changed", undo: undo)
     }

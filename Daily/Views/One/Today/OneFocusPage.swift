@@ -31,13 +31,16 @@ struct OneFocusPage: View {
                     try? await Task.sleep(for: .seconds(1))
                 }
             }
-            .sheet(isPresented: $changingLength, onDismiss: { tick() }) { OneFocusLengthSheet() }
+            .sheet(isPresented: $changingLength, onDismiss: { now = Date() }) { OneFocusLengthSheet() }
     }
 
     private func tick() {
-        now = Date()
-        if FocusController.settle(context: context, at: now) { nextUp = FocusController.nextUp }
-        active = SharedStore.activeFocus
+        let time = Date()
+        if FocusController.settle(context: context, at: time) { nextUp = FocusController.nextUp }
+        let running = SharedStore.activeFocus
+        // With no timer there's nothing to count, so the page isn't redrawn every second.
+        if running != nil || active != nil { now = time }
+        if active != running { active = running }
     }
 
     private func page(_ data: OneData) -> some View {

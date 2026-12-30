@@ -33,24 +33,34 @@ enum MealLog {
             let copy = kept.copy()
             if left > 0 { kept.quantity = Leftovers.quantity(left) } else { context.delete(kept) }
             return .logged(title + " logged") {
-                context.delete(entry)
-                if let mark { context.delete(mark) }
-                if left > 0 { kept.quantity = before } else { context.insert(copy) }
+                remove(entry, mark, context: context)
+                if left <= 0 {
+                    context.insert(copy)
+                } else if PantryMatch.isAlive(kept) {
+                    kept.quantity = before
+                }
             }
         }
         if let recipe, recipe.mealCount > 1, slot != .snack, !title.hasPrefix(Leftovers.prefix) {
             return .leftovers(LeftoversDraft(entry: entry, recipe: recipe))
         }
         return .logged(title + " logged") {
-            context.delete(entry)
-            if let mark { context.delete(mark) }
+            remove(entry, mark, context: context)
         }
+    }
+
+    /// The meal may have been deleted by hand before Undo was tapped.
+    private static func remove(_ entry: FoodEntry, _ mark: BlockCheck?, context: ModelContext) {
+        if PantryMatch.isAlive(entry) { context.delete(entry) }
+        if let mark, PantryMatch.isAlive(mark) { context.delete(mark) }
     }
 
     /// Checks something off without logging it. Returns the way back, or nil if it was checked already.
     static func skip(_ id: String, on day: Date, data: OneData, context: ModelContext) -> (() -> Void)? {
         guard let mark = check(id, on: day, data: data, context: context) else { return nil }
-        return { context.delete(mark) }
+        return {
+            if PantryMatch.isAlive(mark) { context.delete(mark) }
+        }
     }
 
     private static func check(_ id: String, on day: Date, data: OneData, context: ModelContext) -> BlockCheck? {

@@ -18,7 +18,7 @@ struct OneCookPage: View {
 
     /// After the last step.
     private struct Ending {
-        /// Puts back what cooking took off the kitchen list, if it took anything.
+        /// Puts the kitchen back as it was, if cooking changed anything.
         var putBack: (() -> Void)?
         /// Today's meal this was for, until you've logged it.
         var slot: MealSlot?
@@ -165,9 +165,10 @@ struct OneCookPage: View {
 
     /// One line per time this step names, then the timers still going from earlier steps.
     private var timers: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { tick in
+        let found = CookTimer.durations(in: recipe.steps[index])
+        return TimelineView(.periodic(from: .now, by: 1)) { tick in
             VStack(spacing: 8) {
-                ForEach(CookTimer.durations(in: recipe.steps[index]), id: \.self) { seconds in
+                ForEach(found, id: \.self) { seconds in
                     if let timer = helper.timer(step: index, seconds: seconds) {
                         running(timer, now: tick.date)
                     } else {
@@ -222,18 +223,18 @@ struct OneCookPage: View {
     private func finish(_ data: OneData) {
         helper.stopAll()
         reading = false
-        let atHome = recipe.ingredients.contains { line in
-            if case .have = PantryMatch.state(of: line, stock: data.stock, groceries: data.groceries, now: data.now) { return true }
-            return false
-        }
+        // Only offer the way back when something in the kitchen really changed.
+        let fullBefore: Int = data.stock.filter { $0.level == .plenty }.count
         let undo = PantryMatch.cooked(recipe, stock: data.stock, context: context)
+        let fullAfter: Int = data.stock.filter { $0.level == .plenty }.count
+        let took = fullAfter < fullBefore
         let next = OneFood.next(data.items(on: data.now), at: data.now)
         var slot: MealSlot?
         if let next, next.title == recipe.name { slot = OneThing.mealSlot(of: next.id) }
-        if slot == nil, !atHome {
+        if slot == nil, !took {
             dismiss()
         } else {
-            withAnimation(.snappy) { ending = Ending(putBack: atHome ? undo : nil, slot: slot, undoAte: nil) }
+            withAnimation(.snappy) { ending = Ending(putBack: took ? undo : nil, slot: slot, undoAte: nil) }
         }
     }
 
@@ -273,7 +274,7 @@ struct OneCookPage: View {
     private func endLine(_ end: Ending, _ data: OneData) -> String {
         var text = recipe.name + "."
         if let protein = OneFood.mealProtein(recipe) { text += " \(protein) g of protein." }
-        if end.putBack != nil { text += " What you used came off your kitchen list." }
+        if end.putBack != nil { text += " What you used now shows as some left in your kitchen." }
         return text
     }
 
@@ -311,7 +312,8 @@ final class OneCookHelper {
     }
 
     private(set) var timers: [Timer] = []
-    @ObservationIgnored private let voice = AVSpeechSynthesizer()
+    /// Made on first use: SwiftUI may create this class more often than it keeps it.
+    @ObservationIgnored private lazy var voice = AVSpeechSynthesizer()
 
     func timer(step: Int, seconds: Int) -> Timer? {
         timers.first { $0.step == step && $0.seconds == seconds }

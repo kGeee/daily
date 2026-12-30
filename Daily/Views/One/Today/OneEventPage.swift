@@ -75,12 +75,14 @@ struct OneEventPage: View {
     private func calendarRows(_ block: TimelineBlock) -> some View {
         let invite = Invite.find(block, on: day)
         let call = OneDayList.callLink(in: [invite.link, invite.location, invite.notes])
-        if call != nil || !invite.location.isEmpty {
+        // A location that's only a link isn't a place to show.
+        let hasPlace = !invite.location.isEmpty && !invite.location.contains("://")
+        if call != nil || hasPlace {
             OneCard {
                 if let call {
                     button("Join the call", detail: "From the invite", symbol: "phone") { openURL(call) }
                 }
-                if !invite.location.isEmpty, !invite.location.contains("://") {
+                if hasPlace {
                     if call != nil { OneDivider() }
                     place(invite.location, detail: "From the invite")
                 }

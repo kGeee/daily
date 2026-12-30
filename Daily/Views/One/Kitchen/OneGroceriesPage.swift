@@ -145,6 +145,7 @@ struct OneGroceriesPage: View {
             let undo = PantryMatch.change(item) { changed in
                 changed.level = level
                 changed.checkedAt = Date()
+                if level == .plenty, changed.note.hasPrefix(PantryMatch.usedPrefix) { changed.note = "" }
             }
             toast = OneToast(name + (level == .plenty ? ": plenty left" : ": some left"), undo: undo)
         case .freeze:

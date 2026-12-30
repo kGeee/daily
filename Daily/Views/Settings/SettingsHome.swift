@@ -150,7 +150,8 @@ struct SettingsView: View {
                 }
             }
         }
-        .onDisappear { revision += 1 }
+        // Not after "Delete all my data": a revision on a clean slate would make setup think it's been done.
+        .onDisappear { if UserDefaults.standard.bool(forKey: Setup.doneKey) { revision += 1 } }
     }
 
     private var syncLine: String {

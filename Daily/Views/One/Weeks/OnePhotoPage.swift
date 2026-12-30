@@ -116,7 +116,11 @@ struct OnePhotoPage: View {
         }
         OneNote("Saved at " + OneWeeks.time(entry.date) + ". You’ll see it in Month.")
         HStack(spacing: 8) {
-            Button("Edit") { editing = entry }
+            Button("Edit") {
+                // The sheet can delete the check-in, and the Undo from saving would delete it again.
+                toast = nil
+                editing = entry
+            }
             Button("Delete") { confirmDelete = true }
         }
         .buttonStyle(SpotPillStyle(fill: Palette.heroOn.opacity(0.16), ink: Palette.heroOn))

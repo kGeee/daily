@@ -167,6 +167,7 @@ final class OneFoodTests: XCTestCase {
         let list = ["2 salmon fillets", "1 cup rice", "salt and pepper"]
         XCTAssertEqual(OneFood.mentioned(in: "Sear the salmon and flip it", ingredients: list), ["2 salmon fillets"])
         XCTAssertEqual(OneFood.mentioned(in: "Let it rest", ingredients: list), [])
+        XCTAssertEqual(OneFood.mentioned(in: "Boil the egg", ingredients: ["1 tbsp olive oil", "2 eggs"]), ["2 eggs"])
     }
 
     func testClock() {
@@ -179,13 +180,13 @@ final class OneFoodTests: XCTestCase {
     // MARK: Logging
 
     func testWhatYouHaveALot() {
-        let day = 24 * 60.0
-        let history = [
-            food("Tacos", .dinner, -1 * day, calories: 610, protein: 38), food("tacos ", .dinner, -9 * day, calories: 500),
-            food("Yogurt bowl", .breakfast, -2 * day), food("Yogurt bowl", .breakfast, -3 * day, calories: 410, protein: 28),
-            food("Yogurt bowl", .breakfast, -4 * day, calories: 100),
-            food("Pizza", .dinner, -5 * day),
-            food("Ramen", .dinner, -61 * day), food("Ramen", .dinner, -62 * day)
+        func ago(_ days: Double) -> Double { -days * 24 * 60 }
+        let history: [FoodEntry] = [
+            food("Tacos", .dinner, ago(1), calories: 610, protein: 38), food("tacos ", .dinner, ago(9), calories: 500),
+            food("Yogurt bowl", .breakfast, ago(2)), food("Yogurt bowl", .breakfast, ago(3), calories: 410, protein: 28),
+            food("Yogurt bowl", .breakfast, ago(4), calories: 100),
+            food("Pizza", .dinner, ago(5)),
+            food("Ramen", .dinner, ago(61)), food("Ramen", .dinner, ago(62))
         ]
         let list = OneFood.usuals(history, now: base)
         XCTAssertEqual(list.map(\.name), ["Yogurt bowl", "Tacos"], "Once isn’t a lot, and two months back doesn’t count")

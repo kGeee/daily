@@ -139,7 +139,7 @@ struct OneAddToDaySheet: View {
         let event = CustomEvent(title: title, start: gap.start, durationMinutes: 30, kind: kind, repeats: .none, remind: true)
         context.insert(event)
         let time = gap.start.formatted(date: .omitted, time: .shortened)
-        onAdded(OneToast(title + " added at " + time) { context.delete(event) })
+        onAdded(OneToast(title + " added at " + time) { if PantryMatch.isAlive(event) { context.delete(event) } })
         dismiss()
     }
 
@@ -316,7 +316,7 @@ struct OneNewEventSheet: View {
         let event = CustomEvent(title: name, start: start, durationMinutes: minutes, kind: .general, repeats: repeats, remind: remind)
         context.insert(event)
         let when = OneAdd.dayName(start, now: Date()) + " at " + start.formatted(date: .omitted, time: .shortened)
-        onSaved(OneToast("\(name) added. \(when)") { context.delete(event) })
+        onSaved(OneToast("\(name) added. \(when)") { if PantryMatch.isAlive(event) { context.delete(event) } })
         dismiss()
     }
 }

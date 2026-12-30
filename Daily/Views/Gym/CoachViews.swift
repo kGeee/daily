@@ -325,7 +325,12 @@ struct CoachSheet: View {
 
     private func start(_ workout: CoachReply.Workout) {
         if let running = sessions.first(where: { $0.finishedAt == nil }) {
-            context.delete(running)
+            // Work you've already done is kept as a finished workout.
+            if running.allSets.contains(where: { $0.isDone }) || running.cardioMinutes > 0 || running.treadmill.isRunning {
+                running.finish()
+            } else {
+                context.delete(running)
+            }
         }
         let session = WorkoutSession(templateName: workout.name, exercises: workout.exercises.map(\.name))
         context.insert(session)

@@ -37,12 +37,12 @@ struct OneWorkoutDonePage: View {
                     Button { eat() } label: { Text(label).lineLimit(1).minimumScaleFactor(0.7) }
                         .buttonStyle(SpotButtonStyle())
                 } else {
-                    Button("Done", action: onClose).buttonStyle(SpotButtonStyle())
+                    Button("Done", action: close).buttonStyle(SpotButtonStyle())
                 }
                 HStack(spacing: 4) {
                     health
                     share(lifts)
-                    OneQuietButton("Close", action: onClose)
+                    OneQuietButton("Close", action: close)
                 }
             }
         }
@@ -52,8 +52,18 @@ struct OneWorkoutDonePage: View {
     }
 
     private func eat() {
-        onClose()
+        close()
         shell?.tab = .today
+    }
+
+    private func close() {
+        endTyping()
+        onClose()
+    }
+
+    /// The number pad has no return key, so a calorie number still being typed is taken here.
+    private func endTyping() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     // MARK: What happened
@@ -168,6 +178,7 @@ struct OneWorkoutDonePage: View {
     }
 
     private func saveToHealth() {
+        endTyping()
         Task {
             var allowed = Health.canSaveWorkouts
             if !allowed { allowed = await Health.requestWorkoutAccess() }

@@ -154,7 +154,9 @@ struct OneLogPage: View {
         let entry = OneFood.entry(from: usual, slot: slot, at: Date())
         context.insert(entry)
         let place = slot == .snack ? "a snack" : slot.rawValue
-        toast = OneToast(usual.name + " logged as " + place) { context.delete(entry) }
+        toast = OneToast(usual.name + " logged as " + place) {
+            if PantryMatch.isAlive(entry) { context.delete(entry) }
+        }
     }
 }
 #endif

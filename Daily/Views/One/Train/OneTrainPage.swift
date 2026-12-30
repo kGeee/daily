@@ -20,6 +20,11 @@ enum OneTrainSheet: Identifiable {
     }
 }
 
+extension Notification.Name {
+    /// "Back to your workout" from another page: Train shows the running one again, even if it's already the open tab.
+    static let oneOpenWorkout = Notification.Name("daily.oneOpenWorkout")
+}
+
 /// Holds on to the running workout while you look at the rest of the app, so Undo and the lift you jumped
 /// to are still there when you come back.
 @MainActor
@@ -62,6 +67,7 @@ struct OneTrainPage: View {
                 // Coming back to Train goes straight back to the workout.
                 if tab == .gym { leftAt = nil } else { finished = nil }
             }
+            .onReceive(NotificationCenter.default.publisher(for: .oneOpenWorkout)) { _ in leftAt = nil }
             .sheet(item: $sheet, onDismiss: {
                 sheet = nextSheet
                 nextSheet = nil
@@ -73,7 +79,7 @@ struct OneTrainPage: View {
     private func screen(_ data: OneData) -> some View {
         if let running = data.openSession, leftAt != running.date {
             ActiveWorkoutView(session: running, onFinish: { done in finished = done },
-                              runner: keeper.runner(for: running), onLeave: { leftAt = running.date })
+                              runner: keeper.runner(for: running), onLeave: { leave(running) })
                 .id(running.date)
                 .oneBar(.hidden)
                 .toolbar(.hidden, for: .navigationBar)
@@ -441,6 +447,12 @@ struct OneTrainPage: View {
     // MARK: Actions
 
     private func allSets() -> [SetLog] { (try? context.fetch(FetchDescriptor<SetLog>())) ?? [] }
+
+    private func leave(_ session: WorkoutSession) {
+        // A number still being typed in the list is kept too.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        leftAt = session.date
+    }
 
     private func start(_ template: WorkoutTemplate) {
         leftAt = nil

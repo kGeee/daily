@@ -244,7 +244,7 @@ struct NowWidget: Widget {
             NowWidgetView(entry: entry)
         }
         .configurationDisplayName("Now")
-        .description("What you're doing right now and how much time is left.")
+        .description("What you’re doing right now and how much time is left.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular])
     }
 }

@@ -21,6 +21,8 @@ struct OneSetupView: View {
     @State private var health: OneSetupAccess = .ask
     /// Health was turned on here, so its two rows go on Today.
     @State private var healthIsNew = false
+    /// Allowing the calendar switches it on right away, for the finished day; leaving switches it back.
+    @State private var calendarShown = UserDefaults.standard.bool(forKey: CalendarSync.showKey)
 
     init(onDone: @escaping () -> Void, onCancel: (() -> Void)? = nil) {
         self.onDone = onDone
@@ -60,6 +62,14 @@ struct OneSetupView: View {
         withAnimation(.snappy) { step = position == 0 ? .welcome : steps[position - 1] }
     }
 
+    private func cancel() {
+        if UserDefaults.standard.bool(forKey: CalendarSync.showKey) != calendarShown {
+            UserDefaults.standard.set(calendarShown, forKey: CalendarSync.showKey)
+            CalendarSync.shared.changed()
+        }
+        onCancel?()
+    }
+
     // MARK: Welcome
 
     private var welcome: some View {
@@ -85,7 +95,7 @@ struct OneSetupView: View {
                 .font(.daily(size: 14))
                 .opacity(0.9)
                 .padding(.top, 16)
-            if let onCancel { OneQuietButton("Not now", action: onCancel).padding(.top, 6) }
+            if onCancel != nil { OneQuietButton("Not now", action: cancel).padding(.top, 6) }
             Spacer(minLength: 24)
         }
         .padding(.horizontal, 18)
@@ -130,8 +140,8 @@ struct OneSetupView: View {
             .frame(height: 7)
             .accessibilityElement()
             .accessibilityLabel("Step \(position + 1) of \(steps.count)")
-            if let onCancel {
-                roundButton("xmark", "Close without saving", action: onCancel)
+            if onCancel != nil {
+                roundButton("xmark", "Close without saving", action: cancel)
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }

@@ -301,7 +301,7 @@ struct ExerciseSheet: View {
                                 .font(.daily(size: 17, weight: .bold))
                                 .foregroundStyle(Palette.ink)
                             ForEach(move.cues, id: \.self) { cue in
-                                Text(cue)
+                                Text(OneTrain.curly(cue))
                                     .font(.daily(.subheadline))
                                     .foregroundStyle(Palette.ink)
                             }
