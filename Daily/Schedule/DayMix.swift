@@ -7,11 +7,13 @@ import Foundation
 /// loads and saves it. Kinds of day and routines always live in the standard defaults.
 enum DayMix {
     static let modesKey = "pref.travelModes"
-    private static let backsKey = "pref.travelBacks"
+    static let backsKey = "pref.travelBacks"
     private static let patternKey = "weekPattern"
     /// Minutes for ways of travelling that have no older setting.
     private static func minutesKey(_ mode: CommuteMode) -> String { "pref.travelMinutes." + mode.rawValue }
     private static let busWalkKey = "pref.travelWalk.bus"
+    /// Everything kept in minutes, for backups.
+    static var minuteKeys: [String] { CommuteMode.allCases.map { minutesKey($0) } + [busWalkKey] }
 
     /// When training starts on a weekday, or nil for a rest day.
     static func training(on weekday: Int, defaults: UserDefaults = .standard) -> ClockTime? {

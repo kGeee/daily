@@ -535,7 +535,7 @@ enum OneSetup {
             defaults.set(draft.trainingCount, forKey: gymPerWeekKey)
         }
         // `DayMix` remembers how you went home before training moved it; a new week makes that out of date.
-        if plan.days != draft.saved?.days { defaults.removeObject(forKey: "pref.travelBacks") }
+        if plan.days != draft.saved?.days { defaults.removeObject(forKey: DayMix.backsKey) }
         if draft.commute, !draft.modes.isEmpty { DayMix.setModes(draft.modes, defaults: defaults) }
         defaults.set(draft.commute, forKey: OneThing.commuteKey)
         defaults.set(draft.water, forKey: OneThing.waterKey)

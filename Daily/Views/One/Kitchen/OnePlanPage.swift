@@ -18,7 +18,7 @@ struct OnePlanPage: View {
         var id: Date { day }
     }
 
-    private static let lastWeek = 3
+    private static let lastWeek = 8
 
     @Environment(\.modelContext) private var context
     @State private var week: Int

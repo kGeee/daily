@@ -56,7 +56,8 @@ enum Reminders {
                     title = "Time to wind down"
                     let tomorrow = cal.date(byAdding: .day, value: 1, to: day) ?? day
                     let bed = "Phone down, bed by " + MySchedule.bedtime.label + "."
-                    body = planner.type(for: tomorrow) == .gym ? "Gym tomorrow: pack your gym bag. " + bed : bed
+                    let trains = planner.type(for: tomorrow).map { Routines.steps(for: $0).contains { $0.kind == .gym } } ?? false
+                    body = trains ? "Gym tomorrow: pack your gym bag. " + bed : bed
                 } else {
                     continue
                 }

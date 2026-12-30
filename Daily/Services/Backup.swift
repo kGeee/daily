@@ -52,10 +52,11 @@ enum Backup {
                           Pref.shuttleOut, Pref.shuttleHome, Pref.walkToStop, Pref.leaveForGym, Pref.gymTravel,
                           Pref.workoutLength, Pref.gymToStation, Pref.walkToStation, Pref.caltrainRide, Pref.lastMile,
                           Pref.caltrainLeaveWork, Pref.prepStart, Pref.prepEnd, Pref.reminderLead, Pref.waterGoal,
-                          Pref.eatOutGoal, Pref.calorieGoal, Pref.proteinGoal]
+                          Pref.eatOutGoal, Pref.calorieGoal, Pref.proteinGoal, Pref.breakfast]
+        + DayMix.minuteKeys
     static let stringKeys = [Pref.shuttleStop, Pref.homeStation, Pref.morningTrains, Pref.eveningTrains,
                              Pref.liveStationName, Pref.liveHomeStops, Pref.liveSunnyvaleStops, Pref.liveMountainViewStops,
-                             Pref.directionToWork, "weekPattern", SetupGoal.key]
+                             Pref.directionToWork, "weekPattern", SetupGoal.key, DayMix.modesKey, DayMix.backsKey]
     static let dataKeys = ["pref.routines", "pref.timetableList", "pref.stepOverrides", DayTypes.key,
                             SavedPlaces.homeKey, SavedPlaces.workKey]
 
@@ -63,7 +64,8 @@ enum Backup {
     static var timetableKeys: [String] {
         Timetables.all.map { Timetables.timesKey($0.id) }.filter { !stringKeys.contains($0) }
     }
-    static let boolKeys = ["remindersOn", Setup.doneKey]
+    static let boolKeys = ["remindersOn", Setup.doneKey, OneThing.onKey, OneThing.commuteKey, OneThing.waterKey,
+                           OneThing.caloriesKey, OneThing.nowKey, OneThing.stepsKey, OneThing.sleepKey, OneThing.photoKey]
 
     @MainActor
     static func export(context: ModelContext) throws -> URL {

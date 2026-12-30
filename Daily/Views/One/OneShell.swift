@@ -169,14 +169,29 @@ struct OneBar: View {
 
 /// The first tab: the day, the week or the month.
 struct OneTodayTab: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(OneShell.self) private var shell: OneShell?
     @State private var zoom: OneZoom = .day
+    /// Opened by "See the trip" on the Lock Screen.
+    @State private var showTrip = false
 
     var body: some View {
-        switch zoom {
-        case .day: OneThingView(zoom: $zoom)
-        case .week: OneWeekPage(zoom: $zoom)
-        case .month: OneMonthPage(zoom: $zoom)
+        Group {
+            switch zoom {
+            case .day: OneThingView(zoom: $zoom)
+            case .week: OneWeekPage(zoom: $zoom)
+            case .month: OneMonthPage(zoom: $zoom)
+            }
         }
+        .navigationDestination(isPresented: $showTrip) { OneCommutePage() }
+        .onAppear(perform: openTrip)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { openTrip() } }
+    }
+
+    private func openTrip() {
+        guard TripRequest.take() else { return }
+        shell?.tab = .today
+        showTrip = true
     }
 }
 #endif

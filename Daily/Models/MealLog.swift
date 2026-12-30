@@ -30,8 +30,7 @@ enum MealLog {
             let before = kept.quantity
             let left = Leftovers.servings(in: before) - 1
             // The last serving leaves the kitchen; Undo puts an identical one back.
-            let copy = FridgeItem(name: kept.name, quantity: before, place: kept.place, isLeftover: true,
-                                  note: kept.note, addedAt: kept.addedAt, useBy: kept.useBy)
+            let copy = kept.copy()
             if left > 0 { kept.quantity = Leftovers.quantity(left) } else { context.delete(kept) }
             return .logged(title + " logged") {
                 context.delete(entry)

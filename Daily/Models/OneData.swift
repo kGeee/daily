@@ -137,8 +137,9 @@ struct OneData {
         return Routines.steps(for: type).contains { $0.kind == .gym && off[$0.id]?.skipped != true }
     }
 
+    /// The day's lifting. A run you logged by itself doesn't count as the workout you planned.
     func session(on day: Date) -> WorkoutSession? {
-        sessions.first { cal.isDate($0.date, inSameDayAs: day) }
+        sessions.first { cal.isDate($0.date, inSameDayAs: day) && !$0.exercises.isEmpty }
     }
 
     /// Any workout still going, even one left open yesterday.

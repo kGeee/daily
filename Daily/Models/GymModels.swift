@@ -39,9 +39,11 @@ final class WorkoutTemplate {
         let strength = templates.filter { !$0.isCardio }.sorted { $0.order < $1.order }
         guard !strength.isEmpty else { return nil }
         let finished = sessions.filter { $0.finishedAt != nil }.sorted { $0.date > $1.date }
-        if let last = finished.first,
-           let index = strength.firstIndex(where: { $0.name == last.templateName }) {
-            return strength[(index + 1) % strength.count].name
+        // Cardio and one-off days don't take a turn.
+        for session in finished {
+            if let index = strength.firstIndex(where: { $0.name == session.templateName }) {
+                return strength[(index + 1) % strength.count].name
+            }
         }
         return strength.first?.name
     }

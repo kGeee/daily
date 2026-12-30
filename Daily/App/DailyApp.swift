@@ -145,7 +145,8 @@ struct AppLifecycle: ViewModifier {
         let f = food.count
         let c = food.compactMap { $0.calories }.reduce(0, +)
         let k = checks.count
-        return "\(reminderKey)|\(w)|\(f)|\(c)|\(plans.count)|\(k)|\(calendarShow)|\(CalendarSync.shared.revision)"
+        let m = plans.map { $0.dayKey + $0.slotRaw + $0.title }.sorted().joined(separator: ",")
+        return "\(reminderKey)|\(w)|\(f)|\(c)|\(m)|\(k)|\(calendarShow)|\(CalendarSync.shared.revision)"
     }
 
     /// Changes whenever anything written to your calendar changes.
