@@ -5,8 +5,6 @@ import AppIntents
 /// The workout on the Lock Screen and in the Dynamic Island: the set you're on with − and + for the reps and
 /// Log set, the rest counting down between sets, and what you did at the end.
 
-private let gymColor = Color.category("gym")
-
 extension GymCard {
     /// A finished rest looks like the next set: the card can't be redrawn by the app at that moment, so it
     /// already holds the set and flips by itself when it goes stale.
@@ -24,9 +22,9 @@ extension GymCard {
 
     func subtitle(isStale: Bool) -> String {
         switch now(isStale: isStale) {
-        case .lift: return (phase == .rest ? "Rest is over · " : "") + setLabel
-        case .rest: return "Next: \(exercise)" + (load.isEmpty ? "" : " · \(load)")
-        case .paused: return exercise.isEmpty ? workout : "\(exercise) · \(setLabel)"
+        case .lift: return (phase == .rest ? "Rest is over. " : "") + setLabel
+        case .rest: return "Next: \(exercise)" + (load.isEmpty ? "" : " at \(load)")
+        case .paused: return exercise.isEmpty ? workout : "\(exercise), \(setLabel.lowercased())"
         case .allDone: return "Open Daily to finish"
         case .finished: return result
         }
@@ -48,7 +46,7 @@ struct GymGear: View {
         } else {
             Image(systemName: card.phase == .finished ? "trophy.fill" : card.symbol)
                 .font(.system(size: size * 0.5, weight: .semibold))
-                .foregroundStyle(gymColor)
+                .foregroundStyle(.white)
                 .frame(width: size, height: size)
         }
     }
@@ -103,7 +101,7 @@ struct GymMarks: View {
                 HStack(spacing: 2) {
                     ForEach(0..<max(mark.total, 1), id: \.self) { i in
                         Capsule()
-                            .fill(i < mark.done ? gymColor : Color.white.opacity(0.22))
+                            .fill(Color.white.opacity(i < mark.done ? 1 : 0.28))
                             .frame(height: 5)
                     }
                 }
@@ -123,10 +121,10 @@ struct GymPill<I: AppIntent>: View {
         Button(intent: intent) {
             Text(title)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(isMain ? Color.widgetDark : Color.white)
+                .foregroundStyle(isMain ? Color.widgetInk : Color.white)
                 .padding(.horizontal, isMain ? 18 : 14)
                 .frame(height: 38)
-                .background(isMain ? gymColor : Color.white.opacity(0.18), in: Capsule())
+                .background(isMain ? Color.white : Color.white.opacity(0.2), in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -164,11 +162,11 @@ struct GymControls: View {
                 } currentValueLabel: {
                     EmptyView()
                 }
-                .tint(gymColor)
+                .tint(.white)
                 HStack(spacing: 8) {
                     GymMarks(marks: card.marks)
                     GymPill(title: "+30s", intent: GymRestMoreIntent())
-                    GymPill(title: "Skip", isMain: true, intent: NowDoneIntent(itemID: NowActivity.restItemID))
+                    GymPill(title: "I’m ready", isMain: true, intent: NowDoneIntent(itemID: NowActivity.restItemID))
                 }
             }
         case .paused:
@@ -206,28 +204,55 @@ struct GymLockScreenView: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 12) {
-                GymGear(card: card, size: 42)
-                    .padding(3)
-                    .background(Color.widgetCircle, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(card.title(isStale: isStale))
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(card.subtitle(isStale: isStale))
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.65))
-                        .lineLimit(1)
+        if card.now(isStale: isStale) == .rest {
+            rest
+        } else {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 12) {
+                    GymGear(card: card, size: 42)
+                        .padding(3)
+                        .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(card.title(isStale: isStale))
+                            .font(.headline)
+                            .lineLimit(1)
+                        Text(card.subtitle(isStale: isStale))
+                            .font(.footnote)
+                            .opacity(0.9)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    GymFigure(card: card, state: state, isStale: isStale)
+                        .font(.system(size: 28, weight: .bold).monospacedDigit())
+                        .frame(maxWidth: 116, alignment: .trailing)
                 }
-                Spacer(minLength: 4)
-                GymFigure(card: card, state: state, isStale: isStale)
-                    .font(.system(size: 27, weight: .heavy).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: 116, alignment: .trailing)
+                GymControls(card: card, state: state, isStale: isStale)
             }
-            GymControls(card: card, state: state, isStale: isStale)
+            .foregroundStyle(.white)
         }
+    }
+
+    /// Between sets: the rest is the big number, and the next set is on the line above it.
+    private var rest: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CardTop(symbol: "dumbbell.fill", title: card.exercise, detail: nextSet)
+            HStack(alignment: .bottom, spacing: 8) {
+                CardNumber(label: "Rest") { Text(timerInterval: state.start...state.end, countsDown: true) }
+                CardPill(title: "+30s", isMain: false, intent: GymRestMoreIntent())
+                CardPill(title: "I’m ready", intent: NowDoneIntent(itemID: NowActivity.restItemID))
+            }
+            ProgressView(timerInterval: state.start...state.end, countsDown: false) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .tint(.white)
+            GymMarks(marks: card.marks)
+        }
+        .foregroundStyle(.white)
+    }
+
+    private var nextSet: String {
+        card.load.isEmpty ? card.setLabel + " next" : card.setLabel + ", " + card.load
     }
 }

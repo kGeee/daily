@@ -19,18 +19,24 @@ enum WidgetSync {
         var departures: [SharedStore.Departure] = []
         for offset in 0..<3 {
             guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)) else { continue }
+            let trips = planner.type(for: day).map {
+                OneCommute.trips(for: Routines.steps(for: $0), overrides: Routines.overrides(for: DayKey.of(day)))
+            } ?? []
             for block in planner.blocks(for: day, lunchNote: nil, dinnerNote: nil) where block.isDeparture && block.start > now {
                 let leaveBy = block.leaveBy ?? block.start
+                let trip = trips.first { trip in trip.legs.contains { $0.id == block.id } }
                 departures.append(SharedStore.Departure(
                     title: block.title,
                     subtitle: "Leave by " + leaveBy.formatted(date: .omitted, time: .shortened),
-                    start: block.start, leaveBy: leaveBy, isEstimate: block.isEstimate, symbol: block.symbol))
+                    start: block.start, leaveBy: leaveBy, isEstimate: block.isEstimate, symbol: block.symbol,
+                    arrives: trip?.arrives.map { OneCommute.date($0, on: day) }, goesHome: trip.map { $0.way == .home }))
             }
         }
         snapshot.departures = departures
 
         // The next few things on your timeline, across today and the next two days.
         snapshot.items = Array(timelineItems(planner: planner, plans: plans, checks: checks, events: events, now: now).prefix(16))
+        snapshot.slices = sliceChanges(planner: planner, now: now)
 
         let todaysFood = food.filter { cal.isDateInToday($0.date) }
         snapshot.calories = todaysFood.compactMap { $0.calories }.reduce(0, +)
@@ -60,15 +66,44 @@ enum WidgetSync {
             let key = DayKey.of(day)
             let lunch = plans.first { $0.dayKey == key && $0.slot == .lunch }.map { "Planned: " + $0.title }
             let dinner = plans.first { $0.dayKey == key && $0.slot == .dinner }.map { "Planned: " + $0.title }
+            let dishes = plans.filter { $0.dayKey == key }
             for block in planner.blocks(for: day, lunchNote: lunch, dinnerNote: dinner, events: events, calendar: true) {
-                let item = SharedStore.Item(blockID: block.id, dayKey: key, title: block.title, subtitle: block.subtitle,
+                var item = SharedStore.Item(blockID: block.id, dayKey: key, title: block.title, subtitle: block.subtitle,
                                             start: block.start, end: block.end, symbol: block.symbol,
                                             category: categoryKey(block.category),
                                             done: done.contains(key + "|" + block.id))
+                if let slot = OneThing.mealSlot(of: block.id), let plan = dishes.first(where: { $0.slot == slot }) {
+                    item.dish = plan.isEatingOut ? "Eating out" : plan.title
+                    item.art = plan.isEatingOut ? nil : SpotArt.dish(for: Leftovers.dish(from: plan.title))
+                }
                 if NowPlan.end(of: item) > now { items.append(item) }
             }
         }
         return items
+    }
+
+    /// The moments `OneThing.slice` moves on, so the widget's wheel can turn while the app is closed.
+    /// A slice that's skipped over puts its moment in twice: the count of moments so far is the slice.
+    private static func sliceChanges(planner: DayPlanner, now: Date) -> [Date] {
+        let cal = Calendar.current
+        var changes: [Date] = []
+        for offset in 0..<2 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)) else { continue }
+            let blocks = planner.blocks(for: day, lunchNote: nil, dinnerNote: nil)
+            let work = blocks.first { $0.category == .work }?.start ?? MySchedule.workStart.on(day)
+            let workout = blocks.first { $0.category == .gym }.map { (start: $0.start, end: OneThing.end(of: $0)) }
+            let lunch = MySchedule.lunch.on(day), dinner = MySchedule.dinner.on(day)
+            var slice = 0
+            for minute in 0..<1440 {
+                let at = day.addingTimeInterval(Double(minute * 60))
+                let next = OneThing.slice(at: at, workStart: work, lunch: lunch, dinner: dinner, workout: workout, finished: false)
+                while slice < next {
+                    changes.append(at)
+                    slice += 1
+                }
+            }
+        }
+        return changes
     }
 
     private static func categoryKey(_ category: BlockCategory) -> String {

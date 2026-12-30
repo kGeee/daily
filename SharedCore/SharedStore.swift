@@ -22,6 +22,9 @@ enum SharedStore {
         var leaveBy: Date
         var isEstimate: Bool
         var symbol: String
+        /// When the whole trip gets there, if known, and whether that's home.
+        var arrives: Date? = nil
+        var goesHome: Bool? = nil
     }
 
     /// One row on the timeline widget.
@@ -36,6 +39,9 @@ enum SharedStore {
         /// commute, gym, food, sleep, work, general
         var category: String
         var done: Bool
+        /// For a planned meal: the dish, and the name of its picture.
+        var dish: String? = nil
+        var art: String? = nil
         var id: String { dayKey + "|" + blockID }
     }
 
@@ -52,6 +58,8 @@ enum SharedStore {
         var proteinGoal: Int = 140
         var meals: [String] = []
         var items: [Item]? = nil
+        /// When the day moves on to its next slice (see `OneThing.slice`), today and tomorrow.
+        var slices: [Date]? = nil
     }
 
     private static let snapshotKey = "widgetSnapshot"
