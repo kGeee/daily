@@ -13,6 +13,10 @@ final class FridgeItem {
     var isLeftover: Bool = false
     /// For a leftover, what it came from ("Sunday's roast chicken"); otherwise a short note.
     var note: String = ""
+    /// How much is left, a `FridgeLevel` raw value. Empty counts as plenty.
+    var levelRaw: String = ""
+    /// The last time you said it's still there. Nil for things you only bought.
+    var checkedAt: Date? = nil
 
     init(name: String, quantity: String = "", place: FridgePlace = .fridge, isLeftover: Bool = false,
          note: String = "", addedAt: Date = .now, useBy: Date? = nil) {
@@ -29,6 +33,29 @@ final class FridgeItem {
         get { FridgePlace(rawValue: placeRaw) ?? .fridge }
         set { placeRaw = newValue.rawValue }
     }
+
+    var level: FridgeLevel {
+        get { FridgeLevel(rawValue: levelRaw) ?? .plenty }
+        set { levelRaw = newValue.rawValue }
+    }
+
+    /// An identical item, so Undo can put back one that was deleted.
+    func copy() -> FridgeItem {
+        let twin = FridgeItem(name: name, quantity: quantity, place: place, isLeftover: isLeftover,
+                              note: note, addedAt: addedAt, useBy: useBy)
+        // The initializer guesses a date when there is none.
+        twin.useBy = useBy
+        twin.levelRaw = levelRaw
+        twin.checkedAt = checkedAt
+        return twin
+    }
+}
+
+/// Roughly how much is left. "Gone" takes the item out of the kitchen.
+enum FridgeLevel: String, CaseIterable, Identifiable {
+    case plenty, some, gone
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
 }
 
 enum FridgePlace: String, CaseIterable, Identifiable {
