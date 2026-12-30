@@ -195,7 +195,8 @@ struct ExerciseSheet: View {
             GeometryReader { geo in
                 Color.clear
                     .contentShape(Rectangle())
-                    .gesture(
+                    // Alongside scrolling, so the page still moves when you start on the chart.
+                    .simultaneousGesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { drag in pick(at: drag.location, proxy: proxy, geo: geo, points: points) }
                     )

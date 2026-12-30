@@ -77,12 +77,13 @@ private struct MovePen {
         let open = acos(min(1, max(-1, (r1 - r2) / d)))
         var points: [CGPoint] = []
         let steps = 10
+        let sweep: Double = 2 * Double.pi - 2 * open
         for i in 0...steps {
-            let g = toward + open + (2 * .pi - 2 * open) * Double(i) / Double(steps)
+            let g: Double = toward + open + sweep * Double(i) / Double(steps)
             points.append(place(CGPoint(x: Double(a.x) + r1 * cos(g), y: Double(a.y) + r1 * sin(g))))
         }
         for i in 0...steps {
-            let g = toward - open + 2 * open * Double(i) / Double(steps)
+            let g: Double = toward - open + 2 * open * Double(i) / Double(steps)
             points.append(place(CGPoint(x: Double(b.x) + r2 * cos(g), y: Double(b.y) + r2 * sin(g))))
         }
         var path = Path()
@@ -123,7 +124,10 @@ private enum MovePainter {
         let front = move.front == true
         let j = MoveJoints(pose, front: front)
         let w = Double(size.width), h = Double(size.height)
-        let scale = min(w * (1 - inset * 2) / Double(room.width), h * (1 - inset * 2) / (Double(room.height) + 0.05))
+        let usable: Double = 1 - inset * 2
+        let acrossScale: Double = w * usable / Double(room.width)
+        let upScale: Double = h * usable / (Double(room.height) + 0.05)
+        let scale = min(acrossScale, upScale)
         let shift = move.follow == true ? Double(j.hip.x) : 0
         let floorY = h - h * inset - scale * 0.03
         let middle = w / 2 - scale * Double(room.midX)

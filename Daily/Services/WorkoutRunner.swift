@@ -18,6 +18,8 @@ final class WorkoutRunner {
     private(set) var picked: String?
     /// For Undo; cleared once you change something else.
     private(set) var lastSet: SetLog?
+    /// Finished or discarded: nothing goes to the Lock Screen card any more.
+    private var isOver = false
 
     init(session: WorkoutSession) {
         self.session = session
@@ -34,7 +36,7 @@ final class WorkoutRunner {
 
     func sets(of exercise: String) -> [SetLog] { WorkoutFlow.sets(of: exercise, in: session.allSets) }
 
-    var doneSets: [SetLog] { session.allSets.filter { $0.isDone && !$0.isWarmup } }
+    var doneSets: [SetLog] { session.allSets.filter { $0.isDone && !$0.isWarmup }.sorted { $0.date < $1.date } }
 
     // MARK: Logging
 
@@ -131,6 +133,7 @@ final class WorkoutRunner {
 
     /// Picks up whatever happened while the screen was away: sets logged, a rest skipped or run out.
     func catchUp() {
+        guard !isOver else { return }
         if RestController.settle() { restsFinished += 1 }
         if let set = GymSync.merge(into: session) {
             lastSet = set
@@ -221,8 +224,10 @@ final class WorkoutRunner {
         guard let work = working.first(where: { !$0.isDone })?.weight ?? working.first?.weight else { return }
         for old in mine where old.isWarmup && !old.isDone { drop(old) }
         let steps = Warmup.plan(workWeight: work, kind: LoadKind.of(exercise), bar: Plates.barWeight)
+        // Below any warm-ups you've already done, so every set keeps its own number.
+        let lowest = min(mine.filter { $0.isWarmup && $0.isDone }.map(\.index).min() ?? 0, 0)
         for (i, step) in steps.enumerated() {
-            insert(exercise, index: i - steps.count, weight: step.weight, reps: step.reps, isWarmup: true)
+            insert(exercise, index: lowest + i - steps.count, weight: step.weight, reps: step.reps, isWarmup: true)
         }
         push()
     }
@@ -260,6 +265,7 @@ final class WorkoutRunner {
     // MARK: The end
 
     func finish(at now: Date = Date()) {
+        isOver = true
         skipRest()
         session.finish(at: now)
         try? session.modelContext?.save()
@@ -267,6 +273,7 @@ final class WorkoutRunner {
     }
 
     func discard() {
+        isOver = true
         skipRest()
         GymSync.clear()
         session.modelContext?.delete(session)
@@ -274,6 +281,7 @@ final class WorkoutRunner {
 
     /// Sends the workout to the Lock Screen card.
     func push() {
+        guard !isOver else { return }
         GymSync.push(session, current: current, restSeconds: restSeconds)
     }
 }

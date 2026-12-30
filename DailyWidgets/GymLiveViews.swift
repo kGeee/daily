@@ -176,8 +176,14 @@ struct GymControls: View {
                 GymMarks(marks: card.marks)
                 GymPill(title: "Resume", isMain: true, intent: GymResumeIntent())
             }
-        case .allDone, .finished:
+        case .allDone:
             GymMarks(marks: card.marks)
+        case .finished:
+            HStack(spacing: 12) {
+                GymMarks(marks: card.marks)
+                // Moves the card on to what's happening now.
+                if isStale { GymPill(title: "Update", intent: NowRefreshIntent()) }
+            }
         }
     }
 

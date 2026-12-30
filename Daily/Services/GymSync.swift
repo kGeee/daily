@@ -11,16 +11,17 @@ enum GymSync {
         var last: SetLog?
         for pending in SharedStore.takePendingGymSets() {
             guard isSame(pending.session, session.date),
-                  let set = session.allSets.first(where: { $0.exercise == pending.exercise && $0.index == pending.index }),
-                  !set.isDone else { continue }
+                  let set = session.allSets.first(where: { $0.exercise == pending.exercise && $0.index == pending.index && !$0.isDone })
+            else { continue }
             set.reps = pending.reps
             set.isDone = true
             set.date = pending.date
             last = set
         }
         // Resumed from the Lock Screen.
-        if session.isPaused, let live = SharedStore.activeGym, isSame(live.session, session.date), !live.isPaused {
-            session.resume(at: live.updated)
+        if let from = session.pausedAt, let live = SharedStore.activeGym, isSame(live.session, session.date), !live.isPaused {
+            // `live.updated` may be later than the tap on Resume, so go by how long it was paused.
+            session.resume(at: from.addingTimeInterval(max(live.pausedSeconds - session.pausedSeconds, 0)))
         }
         if last != nil { try? session.modelContext?.save() }
         return last
@@ -58,6 +59,9 @@ enum GymSync {
         // Keep reps picked on the Lock Screen while the set is still the same.
         if let old = SharedStore.activeGym, isSame(old.session, session.date), old.current?.id == next.current?.id {
             next.pickedReps = old.pickedReps
+            // Only opening the app doesn't keep a forgotten workout alive.
+            next.updated = old.updated
+            if next != old { next.updated = now }
         }
         SharedStore.activeGym = next
         Task { await NowActivity.sync() }
@@ -71,6 +75,14 @@ enum GymSync {
                                      moved: WorkoutTotals(done).label)
         SharedStore.activeGym = live
         Task { await NowActivity.sync() }
+    }
+
+    /// Takes the card down when its workout is gone: finished or discarded on another device, or replaced by a backup.
+    static func clearIfGone(sessions: [WorkoutSession]) {
+        guard let live = SharedStore.activeGym, live.finish == nil,
+              !sessions.contains(where: { $0.finishedAt == nil && isSame($0.date, live.session) }) else { return }
+        RestController.stop()
+        clear()
     }
 
     static func clear() {

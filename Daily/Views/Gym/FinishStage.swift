@@ -54,6 +54,7 @@ struct FinishStage: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 14)
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .background { Palette.bg.ignoresSafeArea() }
         .sensoryFeedback(.impact(weight: .medium), trigger: dropped)
         .task {

@@ -88,6 +88,7 @@ struct LiftStage: View {
     /// Reps lifted so far, following the finger.
     @State private var lift: Double = 0
     @GestureState private var isDragging = false
+    @GestureState private var isDraggingRest = false
     /// Seconds of rest while the line is being dragged.
     @State private var grabbed: Double?
     @State private var grabStart: Double?
@@ -115,18 +116,28 @@ struct LiftStage: View {
                     .accessibilityHidden(true)
                 gear(layout)
                 touchArea(layout)
-                figureTile(layout)
                 if isResting { restControls(layout) }
+                figureTile(layout)
                 rack(layout)
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .coordinateSpace(.named("stage"))
         }
+        // Everything has its place on this screen, so type stays the size it was laid out for.
+        .dynamicTypeSize(.large)
+        .ignoresSafeArea(.keyboard)
         .background { Palette.bg.ignoresSafeArea() }
         .onChange(of: isDragging) { _, dragging in
+            guard !dragging else { return }
             // A drag the system cancelled never ends by itself.
-            if !dragging && lift > 0 && !isLogging { drop() }
+            pinStart = nil
+            if lift > 0 && !isLogging { drop() }
         }
+        .onChange(of: isDraggingRest) { _, dragging in
+            if !dragging { letGoOfRest() }
+        }
+        .onChange(of: isResting) { letGoOfRest() }
+        .onChange(of: face.exercise + face.setLabel) { spokenReps = nil }
         .sensoryFeedback(.selection, trigger: Int(lift.rounded()))
         .sensoryFeedback(.impact(weight: .heavy), trigger: lift == aim) { _, reached in reached }
         .alert("Weight in pounds", isPresented: $typing) {
@@ -141,10 +152,7 @@ struct LiftStage: View {
 
     private func faceText(_ layout: LiftLayout, isWet: Bool) -> some View {
         LiftWords(face: face, layout: layout, isWet: isWet, rest: rest, grabbed: grabbed, lift: lift, act: act, aim: aim,
-                  actions: actions, onWeight: {
-                      typedWeight = face.weight
-                      typing = true
-                  })
+                  actions: actions, onWeight: typeWeight)
     }
 
     /// The orange part: under the weight while you lift, and the rest that's left while you rest.
@@ -174,10 +182,10 @@ struct LiftStage: View {
         let level = layout.restLevel(rest.level(at: date))
         // It rises into place when the rest starts.
         let age = date.timeIntervalSince(rest.start)
-        guard age < 0.6, !rest.isPaused else { return level }
-        let t = CGFloat(max(age, 0) / 0.6)
-        let bottom = layout.size.height + 30
-        return bottom + (level - bottom) * (1 - (1 - t) * (1 - t))
+        guard age < 0.6, !rest.isPaused, !reduceMotion else { return level }
+        let left: CGFloat = 1 - CGFloat(max(age, 0) / 0.6)
+        let bottom: CGFloat = layout.size.height + 30
+        return bottom + (level - bottom) * (1 - left * left)
     }
 
     private func liftLevel(_ layout: LiftLayout) -> CGFloat {
@@ -263,11 +271,16 @@ struct LiftStage: View {
     // MARK: Lifting
 
     private func touchArea(_ layout: LiftLayout) -> some View {
-        Color.clear
+        // It stops above the rack, so a missed plate doesn't log a set.
+        let bottom = isResting ? layout.size.height : layout.rackY - 38 * layout.s
+        return Color.clear
             .contentShape(Rectangle())
-            .frame(width: layout.size.width, height: max(layout.size.height - layout.touchTop, 44))
+            .frame(width: layout.size.width, height: max(bottom - layout.touchTop, 44))
             .offset(y: layout.touchTop)
-            .onTapGesture { tapped() }
+            .onTapGesture(coordinateSpace: .named("stage")) { place in
+                // The big number is under this; tapping it types a weight.
+                if !isResting, place.y < layout.y(236) + 104 * layout.s { typeWeight() } else { tapped() }
+            }
             .gesture(liftGesture(layout))
             .accessibilityElement()
             .accessibilityLabel(isResting ? "Resting" : "\(face.exercise), \(face.setLabel)")
@@ -306,8 +319,11 @@ struct LiftStage: View {
                 return
             }
         }
-        // Lifting while you rest means you're ready.
-        if isResting { actions.skipRest() }
+        // Lifting while you rest means you're ready; a small or downward drag doesn't.
+        if isResting {
+            guard value.translation.height < -24 else { return }
+            actions.skipRest()
+        }
         let perRep = layout.rise / CGFloat(aim)
         let most = aim + (face.isTimed ? 60 : 6)
         var reps = Double(-value.translation.height / perRep)
@@ -322,7 +338,8 @@ struct LiftStage: View {
             pinStart = nil
             return
         }
-        let reps = face.isTimed ? Int((lift / 5).rounded()) * 5 : Int(lift.rounded())
+        guard !isLogging else { return }
+        let reps = LiftWords.count(lift, face: face)
         drop()
         if reps >= 1 { actions.log(reps) }
     }
@@ -340,6 +357,16 @@ struct LiftStage: View {
             isLogging = false
             actions.log(max(reps, 1))
         }
+    }
+
+    private func typeWeight() {
+        typedWeight = face.weight
+        typing = true
+    }
+
+    private func letGoOfRest() {
+        grabbed = nil
+        grabStart = nil
     }
 
     private func drop() {
@@ -365,28 +392,19 @@ struct LiftStage: View {
 
     @ViewBuilder
     private func restControls(_ layout: LiftLayout) -> some View {
-        if let undoLabel {
-            Button(action: actions.undo) {
-                Text(undoLabel + ". Undo")
-                    .font(.daily(size: 15 * layout.s, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 16)
-                    .frame(height: 38)
-                    .background(Palette.card, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .position(x: layout.size.width / 2, y: layout.y(408))
-        }
         if let rest, !rest.isPaused {
             TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
                 let y = restLevel(rest, layout, at: timeline.date)
+                // The whole line can be dragged; the handle shows where.
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.daily(size: 17, weight: .bold))
                     .foregroundStyle(Palette.onGear)
                     .frame(width: 50, height: 44)
                     .background(Palette.gear, in: Capsule())
-                    .contentShape(Rectangle().inset(by: -10))
-                    .position(x: layout.size.width - 38, y: min(max(y, layout.y(60)), layout.size.height - 30))
+                    .padding(.trailing, 13)
+                    .frame(width: layout.size.width, height: 56, alignment: .trailing)
+                    .contentShape(Rectangle())
+                    .position(x: layout.size.width / 2, y: min(max(y, layout.y(60)), layout.size.height - 30))
                     .gesture(restGesture(rest, layout))
                     .accessibilityElement()
                     .accessibilityLabel("Rest")
@@ -405,10 +423,23 @@ struct LiftStage: View {
                 .buttonStyle(.plain)
                 .position(x: layout.size.width / 2, y: layout.rackY)
         }
+        if let undoLabel {
+            Button(action: actions.undo) {
+                Text(undoLabel + ". Undo")
+                    .font(.daily(size: 15 * layout.s, weight: .bold))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 16)
+                    .frame(height: 38)
+                    .background(Palette.card, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .position(x: layout.size.width / 2, y: layout.y(408))
+        }
     }
 
     private func restGesture(_ rest: GymRest, _ layout: LiftLayout) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .named("stage"))
+            .updating($isDraggingRest) { _, dragging, _ in dragging = true }
             .onChanged { value in
                 let start = grabStart ?? rest.remaining(at: Date())
                 grabStart = start
@@ -417,9 +448,8 @@ struct LiftStage: View {
                 grabbed = min(max(start - Double(value.translation.height) * perPoint, 0), 600)
             }
             .onEnded { _ in
-                let seconds = grabbed ?? 0
-                grabbed = nil
-                grabStart = nil
+                guard let seconds = grabbed else { return }
+                letGoOfRest()
                 if seconds < 5 { actions.skipRest() } else { actions.setRest(seconds) }
             }
     }
@@ -650,8 +680,8 @@ private struct LiftWords: View {
             Text(aimText)
                 .font(.daily(size: 17.5 * s, weight: .bold))
                 .foregroundStyle(strong)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
             Label(hint, systemImage: "chevron.up")
                 .font(.daily(size: 15 * s))
                 .foregroundStyle(soft)
@@ -690,9 +720,15 @@ private struct LiftWords: View {
         }
     }
 
+    /// The reps (or seconds, in fives) for how far it's lifted.
+    static func count(_ lift: Double, face: LiftFace) -> Int {
+        if lift == Double(max(face.aim, 1)) { return max(face.aim, 1) }
+        return face.isTimed ? Int((lift / 5).rounded()) * 5 : Int(lift.rounded())
+    }
+
     /// The big count above the weight while it's going up.
     private var count: some View {
-        let shown = face.isTimed ? Int((lift / 5).rounded()) * 5 : Int(lift.rounded())
+        let shown = Self.count(lift, face: face)
         let over = shown - face.aim
         let height = face.kind == .bodyweight ? 250 * s
             : GearView.height(kind: face.kind.rawValue, weight: face.weight, plates: face.plates) * s

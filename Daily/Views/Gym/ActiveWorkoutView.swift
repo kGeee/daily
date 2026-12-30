@@ -16,6 +16,8 @@ struct ActiveWorkoutView: View {
     @State private var sheet: WorkoutSheet?
     /// Opened once the sheet that asked for it has closed.
     @State private var nextSheet: WorkoutSheet?
+    /// Finishing or discarding, held until the open sheet has closed.
+    @State private var afterClose: (() -> Void)?
 
     init(session: WorkoutSession, onFinish: @escaping (WorkoutSession) -> Void = { _ in }) {
         self.session = session
@@ -24,12 +26,19 @@ struct ActiveWorkoutView: View {
     }
 
     var body: some View {
+        // Read here so that closing a sheet redraws the screen: a changed equipment pick lives in UserDefaults.
+        let _ = sheet
         screen
             .overlay { if session.isPaused { PausedOverlay(session: session) { runner.resume() } } }
             .animation(.snappy(duration: 0.3), value: session.isPaused)
             .sensoryFeedback(.success, trigger: runner.logged)
             .sensoryFeedback(.warning, trigger: runner.restsFinished)
             .sheet(item: $sheet, onDismiss: {
+                if let action = afterClose {
+                    afterClose = nil
+                    action()
+                    return
+                }
                 // Numbers typed in the list reach the Lock Screen card too.
                 runner.push()
                 sheet = nextSheet
@@ -92,17 +101,14 @@ struct ActiveWorkoutView: View {
     }
 
     /// The summary can't open, and the workout can't be deleted, while a sheet about it is still sliding away.
-    private func closeSheetThen(_ action: @escaping @MainActor () -> Void) {
+    private func closeSheetThen(_ action: @escaping () -> Void) {
         nextSheet = nil
         guard sheet != nil else {
             action()
             return
         }
+        afterClose = action
         sheet = nil
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(0.6))
-            action()
-        }
     }
 
     private var undoLabel: String? {

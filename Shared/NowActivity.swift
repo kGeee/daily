@@ -65,7 +65,7 @@ enum NowActivity {
             if gym.finish == nil || !focusOn { return gymContent(gym, rest: rest, at: date) }
         }
         // Resting between sets takes over the card (you're at the gym, not in a pomodoro).
-        if let rest, rest.isRunning(at: date) {
+        if let rest, !rest.isPaused, rest.end > date {
             return NowAttributes.ContentState(
                 itemID: restItemID, title: "Rest", subtitle: rest.workout,
                 symbol: "timer", category: "gym",
@@ -125,6 +125,7 @@ enum NowActivity {
     static var isRunning: Bool { !Activity<NowAttributes>.activities.isEmpty }
 
     /// Brings the Live Activity in line with the timeline. Call whenever the timeline or check-offs change.
+    @MainActor
     static func sync(at date: Date = Date()) async {
         let activities = Activity<NowAttributes>.activities
         guard SharedStore.nowActivityEnabled,

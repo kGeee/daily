@@ -12,10 +12,17 @@ extension Notification.Name {
 /// Buttons on the workout's Lock Screen card. They run in the app's process, in the background, so they only
 /// touch the App Group; the app moves logged sets into the workout (`GymSync.merge`).
 enum GymLiveActions {
+    @MainActor
     static func changed() async {
-        await MainActor.run { NotificationCenter.default.post(name: .gymLiveChanged, object: nil) }
+        NotificationCenter.default.post(name: .gymLiveChanged, object: nil)
         await NowActivity.sync()
         WidgetCenter.shared.reloadTimelines(ofKind: "Now")
+    }
+
+    /// Lines the "Rest's up" notification up with the rest that's running, if any.
+    @MainActor
+    static func scheduleNotice(at now: Date) async {
+        if let rest = SharedStore.activeRest { await RestNotice.schedule(rest, at: now) } else { RestNotice.cancel() }
     }
 }
 
@@ -33,6 +40,7 @@ struct GymRepsIntent: LiveActivityIntent {
         self.delta = delta
     }
 
+    @MainActor
     func perform() async throws -> some IntentResult {
         if var live = SharedStore.activeGym {
             live.adjust(by: delta, at: Date())
@@ -57,6 +65,7 @@ struct GymLogIntent: LiveActivityIntent {
         self.setID = setID
     }
 
+    @MainActor
     func perform() async throws -> some IntentResult {
         let now = Date()
         if var live = SharedStore.activeGym, !live.isPaused, let logged = live.logCurrent(expecting: setID, at: now) {
@@ -66,13 +75,13 @@ struct GymLogIntent: LiveActivityIntent {
                 let rest = GymRest(start: now, end: now.addingTimeInterval(Double(max(live.restSeconds, 1))),
                                    next: live.nextLabel, workout: live.workout)
                 SharedStore.activeRest = rest
-                await RestNotice.schedule(rest, at: now)
             } else {
                 SharedStore.activeRest = nil
-                RestNotice.cancel()
             }
         }
+        // The card first: asking to send notifications can wait for an answer.
         await GymLiveActions.changed()
+        await GymLiveActions.scheduleNotice(at: now)
         return .result()
     }
 }
@@ -84,14 +93,15 @@ struct GymRestMoreIntent: LiveActivityIntent {
 
     init() {}
 
+    @MainActor
     func perform() async throws -> some IntentResult {
         let now = Date()
         if var rest = SharedStore.activeRest, rest.isRunning(at: now) {
             rest.setRemaining(rest.remaining(at: now) + 30, at: now)
             SharedStore.activeRest = rest
-            await RestNotice.schedule(rest, at: now)
         }
         await GymLiveActions.changed()
+        await GymLiveActions.scheduleNotice(at: now)
         return .result()
     }
 }
@@ -103,6 +113,7 @@ struct GymResumeIntent: LiveActivityIntent {
 
     init() {}
 
+    @MainActor
     func perform() async throws -> some IntentResult {
         let now = Date()
         if var live = SharedStore.activeGym, live.isPaused {
@@ -111,10 +122,10 @@ struct GymResumeIntent: LiveActivityIntent {
             if var rest = SharedStore.activeRest, rest.isPaused {
                 rest.resume(at: now)
                 SharedStore.activeRest = rest
-                await RestNotice.schedule(rest, at: now)
             }
         }
         await GymLiveActions.changed()
+        await GymLiveActions.scheduleNotice(at: now)
         return .result()
     }
 }

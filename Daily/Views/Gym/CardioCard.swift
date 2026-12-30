@@ -79,6 +79,7 @@ struct TreadmillPanel: View {
     /// Dial positions while a finger is on them; saved when it lets go.
     @State private var draftIncline: Double?
     @State private var draftSpeed: Double?
+    @GestureState private var isTilting = false
     @State private var addMinutes = 10
 
     private var log: TreadmillLog { session.treadmill }
@@ -134,6 +135,7 @@ struct TreadmillPanel: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 4)
+                        .updating($isTilting) { _, tilting, _ in tilting = true }
                         .onChanged { value in
                             let start = log.incline
                             let next = start - Double(value.translation.height) / 9
@@ -150,6 +152,10 @@ struct TreadmillPanel: View {
                 .accessibilityAdjustableAction { direction in
                     save(incline: log.incline + (direction == .increment ? 0.5 : -0.5))
                 }
+        }
+        .onChange(of: isTilting) { _, tilting in
+            // A drag the system cancelled doesn't leave an angle that was never saved.
+            if !tilting { draftIncline = nil }
         }
         .sensoryFeedback(.selection, trigger: incline)
     }
@@ -312,7 +318,9 @@ struct TreadmillPicture: View {
         let back = CGPoint(x: size.width * 0.16, y: size.height - 26)
         // Along the belt, and straight out of it.
         func along(_ d: Double, _ up: Double = 0) -> CGPoint {
-            CGPoint(x: Double(back.x) + d * cos(angle) - up * sin(angle), y: Double(back.y) - d * sin(angle) - up * cos(angle))
+            let x: Double = Double(back.x) + d * cos(angle) - up * sin(angle)
+            let y: Double = Double(back.y) - d * sin(angle) - up * cos(angle)
+            return CGPoint(x: x, y: y)
         }
         func line(_ a: CGPoint, _ b: CGPoint, _ width: CGFloat, _ color: Color, dash: [CGFloat] = []) {
             var path = Path()
@@ -330,7 +338,9 @@ struct TreadmillPicture: View {
             let radius = CGFloat(end * 0.78)
             for step in 0...12 {
                 let a = angle * Double(step) / 12
-                let point = CGPoint(x: Double(back.x) + Double(radius) * cos(a), y: Double(back.y) - Double(radius) * sin(a))
+                let x: Double = Double(back.x) + Double(radius) * cos(a)
+                let y: Double = Double(back.y) - Double(radius) * sin(a)
+                let point = CGPoint(x: x, y: y)
                 if step == 0 { arc.move(to: point) } else { arc.addLine(to: point) }
             }
             context.stroke(arc, with: .color(Palette.gym), style: StrokeStyle(lineWidth: 3, lineCap: .round))

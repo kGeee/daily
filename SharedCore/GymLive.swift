@@ -108,7 +108,7 @@ struct GymLive: Codable, Equatable {
     /// so a double tap can't log the next one too.
     mutating func logCurrent(expecting id: String, at now: Date) -> PendingGymSet? {
         guard finish == nil, let set = current, set.id == id,
-              let at = sets.firstIndex(where: { $0.id == id }) else { return nil }
+              let at = sets.firstIndex(where: { $0.id == id && !$0.isDone }) else { return nil }
         let done = max(reps, 1)
         sets[at].isDone = true
         sets[at].reps = done

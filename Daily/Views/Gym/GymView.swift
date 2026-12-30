@@ -23,12 +23,15 @@ struct GymView: View {
         Group {
             if let active {
                 ActiveWorkoutView(session: active) { done in finished = done }
-                    .id(active.persistentModelID)
+                    .id(active.date)
             } else {
                 home
             }
         }
-        .task { seedIfNeeded() }
+        .task {
+            seedIfNeeded()
+            GymSync.clearIfGone(sessions: sessions)
+        }
         .sheet(item: $editing) { template in
             TemplateEditor(template: template)
         }
@@ -415,6 +418,8 @@ enum WorkoutStarter {
                 log.session = session
             }
         }
+        // Saved now, so the workout keeps one identity from the start.
+        try? context.save()
         return session
     }
 }
