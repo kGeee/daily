@@ -11,7 +11,9 @@ struct CardioCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionLabel(text: "Cardio")
+            Text("Cardio")
+                .font(.daily(size: 17, weight: .bold))
+                .foregroundStyle(Palette.ink)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(CardioKind.allCases) { option in
@@ -27,7 +29,7 @@ struct CardioCard: View {
                 }
             }
         }
-        .card()
+        .liftCard()
     }
 
     private func pick(_ option: CardioKind) {
@@ -52,7 +54,7 @@ struct CardioCard: View {
             Stepper(value: $session.cardioMinutes, in: 0...240, step: 5) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(session.cardioMinutes == 0 ? "None yet" : "\(session.cardioMinutes) min")
-                        .font(.daily(.title3).weight(.heavy))
+                        .font(.daily(.title3).weight(.bold))
                         .foregroundStyle(Palette.ink)
                     if session.cardioMinutes > 0 {
                         Text("\(Int(Burn.cardio(for: session).rounded())) cal")
@@ -100,15 +102,11 @@ struct TreadmillPanel: View {
                 Button(action: toggleRun) {
                     Label(log.isRunning ? "Stop" : (log.stages.isEmpty ? "Start" : "Go again"),
                           systemImage: log.isRunning ? "stop.fill" : "play.fill")
-                        .font(.daily(.headline))
-                        .foregroundStyle(Palette.onAccent)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Palette.gym, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SpotButtonStyle(fill: Palette.spotGym, ink: Palette.heroOn))
             }
             if !log.isRunning { alreadyDone }
-            Text("Calories come from the speed and incline, and count what you burn on top of resting. A treadmill's own number usually includes resting too, so it reads higher. Holding the rails makes both too high.")
+            Text("Calories come from the speed and incline, and count what you burn on top of resting. A treadmill’s own number usually includes resting too, so it reads higher. Holding the rails makes both too high.")
                 .font(.daily(.caption))
                 .foregroundStyle(Palette.muted)
         }
@@ -120,7 +118,7 @@ struct TreadmillPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Coach.format(incline) + "%")
-                    .font(.daily(size: 34, weight: .heavy).monospacedDigit())
+                    .font(.daily(size: 34, weight: .bold).monospacedDigit())
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText())
                 Text("incline, " + String(format: "%.1f°", Treadmill.degrees(incline)))
@@ -164,7 +162,7 @@ struct TreadmillPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(String(format: "%.1f", speed))
-                    .font(.daily(size: 34, weight: .heavy).monospacedDigit())
+                    .font(.daily(size: 34, weight: .bold).monospacedDigit())
                     .foregroundStyle(Palette.ink)
                 Text("mph")
                     .font(.daily(.subheadline).weight(.bold))
@@ -213,7 +211,7 @@ struct TreadmillPanel: View {
     private func number(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value)
-                .font(.daily(size: 17, weight: .heavy).monospacedDigit())
+                .font(.daily(size: 17, weight: .bold).monospacedDigit())
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -267,11 +265,7 @@ struct TreadmillPanel: View {
                 session.editTreadmill { $0.add(seconds: Double(addMinutes) * 60, mph: $0.mph, incline: $0.incline) }
                 onChange()
             }
-            .font(.daily(.subheadline).weight(.bold))
-            .foregroundStyle(Palette.gymText)
-            .frame(minWidth: 60, minHeight: 44)
-            .background(Palette.gymTint, in: Capsule())
-            .buttonStyle(.plain)
+            .buttonStyle(SpotPillStyle(fill: Palette.card2, ink: Palette.ink))
         }
     }
 

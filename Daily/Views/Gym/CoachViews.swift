@@ -360,7 +360,7 @@ struct WorkoutSummarySheet: View {
                         .frame(width: 72, height: 72)
                         .background(Palette.gymTint, in: Circle())
                     Text("\(session.templateName) done")
-                        .font(.daily(size: 26, weight: .heavy))
+                        .font(.daily(size: 28, weight: .bold))
                         .foregroundStyle(Palette.ink)
                     Text(timeRange)
                         .font(.daily(.subheadline))
@@ -377,7 +377,7 @@ struct WorkoutSummarySheet: View {
                                 set: { session.caloriesBurned = $0 }
                             ), format: .number)
                             .platformKeyboard(.numberPad)
-                            .font(.daily(size: 22, weight: .heavy))
+                            .font(.daily(size: 21, weight: .bold))
                             .foregroundStyle(Palette.gymText)
                             .fixedSize()
                             Image(systemName: "pencil").font(.daily(.caption)).foregroundStyle(Palette.faint)
@@ -386,7 +386,7 @@ struct WorkoutSummarySheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                 }
                 HStack(spacing: 10) {
                     tile("\(done.count)", "sets", Palette.ink)
@@ -400,7 +400,9 @@ struct WorkoutSummarySheet: View {
                 }
                 if !bests.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(text: "New bests")
+                        Text("New bests")
+                            .font(.daily(size: 17, weight: .bold))
+                            .foregroundStyle(Palette.ink)
                         ForEach(bests, id: \.exercise) { best in
                             HStack {
                                 Image(systemName: "trophy.fill").foregroundStyle(Palette.gym)
@@ -412,7 +414,7 @@ struct WorkoutSummarySheet: View {
                             }
                         }
                     }
-                    .card()
+                    .liftCard()
                 }
                 if Health.savesWorkouts {
                     Label(session.healthSavedAt == nil ? "Saves to Apple Health when you close this" : "Saved to Apple Health",
@@ -421,12 +423,13 @@ struct WorkoutSummarySheet: View {
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text("Calories are worked out from the weight and reps of every set, the treadmill's speed and incline, and your weight (\(Int(Burn.bodyWeightLb)) lb), on top of what you burn resting. It's an estimate; tap the number to change it.")
+                Text("Calories are worked out from the weight and reps of every set, the treadmill’s speed and incline, and your weight (\(Int(Burn.bodyWeightLb)) lb), on top of what you burn resting. It’s an estimate; tap the number to change it.")
                     .font(.daily(.footnote))
                     .foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .card()
-                DetailPrimaryButton(title: "Done", fill: Palette.gym) { dismiss() }
+                    .liftCard()
+                Button("Done") { dismiss() }
+                    .buttonStyle(SpotButtonStyle(fill: Palette.spotGym, ink: Palette.heroOn))
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -447,7 +450,7 @@ struct WorkoutSummarySheet: View {
     private func tile(_ value: String, _ label: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.daily(size: 22, weight: .heavy))
+                .font(.daily(size: 21, weight: .bold))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -455,6 +458,6 @@ struct WorkoutSummarySheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }

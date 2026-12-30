@@ -8,6 +8,8 @@ struct ActiveWorkoutView: View {
     @Environment(\.scenePhase) private var scenePhase
     let session: WorkoutSession
     var onFinish: (WorkoutSession) -> Void = { _ in }
+    /// Shows the rest of the app while the workout keeps running. Nil where there's a tab bar for that.
+    var onLeave: (() -> Void)?
 
     @Query private var allSets: [SetLog]
     @Query private var overrides: [DayTypeOverride]
@@ -19,17 +21,24 @@ struct ActiveWorkoutView: View {
     /// Finishing or discarding, held until the open sheet has closed.
     @State private var afterClose: (() -> Void)?
 
-    init(session: WorkoutSession, onFinish: @escaping (WorkoutSession) -> Void = { _ in }) {
+    /// Pass a `runner` to keep Undo and the exercise you jumped to while this screen comes and goes.
+    init(session: WorkoutSession, onFinish: @escaping (WorkoutSession) -> Void = { _ in },
+         runner: WorkoutRunner? = nil, onLeave: (() -> Void)? = nil) {
         self.session = session
         self.onFinish = onFinish
-        _runner = State(initialValue: WorkoutRunner(session: session))
+        self.onLeave = onLeave
+        if let runner {
+            _runner = State(initialValue: runner)
+        } else {
+            _runner = State(initialValue: WorkoutRunner(session: session))
+        }
     }
 
     var body: some View {
         // Read here so that closing a sheet redraws the screen: a changed equipment pick lives in UserDefaults.
         let _ = sheet
         screen
-            .overlay { if session.isPaused { PausedOverlay(session: session) { runner.resume() } } }
+            .overlay { if session.isPaused { PausedOverlay(session: session, onResume: { runner.resume() }, onLeave: onLeave) } }
             .animation(.snappy(duration: 0.3), value: session.isPaused)
             .sensoryFeedback(.success, trigger: runner.logged)
             .sensoryFeedback(.warning, trigger: runner.restsFinished)
@@ -72,7 +81,7 @@ struct ActiveWorkoutView: View {
         if Platform.isMac || session.allSets.isEmpty {
             // Cardio days have no sets to lift, so they start on the list with the treadmill on top.
             WorkoutListView(runner: runner, allSets: allSets, note: note, isSheet: false,
-                            open: { sheet = $0 }, onFinish: finish, onDiscard: discard)
+                            open: { sheet = $0 }, onFinish: finish, onDiscard: discard, onLeave: onLeave)
         } else if let set = runner.current {
             LiftStage(face: face(set), rest: runner.rest, undoLabel: undoLabel, actions: LiftActions(
                 log: { reps in if let now = runner.current { runner.log(now, reps: reps) } },
@@ -82,10 +91,11 @@ struct ActiveWorkoutView: View {
                 setRest: { runner.setRest($0) },
                 openExercise: { sheet = .exercise(set.exercise) },
                 openList: { sheet = .list },
-                pause: { runner.pause() }))
+                pause: { runner.pause() },
+                leave: onLeave))
         } else {
             FinishStage(session: session, done: runner.doneSets, undoLabel: undoLabel,
-                        onUndo: { runner.undo() }, onOpenList: { sheet = .list }, onFinish: finish)
+                        onUndo: { runner.undo() }, onOpenList: { sheet = .list }, onFinish: finish, onLeave: onLeave)
         }
     }
 
@@ -187,28 +197,40 @@ enum WorkoutSheet: Identifiable, Hashable {
 struct PausedOverlay: View {
     let session: WorkoutSession
     var onResume: () -> Void
+    var onLeave: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: "pause.fill")
                 .font(.daily(size: 34, weight: .bold))
-                .foregroundStyle(Palette.gym)
                 .frame(width: 88, height: 88)
-                .background(Palette.gymTint, in: Circle())
+                .background(Palette.heroOn.opacity(0.16), in: Circle())
             Text("Paused")
-                .font(.daily(size: 34, weight: .heavy))
-                .foregroundStyle(Palette.ink)
+                .font(.daily(size: 46, weight: .bold))
+                .tracking(-1.6)
             Text(Pomodoro.clock(session.activeSeconds().rounded(.down)) + " so far. The clock, rest and treadmill are stopped.")
-                .font(.daily(.subheadline))
-                .foregroundStyle(Palette.muted)
+                .font(.daily(size: 17))
+                .opacity(0.92)
                 .multilineTextAlignment(.center)
-            DetailPrimaryButton(title: "Resume", symbol: "play.fill", fill: Palette.gym, action: onResume)
-                .frame(maxWidth: 260)
+            Button("Resume", action: onResume)
+                .buttonStyle(SpotButtonStyle())
+                .frame(maxWidth: 360)
                 .padding(.top, 10)
+            if let onLeave {
+                Button(action: onLeave) {
+                    Text("Leave it paused")
+                        .font(.daily(size: 15, weight: .bold))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .padding(32)
+        .foregroundStyle(Palette.heroOn)
+        .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { Palette.bg.opacity(0.94).ignoresSafeArea() }
+        .background { Palette.spotGym.ignoresSafeArea() }
         .transition(.opacity)
         .accessibilityAddTraits(.isModal)
     }
@@ -229,6 +251,8 @@ struct WorkoutListView: View {
     var open: (WorkoutSheet) -> Void
     var onFinish: () -> Void
     var onDiscard: () -> Void
+    /// The way out while it keeps running, when this is the whole screen.
+    var onLeave: (() -> Void)?
 
     @State private var confirmDiscard = false
     @State private var savedToTemplate = false
@@ -284,12 +308,13 @@ struct WorkoutListView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
+            if !isSheet, let onLeave { LeaveWorkoutButton(action: onLeave) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.dayName)
-                    .font(.daily(size: 28, weight: .heavy))
+                    .font(.daily(size: 28, weight: .bold))
                     .foregroundStyle(Palette.ink)
                 Text(note)
-                    .font(.daily(.subheadline))
+                    .font(.daily(size: 15))
                     .foregroundStyle(Palette.muted)
             }
             Spacer()
@@ -300,7 +325,7 @@ struct WorkoutListView: View {
                     .frame(minHeight: 44)
             } else {
                 Text(session.clockStart, style: .timer)
-                    .font(.daily(.title3).weight(.heavy).monospacedDigit())
+                    .font(.daily(.title3).weight(.bold).monospacedDigit())
                     .foregroundStyle(Palette.gymText)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 90, minHeight: 44, alignment: .trailing)
@@ -333,12 +358,9 @@ struct WorkoutListView: View {
     private func wideButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.daily(.subheadline).weight(.bold))
-                .foregroundStyle(Palette.gymText)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Palette.gymTint, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SpotPillStyle(fill: Palette.card, ink: Palette.ink))
     }
 }
 
@@ -352,32 +374,28 @@ struct RestBar: View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Rest").font(.daily(.caption).weight(.heavy)).opacity(0.7)
+                    Text("Rest").font(.daily(size: 14, weight: .bold)).opacity(0.85)
                     Text(Pomodoro.clock(rest.remaining(at: timeline.date)))
-                        .font(.daily(size: 26, weight: .heavy).monospacedDigit())
+                        .font(.daily(size: 28, weight: .bold).monospacedDigit())
                     if !rest.next.isEmpty {
                         Text("Next: " + rest.next)
-                            .font(.daily(.caption))
-                            .opacity(0.75)
+                            .font(.daily(size: 14))
+                            .opacity(0.85)
                             .lineLimit(1)
                     }
                 }
                 Spacer()
-                pill("+30s") { runner.extendRest() }
+                pill("Add 30 sec") { runner.extendRest() }
                 pill("Skip") { runner.skipRest() }
             }
-            .foregroundStyle(Palette.bg)
-            .card(padding: 14, fill: Palette.ink)
+            .foregroundStyle(Palette.heroOn)
+            .liftCard(padding: 14, fill: Palette.spotGym)
         }
     }
 
     private func pill(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.daily(.subheadline).weight(.bold))
-            .padding(.horizontal, 14)
-            .frame(height: 44)
-            .background(Palette.bg.opacity(0.15), in: Capsule())
-            .buttonStyle(.plain)
+            .buttonStyle(SpotPillStyle(fill: Palette.heroOn.opacity(0.16), ink: Palette.heroOn))
     }
 }
 
@@ -403,11 +421,11 @@ struct ExerciseCard: View {
                     MoveTile(exercise: exercise, size: 58, isMoving: isCurrent)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(exercise)
-                            .font(.daily(.headline).weight(.heavy))
+                            .font(.daily(size: 17, weight: .bold))
                             .foregroundStyle(Palette.ink)
                             .multilineTextAlignment(.leading)
                         Text(LiftTrend.make(LiftProgress.points(for: exercise, in: LiftProgress.sets(from: allSets))).text)
-                            .font(.daily(.footnote).weight(.bold))
+                            .font(.daily(size: 14, weight: .bold))
                             .foregroundStyle(Palette.gymText)
                     }
                     Spacer(minLength: 4)
@@ -423,12 +441,12 @@ struct ExerciseCard: View {
             .accessibilityHint("Progress, how to do it, swap, warm-ups and order")
 
             HStack(spacing: 8) {
-                Text("SET").frame(width: 34, alignment: .leading)
-                Text(kind.weightLabel).frame(maxWidth: .infinity, alignment: .leading)
-                Text(GymUnits.isTimed(exercise) ? "SEC" : "REPS").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Set").frame(width: 34, alignment: .leading)
+                Text(kind.weightLabel.lowercased()).frame(maxWidth: .infinity, alignment: .leading)
+                Text(GymUnits.isTimed(exercise) ? "Seconds" : "Reps").frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(width: 44, height: 1)
             }
-            .font(.daily(.caption2).weight(.bold))
+            .font(.daily(size: 14, weight: .bold))
             .foregroundStyle(Palette.muted)
 
             ForEach(sets) { entry in
@@ -446,14 +464,14 @@ struct ExerciseCard: View {
             HStack(spacing: 8) {
                 smallButton("Add set") { runner.addSet(to: exercise) }
                 if let onDoNow, sets.contains(where: { !$0.isDone }) {
-                    smallButton(isCurrent ? "You're here" : "Do this now", action: onDoNow)
+                    smallButton(isCurrent ? "You’re here" : "Do this now", action: onDoNow)
                 }
             }
         }
-        .card()
+        .liftCard()
         .overlay {
             if isCurrent && onDoNow != nil {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Palette.gym, lineWidth: 2)
+                RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.gym, lineWidth: 2)
             }
         }
     }
@@ -466,12 +484,9 @@ struct ExerciseCard: View {
     private func smallButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.daily(.footnote).weight(.bold))
-                .foregroundStyle(Palette.gymText)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Palette.gymTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SpotPillStyle(fill: Palette.card2, ink: Palette.ink))
     }
 }
 
@@ -485,7 +500,7 @@ struct SetRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(label.isEmpty ? "\(entry.index + 1)" : label)
-                .font(.daily(.subheadline).weight(.heavy))
+                .font(.daily(size: 15, weight: .bold))
                 .foregroundStyle(entry.isWarmup ? Palette.muted : Palette.ink)
                 .frame(width: 34, alignment: .leading)
             TextField("0", value: $entry.weight, format: .number)
@@ -505,14 +520,14 @@ struct SetRow: View {
                 onToggle()
             } label: {
                 Image(systemName: "checkmark")
-                    .font(.daily(size: 16, weight: .heavy))
-                    .foregroundStyle(entry.isDone ? Palette.onAccent : Palette.gym)
+                    .font(.daily(size: 16, weight: .bold))
+                    .foregroundStyle(entry.isDone ? Palette.heroOn : Palette.gymText)
                     .frame(width: 44, height: 40)
-                    .background(entry.isDone ? Palette.gym : Color.clear,
+                    .background(entry.isDone ? Palette.spotGym : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(Palette.gym, lineWidth: 2)
+                            .stroke(entry.isDone ? Palette.spotGym : Palette.gym, lineWidth: 2)
                     )
             }
             .buttonStyle(.plain)
@@ -524,5 +539,35 @@ struct SetRow: View {
         .contextMenu {
             Button("Delete set", role: .destructive, action: onDelete)
         }
+    }
+}
+
+/// A chevron that shows the rest of the app and leaves the workout running.
+struct LeaveWorkoutButton: View {
+    var ink = Palette.ink
+    var fill = Palette.card
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.down")
+                .font(.daily(size: 16, weight: .bold))
+                .foregroundStyle(ink)
+                .frame(width: 44, height: 44)
+                .background(fill, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Leave the workout running")
+    }
+}
+
+extension View {
+    /// The workout's cards, rounder than `card()`.
+    func liftCard(padding: CGFloat = 16, fill: Color = Palette.card) -> some View {
+        self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }

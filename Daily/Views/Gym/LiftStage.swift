@@ -39,6 +39,8 @@ struct LiftActions {
     var openExercise: () -> Void
     var openList: () -> Void
     var pause: () -> Void
+    /// Shows the rest of the app while the workout runs; nil where a tab bar does that.
+    var leave: (() -> Void)? = nil
 }
 
 /// Sizes and places on the lift screen. The design is 393 points wide with 760 to use between the status bar
@@ -110,7 +112,7 @@ struct LiftStage: View {
             ZStack(alignment: .topLeading) {
                 faceText(layout, isWet: false)
                 faceText(layout, isWet: true)
-                    .background { Palette.gym.padding(.bottom, -240) }
+                    .background { Palette.spotGym.padding(.bottom, -240) }
                     .mask(alignment: .top) { levelShape(layout) }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -415,25 +417,13 @@ struct LiftStage: View {
                     }
             }
             Button("Skip rest", action: actions.skipRest)
-                .font(.daily(.subheadline).weight(.bold))
-                .foregroundStyle(Palette.onAccent)
-                .padding(.horizontal, 20)
-                .frame(height: 44)
-                .background(Palette.onAccent.opacity(0.22), in: Capsule())
-                .buttonStyle(.plain)
+                .buttonStyle(SpotPillStyle())
                 .position(x: layout.size.width / 2, y: layout.rackY)
         }
         if let undoLabel {
-            Button(action: actions.undo) {
-                Text(undoLabel + ". Undo")
-                    .font(.daily(size: 15 * layout.s, weight: .bold))
-                    .foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 16)
-                    .frame(height: 38)
-                    .background(Palette.card, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .position(x: layout.size.width / 2, y: layout.y(408))
+            Button(undoLabel + ". Undo", action: actions.undo)
+                .buttonStyle(SpotPillStyle(fill: Palette.card, ink: Palette.ink))
+                .position(x: layout.size.width / 2, y: layout.y(408))
         }
     }
 
@@ -509,9 +499,9 @@ private struct LiftWords: View {
     let actions: LiftActions
     let onWeight: () -> Void
 
-    private var ink: Color { isWet ? Palette.onAccent : Palette.ink }
-    private var soft: Color { isWet ? Palette.onAccent.opacity(0.85) : Palette.muted }
-    private var strong: Color { isWet ? Palette.onAccent : Palette.gymText }
+    private var ink: Color { isWet ? Palette.heroOn : Palette.ink }
+    private var soft: Color { isWet ? Palette.heroOn.opacity(0.85) : Palette.muted }
+    private var strong: Color { isWet ? Palette.heroOn : Palette.gymText }
     private var s: CGFloat { layout.s }
 
     var body: some View {
@@ -534,6 +524,9 @@ private struct LiftWords: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
+            if let leave = actions.leave {
+                LeaveWorkoutButton(ink: strong, fill: isWet ? Palette.heroOn.opacity(0.22) : Palette.gymTint, action: leave)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(face.dayName)
                     .font(.daily(size: 24 * s, weight: .bold))
@@ -544,6 +537,7 @@ private struct LiftWords: View {
                     .font(.daily(size: 13.5 * s))
                     .foregroundStyle(soft)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 1) {
@@ -561,12 +555,12 @@ private struct LiftWords: View {
                     .font(.daily(size: 16, weight: .bold))
                     .foregroundStyle(strong)
                     .frame(width: 44, height: 44)
-                    .background(isWet ? Palette.onAccent.opacity(0.22) : Palette.gymTint, in: Circle())
+                    .background(isWet ? Palette.heroOn.opacity(0.22) : Palette.gymTint, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Pause workout")
         }
-        .padding(.leading, 20)
+        .padding(.leading, actions.leave == nil ? 20 : 14)
         .padding(.trailing, 14)
         .frame(width: layout.size.width)
     }
@@ -615,9 +609,9 @@ private struct LiftWords: View {
 
     private func markColor(_ mark: LiftMark) -> Color {
         switch mark {
-        case .done: return isWet ? Palette.onAccent : Palette.gym
+        case .done: return isWet ? Palette.heroOn : Palette.gym
         case .current: return Color.clear
-        case .todo: return isWet ? Palette.onAccent.opacity(0.35) : Palette.idle
+        case .todo: return isWet ? Palette.heroOn.opacity(0.35) : Palette.idle
         }
     }
 
@@ -635,7 +629,7 @@ private struct LiftWords: View {
                 HStack(spacing: 7) {
                     if face.trend.values.count > 1 {
                         Sparkline(values: face.trend.values)
-                            .stroke(isWet ? Palette.onAccent : Palette.gym,
+                            .stroke(isWet ? Palette.heroOn : Palette.gym,
                                     style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                             .frame(width: 38, height: 14)
                     }
@@ -647,7 +641,7 @@ private struct LiftWords: View {
                 .foregroundStyle(strong)
                 .padding(.horizontal, 12)
                 .frame(height: 34)
-                .background(isWet ? Palette.onAccent.opacity(0.22) : Palette.card, in: Capsule())
+                .background(isWet ? Palette.heroOn.opacity(0.22) : Palette.card, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows your progress, how to do it, and swaps")
@@ -662,7 +656,7 @@ private struct LiftWords: View {
             Button(action: onWeight) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(bigNumber)
-                        .font(.daily(size: 112 * s, weight: .heavy))
+                        .font(.daily(size: 112 * s, weight: .bold))
                         .foregroundStyle(ink)
                         .contentTransition(.numericText())
                         .animation(.snappy, value: face.weight)
@@ -735,7 +729,7 @@ private struct LiftWords: View {
         let top = layout.base - layout.rise * CGFloat(lift / aim) - (face.kind == .barbell ? 85 * s + height / 2 : height)
         return VStack(spacing: 0) {
             Text("\(shown)")
-                .font(.daily(size: 124 * s, weight: .heavy))
+                .font(.daily(size: 124 * s, weight: .bold))
                 .frame(height: 112 * s)
             Text(over == 0 ? "on target" : (over > 0 ? "\(over) over target" : face.countUnit))
                 .font(.daily(size: 17 * s, weight: .bold))
@@ -787,7 +781,7 @@ private struct LiftWords: View {
                     Text(timerInterval: rest.start...rest.end, countsDown: true)
                 }
             }
-            .font(.daily(size: 108 * s, weight: .heavy).monospacedDigit())
+            .font(.daily(size: 108 * s, weight: .bold).monospacedDigit())
             .foregroundStyle(ink)
             .multilineTextAlignment(.center)
             .lineLimit(1)
@@ -876,10 +870,10 @@ private struct LiftRack: View {
         return Button { onWeight(value) } label: {
             Text(Coach.format(value))
                 .font(.daily(size: 18 * scale, weight: .bold))
-                .foregroundStyle(isOn ? Palette.onAccent : Palette.ink)
+                .foregroundStyle(isOn ? Palette.heroOn : Palette.ink)
                 .frame(maxWidth: 64)
                 .frame(height: 56 * scale)
-                .background(isOn ? Palette.gym : Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(isOn ? Palette.spotGym : Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(Coach.format(value)) pounds")

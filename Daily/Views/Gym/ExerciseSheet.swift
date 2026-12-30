@@ -52,7 +52,7 @@ struct ExerciseSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
                     Text(exercise)
-                        .font(.daily(size: 28, weight: .heavy))
+                        .font(.daily(size: 28, weight: .bold))
                         .foregroundStyle(Palette.ink)
                     Spacer()
                     Button("Done") { dismiss() }
@@ -94,7 +94,7 @@ struct ExerciseSheet: View {
             Text("Your progress shows up here after the first set.")
                 .font(.daily(.subheadline))
                 .foregroundStyle(Palette.muted)
-                .card()
+                .liftCard()
         } else {
             let bodyweight = LiftProgress.isBodyweight(points)
             let metrics: [Metric] = bodyweight ? [.reps] : [.max, .top, .volume]
@@ -104,7 +104,7 @@ struct ExerciseSheet: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(Int(value(point, shown).rounded()).formatted())
-                        .font(.daily(size: 44, weight: .heavy))
+                        .font(.daily(size: 46, weight: .bold))
                         .foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
                     Text(unit(shown))
@@ -140,7 +140,7 @@ struct ExerciseSheet: View {
                 }
                 .buttonStyle(.plain)
             }
-            .card()
+            .liftCard()
         }
     }
 
@@ -248,7 +248,7 @@ struct ExerciseSheet: View {
                     .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 72)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(isOff)
@@ -266,7 +266,7 @@ struct ExerciseSheet: View {
                         .font(.daily(.subheadline))
                         .foregroundStyle(Palette.muted)
                     Text("Today: " + (target.weight > 0 ? "\(Coach.format(target.weight)) lb × \(target.reps)" : GymUnits.count(target.reps, exercise)))
-                        .font(.daily(.headline).weight(.heavy))
+                        .font(.daily(size: 17, weight: .bold))
                         .foregroundStyle(Palette.ink)
                     Text(target.reason)
                         .font(.daily(.subheadline).weight(.semibold))
@@ -275,15 +275,10 @@ struct ExerciseSheet: View {
                 Spacer(minLength: 4)
                 if differs {
                     Button("Use it") { runner.apply(target, to: exercise) }
-                        .font(.daily(.subheadline).weight(.bold))
-                        .foregroundStyle(Palette.onAccent)
-                        .padding(.horizontal, 16)
-                        .frame(height: 44)
-                        .background(Palette.gym, in: Capsule())
-                        .buttonStyle(.plain)
+                        .buttonStyle(SpotPillStyle(fill: Palette.spotGym, ink: Palette.heroOn))
                 }
             }
-            .card(fill: Palette.gymTint)
+            .liftCard(fill: Palette.gymTint)
         }
     }
 
@@ -303,7 +298,7 @@ struct ExerciseSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         VStack(alignment: .leading, spacing: 8) {
                             Text("How to do it")
-                                .font(.daily(.headline).weight(.heavy))
+                                .font(.daily(size: 17, weight: .bold))
                                 .foregroundStyle(Palette.ink)
                             ForEach(move.cues, id: \.self) { cue in
                                 Text(cue)
@@ -317,21 +312,20 @@ struct ExerciseSheet: View {
                 if guide != nil {
                     Button { showGuide = true } label: {
                         Label("See it in 3D", systemImage: "rotate.3d")
-                            .font(.daily(.subheadline).weight(.bold))
-                            .foregroundStyle(Palette.gymText)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Palette.gymTint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(SpotPillStyle(fill: Palette.card2, ink: Palette.ink))
                 }
             }
-            .card()
+            .liftCard()
         }
     }
 
     private var equipment: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Equipment")
+            Text("Equipment")
+                .font(.daily(size: 17, weight: .bold))
+                .foregroundStyle(Palette.ink)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(LoadKind.allCases) { option in
@@ -344,6 +338,6 @@ struct ExerciseSheet: View {
                 }
             }
         }
-        .card()
+        .liftCard()
     }
 }
