@@ -146,7 +146,8 @@ struct SetupView: View {
         // The building screen only plays going forward; the paywall is skipped for Pro or your own key.
         if step < 0 && target == Page.building.rawValue { target -= 1 }
         if target == Page.paywall.rawValue && SetupFlow.skipsPaywall(isPro: Pro.isActive,
-                                                                       ownKey: BuildChannel.current.allowsOwnKey ? Keychain.read() : nil) {
+                                                                       ownKey: BuildChannel.current.allowsOwnKey ? Keychain.read() : nil,
+                                                                       offered: AIOffer.isShown) {
             target += step
         }
         if let next = Page(rawValue: target) { page = next }

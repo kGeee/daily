@@ -48,7 +48,7 @@ struct ImportEventSheet: View {
         } catch let error as EventImportError {
             var title: String?
             if case .notAnEvent(let t) = error { title = t }
-            let message = Keychain.hasKey
+            let message = Keychain.hasKey || !AIOffer.isShown
                 ? "Couldn't find a date and time on that page. You can add it yourself."
                 : "Couldn't find a date and time on that page. Add your Anthropic key in Settings and Daily can read invites like this one."
             withAnimation(.snappy) { phase = .failed(message: message, title: title) }

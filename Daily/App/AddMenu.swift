@@ -170,7 +170,9 @@ struct AddSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
-                sayIt
+                if AIOffer.isShown {
+                    sayIt
+                }
                 waterCard
                 ForEach(AddGroup.ordered(for: tab)) { group in
                     groupCard(group)
@@ -343,8 +345,10 @@ struct AddSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            tile(group, "Ask coach", "Plan or tweak a session", symbol: "bubble.left.and.text.bubble.right.fill") {
-                open(.coach)
+            if AIOffer.isShown {
+                tile(group, "Ask coach", "Plan or tweak a session", symbol: "bubble.left.and.text.bubble.right.fill") {
+                    open(.coach)
+                }
             }
         case .journal:
             tile(group, "Check in", "Photo, clip or a note", symbol: "camera.fill") { open(.checkIn) }

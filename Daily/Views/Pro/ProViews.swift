@@ -4,10 +4,13 @@ import StoreKit
 enum Legal {
     /// Apple's standard EULA (used unless a custom one is set in App Store Connect).
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    /// `docs/privacy.html`, served by GitHub Pages.
-    static let privacy = URL(string: "https://kgeee.github.io/daily/privacy.html")!
+    /// Where the website (`docs/`) is served. Change it here, and `SITE` in `site/build.py`, when Daily
+    /// moves to its own domain. Must end with a slash.
+    static let site = "https://kgeee.github.io/daily/"
+    /// `docs/privacy.html`.
+    static let privacy = URL(string: site + "privacy.html")!
     /// `docs/support.html`: help, FAQ and how to reach us.
-    static let support = URL(string: "https://kgeee.github.io/daily/support.html")!
+    static let support = URL(string: site + "support.html")!
 }
 
 /// What Pro unlocks, in paywall order.
@@ -377,7 +380,7 @@ enum AIConsentText {
     static let sent = [
         "The meal, recipe, photo or words you send",
         "That day's plan, when you plan by voice",
-        "Your recent sets, when you ask the coach",
+        "Your recent sets and body weight, when you ask the coach",
         "The page text of an invite you import",
     ]
     static let never = [

@@ -725,26 +725,28 @@ struct LogMealSheet: View {
             HStack {
                 SectionLabel(text: "Nutrition")
                 Spacer()
-                Button {
-                    estimate()
-                } label: {
-                    HStack(spacing: 6) {
-                        if estimating {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Image(systemName: "sparkles")
+                if AIOffer.isShown {
+                    Button {
+                        estimate()
+                    } label: {
+                        HStack(spacing: 6) {
+                            if estimating {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "sparkles")
+                            }
+                            Text(estimating ? "Estimating…" : "Estimate")
                         }
-                        Text(estimating ? "Estimating…" : "Estimate")
+                        .font(.daily(.caption).weight(.bold))
+                        .foregroundStyle(Palette.foodText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .background(Palette.foodTint, in: Capsule())
                     }
-                    .font(.daily(.caption).weight(.bold))
-                    .foregroundStyle(Palette.foodText)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(Palette.foodTint, in: Capsule())
+                    .buttonStyle(.plain)
+                    .disabled(estimating || !canEstimate)
+                    .opacity(canEstimate ? 1 : 0.5)
                 }
-                .buttonStyle(.plain)
-                .disabled(estimating || !canEstimate)
-                .opacity(canEstimate ? 1 : 0.5)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 macroField("Calories", unit: "cal", text: $calories)

@@ -74,7 +74,9 @@ struct RecipesSection: View {
             }
             HStack(spacing: 10) {
                 actionButton("New recipe", symbol: "plus") { adding = true }
-                actionButton("Import", symbol: "square.and.arrow.down") { importing = true }
+                if AIOffer.isShown {
+                    actionButton("Import", symbol: "square.and.arrow.down") { importing = true }
+                }
             }
         }
         .sheet(item: $viewing) { recipe in

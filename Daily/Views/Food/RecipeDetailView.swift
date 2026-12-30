@@ -77,8 +77,10 @@ struct RecipeDetailView: View {
                     }
                     .card()
 
-                    RecipeMapCard(recipe: recipe)
+                    if AIOffer.isShown {
+                        RecipeMapCard(recipe: recipe)
 
+                    }
                     if recipe.credit == nil, let url = URL(string: recipe.sourceURL), !recipe.sourceURL.isEmpty {
                         Link(destination: url) {
                             Label("Open original post", systemImage: "arrow.up.right.square")
@@ -203,10 +205,12 @@ struct RecipeDetailView: View {
                 if estimating {
                     ProgressView()
                 } else {
-                    Button(recipe.hasNutrition ? "Re-estimate" : "Estimate with AI") { estimate() }
-                        .font(.daily(.caption).weight(.bold))
-                        .foregroundStyle(Palette.foodText)
-                        .disabled(recipe.ingredients.isEmpty)
+                    if AIOffer.isShown {
+                        Button(recipe.hasNutrition ? "Re-estimate" : "Estimate with AI") { estimate() }
+                            .font(.daily(.caption).weight(.bold))
+                            .foregroundStyle(Palette.foodText)
+                            .disabled(recipe.ingredients.isEmpty)
+                    }
                 }
             }
             if recipe.hasNutrition {
@@ -305,7 +309,7 @@ struct ImportRecipeView: View {
             Form {
                 if !Keychain.hasKey {
                     Section {
-                        Text("Importing uses Claude to read the post. Add your Anthropic API key in Commute → Settings first.")
+                        Text(AIOffer.isShown ? "Importing uses Claude to read the post. Add your Anthropic API key in Commute → Settings first." : "Reading posts isn't available in this version of Daily. Add the recipe yourself with New recipe.")
                             .font(.daily(.footnote))
                             .foregroundStyle(Palette.gymText)
                     }

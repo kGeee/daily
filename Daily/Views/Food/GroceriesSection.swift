@@ -82,9 +82,11 @@ struct GroceriesSection: View {
                     addCard(title: "New recipe", symbol: "plus", subtitle: "Pick ones that reheat well") {
                         showAddRecipe = true
                     }
-                    addCard(title: "Import", symbol: "square.and.arrow.down",
-                            subtitle: "From an Instagram reel, screenshot or text") {
-                        showImport = true
+                    if AIOffer.isShown {
+                        addCard(title: "Import", symbol: "square.and.arrow.down",
+                                subtitle: "From an Instagram reel, screenshot or text") {
+                            showImport = true
+                        }
                     }
                 }
                 .scrollTargetLayout()
@@ -511,16 +513,18 @@ struct AddRecipeSheet: View {
                     macroField("Protein (g)", text: $protein)
                     macroField("Carbs (g)", text: $carbs)
                     macroField("Fat (g)", text: $fat)
-                    Button {
-                        estimate()
-                    } label: {
-                        HStack {
-                            Text(estimating ? "Estimating…" : "Estimate with AI")
-                            Spacer()
-                            if estimating { ProgressView() }
+                    if AIOffer.isShown {
+                        Button {
+                            estimate()
+                        } label: {
+                            HStack {
+                                Text(estimating ? "Estimating…" : "Estimate with AI")
+                                Spacer()
+                                if estimating { ProgressView() }
+                            }
                         }
+                        .disabled(estimating || ingredientLines.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-                    .disabled(estimating || ingredientLines.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty)
                     if let errorText {
                         Text(errorText).font(.daily(.footnote)).foregroundStyle(Palette.gymText)
                     }
