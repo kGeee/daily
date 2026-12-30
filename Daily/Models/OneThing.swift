@@ -9,6 +9,12 @@ enum OneThing {
     static let onKey = "pref.oneThing"
     static let commuteKey = "pref.today.commute"
     static let waterKey = "pref.today.water"
+    static let caloriesKey = "pref.today.calories"
+    /// The live countdown and your calendar.
+    static let nowKey = "pref.today.now"
+    static let stepsKey = "pref.today.steps"
+    static let sleepKey = "pref.today.sleep"
+    static let photoKey = "pref.today.photo"
 
     enum Kind: Equatable { case work, event, ride, meal, workout, quiet }
 
@@ -145,7 +151,9 @@ extension OneThing {
 
     static func mealSlot(of blockID: String) -> MealSlot? {
         switch blockID {
+        case "breakfast": return .breakfast
         case "lunch": return .lunch
+        case "snack": return .snack
         case "dinner": return .dinner
         default: return nil
         }

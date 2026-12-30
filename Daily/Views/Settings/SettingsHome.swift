@@ -69,8 +69,8 @@ struct SettingsView: View {
                     LazyVGrid(columns: columns, spacing: 12) {
                         Group {
                             #if os(iOS)
-                            tile("Today", symbol: "clock.fill", tint: Palette.commute,
-                                 detail: oneThing ? "One thing at a time" : "Your day in one list") {
+                            tile("New look", symbol: "circle.grid.cross.fill", tint: Palette.commute,
+                                 detail: oneThing ? "On" : "Off") {
                                 TodaySettingsPage()
                             }
                             #endif
@@ -316,24 +316,16 @@ struct DaySettingsPage: View {
 }
 
 #if os(iOS)
-/// Settings → Today.
+/// Settings → New look, in the older settings: the way back to the One thing pages.
 struct TodaySettingsPage: View {
     @AppStorage(OneThing.onKey) private var oneThing = true
-    @AppStorage(OneThing.commuteKey) private var commute = true
-    @AppStorage(OneThing.waterKey) private var water = false
 
     var body: some View {
-        SettingsPage(title: "Today", symbol: "clock.fill", tint: Palette.commute) {
+        SettingsPage(title: "New look", symbol: "circle.grid.cross.fill", tint: Palette.commute) {
             Section {
                 Toggle("One thing at a time", isOn: $oneThing)
             } footer: {
-                Text("The next meal, workout, ride or meeting fills the page. Off shows the whole day in one list.")
-            }
-            if oneThing {
-                Section("What shows on Today") {
-                    Toggle("Commute", isOn: $commute)
-                    Toggle("Water", isOn: $water)
-                }
+                Text("The next meal, workout, ride or meeting fills the page. Your data stays the same either way.")
             }
         }
     }

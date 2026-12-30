@@ -16,9 +16,26 @@ struct DailyApp: App {
 }
 #endif
 
-/// The iPhone app: the tabs you picked (Settings → Tab bar) with the + in the middle,
+/// The iPhone app: the One thing look (`OneRoot`), or the older tabs when it's turned off in Settings,
 /// plus everything that runs in the background.
 struct RootView: View {
+    @AppStorage(OneThing.onKey) private var oneThing = true
+
+    var body: some View {
+        Group {
+            #if os(iOS)
+            if oneThing { OneRoot() } else { TabsRoot() }
+            #else
+            TabsRoot()
+            #endif
+        }
+        .modifier(AppLifecycle())
+        .aiGate()
+    }
+}
+
+/// The older look: the tabs you picked (Settings → Tab bar) with the + in the middle.
+struct TabsRoot: View {
     enum RootTab: Hashable {
         case page(AppTab)
         case add
@@ -60,8 +77,6 @@ struct RootView: View {
             selected = .page(tab)
             return true
         }
-        .modifier(AppLifecycle())
-        .aiGate()
     }
 
     private func pageTab(_ tab: AppTab) -> some View {
@@ -114,6 +129,7 @@ struct AppLifecycle: ViewModifier {
     @AppStorage(Pref.revision) private var revision = 0
     @AppStorage(CalendarSync.pushKey) private var calendarPush = false
     @AppStorage(CalendarSync.showKey) private var calendarShow = false
+    @AppStorage(OneThing.onKey) private var oneThing = true
 
     /// Changes whenever anything that affects reminders changes.
     private var reminderKey: String {
@@ -170,12 +186,25 @@ struct AppLifecycle: ViewModifier {
         .sheet(isPresented: $addingEvent) {
             EventEditor(event: nil, defaultDay: Date())
         }
-        .fullScreenSheet(isPresented: $showSetup) {
-            SetupView {
-                UserDefaults.standard.set(true, forKey: Setup.doneKey)
-                showSetup = false
-            }
+        .fullScreenSheet(isPresented: $showSetup) { setup }
+    }
+
+    @ViewBuilder
+    private var setup: some View {
+        #if os(iOS)
+        if oneThing {
+            OneSetupView(onDone: finishSetup)
+        } else {
+            SetupView(onFinish: finishSetup)
         }
+        #else
+        SetupView(onFinish: finishSetup)
+        #endif
+    }
+
+    private func finishSetup() {
+        UserDefaults.standard.set(true, forKey: Setup.doneKey)
+        showSetup = false
     }
 
     private func appBecameActive() {
