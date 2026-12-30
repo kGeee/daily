@@ -43,6 +43,12 @@ enum DataStore {
 
     private static func make() -> ModelContainer {
         let schema = Schema(modelTypes)
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        if DemoMode.isOn {
+            mode = .local(reason: "Sample data for filming")
+            return DemoMode.container(for: schema)
+        }
+        #endif
         let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let wanted = plan(syncWanted: syncWanted, signedIn: signedInToICloud, runningTests: runningTests)
 

@@ -4,7 +4,12 @@ import SwiftData
 #if os(iOS)
 @main
 struct DailyApp: App {
-    init() { AppFont.register() }
+    init() {
+        AppFont.register()
+        #if DEBUG && targetEnvironment(simulator)
+        DemoMode.prepare()
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {
