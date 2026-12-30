@@ -348,7 +348,7 @@ struct WorkoutSummarySheet: View {
     @Bindable var session: WorkoutSession
 
     var body: some View {
-        let minutes = Int(((session.finishedAt ?? Date()).timeIntervalSince(session.date) / 60).rounded())
+        let minutes = session.activeMinutes
         let done = session.allSets.filter { $0.isDone && !$0.isWarmup }
         let bests = Coach.newBests(in: session, allSets: allSets)
         ScrollView {
@@ -390,7 +390,13 @@ struct WorkoutSummarySheet: View {
                 }
                 HStack(spacing: 10) {
                     tile("\(done.count)", "sets", Palette.ink)
-                    tile("\(Int(Coach.volume(done)).formatted()) lb", "volume", Palette.ink)
+                    tile(WorkoutTotals(done).label, WorkoutTotals(done).isWeight ? "moved" : "done", Palette.ink)
+                }
+                if !session.treadmill.stages.isEmpty {
+                    HStack(spacing: 10) {
+                        tile(String(format: "%.2f mi", session.treadmill.miles(at: Date())), "treadmill", Palette.ink)
+                        tile("\(Int(session.treadmill.climb(at: Date())).formatted()) ft", "climbed", Palette.ink)
+                    }
                 }
                 if !bests.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -415,7 +421,7 @@ struct WorkoutSummarySheet: View {
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text("Calories are an estimate from your weight (\(Int(Burn.bodyWeightLb)) lb) and time lifting vs. on cardio. Tap the number to change it.")
+                Text("Calories are worked out from the weight and reps of every set, the treadmill's speed and incline, and your weight (\(Int(Burn.bodyWeightLb)) lb), on top of what you burn resting. It's an estimate; tap the number to change it.")
                     .font(.daily(.footnote))
                     .foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)

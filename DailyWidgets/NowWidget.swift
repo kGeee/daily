@@ -328,7 +328,9 @@ struct NowLockScreenView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if isStale {
+            if let card = state.gym {
+                GymLockScreenView(card: card, state: state, isStale: isStale)
+            } else if isStale {
                 staleView
             } else {
                 HStack(spacing: 12) {
@@ -432,6 +434,113 @@ struct NowLockScreenView: View {
     }
 }
 
+/// The Dynamic Island's parts. A workout has its own (`GymLiveViews`).
+private struct IslandIcon: View {
+    let state: NowAttributes.ContentState
+
+    var body: some View {
+        if let card = state.gym {
+            GymGear(card: card, size: 40)
+        } else {
+            Image(systemName: state.symbol)
+                .font(.title2)
+                .foregroundStyle(Color.category(state.category))
+        }
+    }
+}
+
+private struct IslandTitle: View {
+    let state: NowAttributes.ContentState
+    let isStale: Bool
+
+    private var title: String { state.gym?.title(isStale: isStale) ?? state.title }
+    private var subtitle: String {
+        if let card = state.gym { return card.subtitle(isStale: isStale) }
+        return (state.isUpcoming ? "Starts " : "Until ") + state.end.formatted(date: .omitted, time: .shortened)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(title).font(.headline).lineLimit(1)
+            Text(subtitle)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+}
+
+private struct IslandNumber: View {
+    let state: NowAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        Group {
+            if let card = state.gym {
+                GymFigure(card: card, state: state, isStale: isStale)
+            } else {
+                NowTimerText(state: state)
+            }
+        }
+        .font(.title3.weight(.heavy).monospacedDigit())
+        .multilineTextAlignment(.trailing)
+        .frame(maxWidth: 90, alignment: .trailing)
+    }
+}
+
+private struct IslandBottom: View {
+    let state: NowAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        if let card = state.gym {
+            GymControls(card: card, state: state, isStale: isStale)
+        } else if !state.isUpcoming {
+            VStack(alignment: .leading, spacing: 6) {
+                NowProgressBar(state: state)
+                    .tint(Color.category(state.category))
+                if let next = state.nextTitle, let at = state.nextStart {
+                    Text("Then \(next) · \(at.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+private struct IslandCompactIcon: View {
+    let state: NowAttributes.ContentState
+
+    var body: some View {
+        if let card = state.gym {
+            GymGear(card: card, size: 24)
+        } else {
+            Image(systemName: state.symbol).foregroundStyle(Color.category(state.category))
+        }
+    }
+}
+
+private struct IslandCompactNumber: View {
+    let state: NowAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        Group {
+            if let card = state.gym {
+                GymFigure(card: card, state: state, isStale: isStale, isCompact: true)
+                    .frame(maxWidth: 64)
+            } else {
+                NowTimerText(state: state)
+                    .frame(maxWidth: 56)
+            }
+        }
+        .monospacedDigit()
+        .foregroundStyle(Color.category(state.category))
+    }
+}
+
 struct NowLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NowAttributes.self) { context in
@@ -440,51 +549,26 @@ struct NowLiveActivity: Widget {
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
-            let color = Color.category(state.category)
+            let isStale = context.isStale
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: state.symbol)
-                        .font(.title2)
-                        .foregroundStyle(color)
-                        .padding(.leading, 4)
+                    IslandIcon(state: state).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    VStack(spacing: 0) {
-                        Text(state.title).font(.headline).lineLimit(1)
-                        Text((state.isUpcoming ? "Starts " : "Until ") + state.end.formatted(date: .omitted, time: .shortened))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    IslandTitle(state: state, isStale: isStale)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    NowTimerText(state: state)
-                        .font(.title3.weight(.heavy).monospacedDigit())
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 90, alignment: .trailing)
+                    IslandNumber(state: state, isStale: isStale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if !state.isUpcoming {
-                        VStack(alignment: .leading, spacing: 6) {
-                            NowProgressBar(state: state)
-                                .tint(color)
-                            if let next = state.nextTitle, let at = state.nextStart {
-                                Text("Then \(next) · \(at.formatted(date: .omitted, time: .shortened))")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                    }
+                    IslandBottom(state: state, isStale: isStale)
                 }
             } compactLeading: {
-                Image(systemName: state.symbol).foregroundStyle(color)
+                IslandCompactIcon(state: state)
             } compactTrailing: {
-                NowTimerText(state: state)
-                    .monospacedDigit()
-                    .frame(maxWidth: 56)
-                    .foregroundStyle(color)
+                IslandCompactNumber(state: state, isStale: isStale)
             } minimal: {
-                Image(systemName: state.symbol).foregroundStyle(color)
+                Image(systemName: state.symbol).foregroundStyle(Color.category(state.category))
             }
         }
     }

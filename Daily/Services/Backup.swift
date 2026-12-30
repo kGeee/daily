@@ -45,6 +45,7 @@ enum Backup {
     struct SessionDTO: Codable {
         var date: Date; var templateName, exercises: String; var finishedAt: Date?
         var cardioMinutes: Int; var cardioNote: String; var sets: [SetDTO]
+        var cardioKind: String? = nil; var calories: Int? = nil; var pausedSeconds: Double? = nil; var treadmill: String? = nil
     }
 
     static let intKeys = [Pref.wake, Pref.workStart, Pref.lunch, Pref.dinner, Pref.windDown, Pref.bedtime,
@@ -111,7 +112,10 @@ enum Backup {
                        cardioMinutes: s.cardioMinutes, cardioNote: s.cardioNote,
                        sets: s.allSets.map { SetDTO(exercise: $0.exercise, index: $0.index, weight: $0.weight,
                                                  reps: $0.reps, isDone: $0.isDone, date: $0.date,
-                                                 isWarmup: $0.isWarmup ? true : nil) })
+                                                 isWarmup: $0.isWarmup ? true : nil) },
+                       cardioKind: s.cardioKindRaw.isEmpty ? nil : s.cardioKindRaw, calories: s.caloriesBurned,
+                       pausedSeconds: s.pausedSeconds > 0 ? s.pausedSeconds : nil,
+                       treadmill: s.treadmillJSON.isEmpty ? nil : s.treadmillJSON)
         }
 
         let encoder = JSONEncoder()
@@ -248,6 +252,10 @@ enum Backup {
             session.finishedAt = s.finishedAt
             session.cardioMinutes = s.cardioMinutes
             session.cardioNote = s.cardioNote
+            session.cardioKindRaw = s.cardioKind ?? ""
+            session.caloriesBurned = s.calories
+            session.pausedSeconds = s.pausedSeconds ?? 0
+            session.treadmillJSON = s.treadmill ?? ""
             context.insert(session)
             for entry in s.sets {
                 let log = SetLog(exercise: entry.exercise, index: entry.index, weight: entry.weight, reps: entry.reps)

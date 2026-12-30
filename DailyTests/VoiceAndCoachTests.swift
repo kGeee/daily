@@ -70,14 +70,6 @@ final class CoachTests: XCTestCase {
         XCTAssertNil(Coach.target(lastSets: []))
     }
 
-    func testCaloriesUseWeightAndCardio() {
-        // 60 min lifting at 170 lb ≈ 5 × 3.5 × 77.1 / 200 × 60 ≈ 405
-        XCTAssertEqual(Burn.estimate(totalMinutes: 60, cardioMinutes: 0, cardio: nil, weightLb: 170), 405)
-        let withRun = Burn.estimate(totalMinutes: 60, cardioMinutes: 20, cardio: .run, weightLb: 170)
-        XCTAssertGreaterThan(withRun, 405, "Running burns more than lifting")
-        XCTAssertGreaterThan(Burn.estimate(totalMinutes: 60, cardioMinutes: 0, cardio: nil, weightLb: 220), 405)
-    }
-
     func testVolumeCountsFinishedSetsOnly() {
         var all = sets(100, [10, 10])
         let notDone = SetLog(exercise: "Squat", index: 2, weight: 100, reps: 10)

@@ -28,6 +28,12 @@ final class WorkoutTemplate {
         ("Cardio", [], true)
     ]
 
+    /// Offered on the Gym page until you add or hide them.
+    static let extras: [(name: String, exercises: [String])] = [
+        ("Kettlebell", ["Kettlebell swing", "Kettlebell press", "Gorilla row", "Kettlebell front rack squat"]),
+        ("Bodyweight", ["Air squat", "Push-up", "Inverted row", "Reverse lunge"])
+    ]
+
     /// The strength template after the last one you finished, so days rotate Back → Chest → Legs.
     static func nextName(templates: [WorkoutTemplate], sessions: [WorkoutSession]) -> String? {
         let strength = templates.filter { !$0.isCardio }.sorted { $0.order < $1.order }
@@ -52,6 +58,12 @@ final class WorkoutSession {
     var cardioKindRaw: String = ""
     /// Saved when you finish (and editable); nil while the workout is going.
     var caloriesBurned: Int? = nil
+    /// Set while the workout is paused.
+    var pausedAt: Date? = nil
+    /// Time spent paused so far (left out of the elapsed time).
+    var pausedSeconds: Double = 0
+    /// Treadmill stretches (`TreadmillLog` as JSON); read through `treadmill`.
+    var treadmillJSON: String = ""
     /// When the finished workout was written to Apple Health (iPhone), so it's only saved once.
     var healthSavedAt: Date? = nil
     /// Optional because iCloud sync requires it; read through `allSets`.
@@ -71,6 +83,73 @@ final class WorkoutSession {
     }
 
     var allSets: [SetLog] { sets ?? [] }
+
+    var treadmill: TreadmillLog {
+        get {
+            guard let data = treadmillJSON.data(using: .utf8),
+                  let log = try? JSONDecoder().decode(TreadmillLog.self, from: data) else { return TreadmillLog() }
+            return log
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue), let text = String(data: data, encoding: .utf8) else { return }
+            treadmillJSON = text
+        }
+    }
+
+    /// Changes the treadmill part and keeps the cardio minutes in step with it.
+    func editTreadmill(at now: Date = Date(), _ change: (inout TreadmillLog) -> Void) {
+        var log = treadmill
+        let had = !log.stages.isEmpty
+        change(&log)
+        treadmill = log
+        if had || !log.stages.isEmpty {
+            cardioMinutes = Int((log.stages.reduce(0) { $0 + $1.seconds } / 60).rounded())
+        }
+    }
+
+    /// "Chest day" (a name that already ends in "day" stays as it is).
+    var dayName: String {
+        templateName.lowercased().hasSuffix("day") ? templateName : templateName + " day"
+    }
+
+    // MARK: Pausing
+
+    var isPaused: Bool { pausedAt != nil }
+
+    /// Time in the workout with pauses left out.
+    func activeSeconds(at now: Date = Date()) -> Double {
+        let end = finishedAt ?? pausedAt ?? now
+        return max(end.timeIntervalSince(date) - pausedSeconds, 0)
+    }
+
+    var activeMinutes: Int { Int((activeSeconds() / 60).rounded()) }
+
+    /// Where a timer counting up should start so that pauses are left out.
+    var clockStart: Date { date.addingTimeInterval(pausedSeconds) }
+
+    func pause(at now: Date = Date()) {
+        guard pausedAt == nil, finishedAt == nil else { return }
+        if treadmill.isRunning { editTreadmill(at: now) { $0.hold(at: now) } }
+        pausedAt = now
+    }
+
+    func resume(at now: Date = Date()) {
+        guard let from = pausedAt else { return }
+        pausedSeconds += max(now.timeIntervalSince(from), 0)
+        pausedAt = nil
+        if treadmill.isHeld { editTreadmill(at: now) { $0.resume(at: now) } }
+    }
+
+    /// Closes the workout: stops the treadmill, ends a pause and saves the calories.
+    func finish(at now: Date = Date()) {
+        editTreadmill(at: now) { $0.stop(at: now) }
+        if let from = pausedAt {
+            pausedSeconds += max(now.timeIntervalSince(from), 0)
+            pausedAt = nil
+        }
+        caloriesBurned = Burn.estimate(for: self, until: now)
+        finishedAt = now
+    }
 
     /// Adds an exercise at the end (ignored if it's already in this workout).
     func addExercise(_ name: String) {
