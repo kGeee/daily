@@ -10,6 +10,8 @@ struct FinishStage: View {
     var onUndo: () -> Void
     var onOpenList: () -> Void
     var onFinish: () -> Void
+    /// Shows the rest of the app while the workout stays open.
+    var onLeave: (() -> Void)?
 
     @State private var dropped = 0
 
@@ -24,7 +26,7 @@ struct FinishStage: View {
                         .font(.daily(.subheadline).weight(.bold))
                         .foregroundStyle(Palette.muted)
                     Text(shownTotal(totals))
-                        .font(.daily(size: min(72, geo.size.height * 0.11), weight: .heavy))
+                        .font(.daily(size: min(72, geo.size.height * 0.11), weight: .bold))
                         .foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
                         .lineLimit(1)
@@ -34,6 +36,10 @@ struct FinishStage: View {
                         .foregroundStyle(Palette.muted)
                 }
                 .padding(.top, 16)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .topLeading) {
+                    if let onLeave { LeaveWorkoutButton(action: onLeave) }
+                }
 
                 tower
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -85,7 +91,7 @@ struct FinishStage: View {
                     let width = 90 + min(geo.size.width - 110, 230) * CGFloat(size(set) / most)
                     Text(height >= 16 ? label(set) : "")
                         .font(.daily(size: min(14, height * 0.6), weight: .bold))
-                        .foregroundStyle(Palette.onAccent)
+                        .foregroundStyle(Palette.heroOn)
                         .lineLimit(1)
                         .frame(width: width, height: max(height, 3))
                         .background(shade(set.exercise), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -105,7 +111,7 @@ struct FinishStage: View {
 
     /// Exercises take turns in two shades so they can be told apart.
     private func shade(_ exercise: String) -> Color {
-        (exercises.firstIndex(of: exercise) ?? 0) % 2 == 0 ? Palette.gym : Palette.figureFar
+        (exercises.firstIndex(of: exercise) ?? 0) % 2 == 0 ? Palette.spotGym : Palette.figureFar
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
@@ -115,25 +121,21 @@ struct FinishStage: View {
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(label).font(.daily(.caption)).foregroundStyle(Palette.muted)
+            Text(label).font(.daily(size: 14)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(14)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 
     private func smallButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.daily(.subheadline).weight(.bold))
-                .foregroundStyle(Palette.gymText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.horizontal, 8)
-                .background(Palette.gymTint, in: Capsule())
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SpotPillStyle(fill: Palette.card, ink: Palette.ink))
     }
 }
 
@@ -150,17 +152,17 @@ struct SlideToFinish: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.gymTint)
                 Capsule()
-                    .fill(Palette.gym)
+                    .fill(Palette.spotGym)
                     .frame(width: 64 + offset)
                 Text(isDone ? "Saved" : title)
                     .font(.daily(.headline))
-                    .foregroundStyle(offset > room * 0.45 ? Palette.onAccent : Palette.gymText)
+                    .foregroundStyle(offset > room * 0.45 ? Palette.heroOn : Palette.gymText)
                     .frame(maxWidth: .infinity)
                 Image(systemName: isDone ? "checkmark" : "chevron.right.2")
                     .font(.daily(size: 18, weight: .bold))
-                    .foregroundStyle(Palette.gym)
+                    .foregroundStyle(Palette.spotGym)
                     .frame(width: 54, height: 54)
-                    .background(Palette.onAccent, in: Circle())
+                    .background(Palette.heroOn, in: Circle())
                     .padding(.leading, 5)
                     .offset(x: offset)
             }

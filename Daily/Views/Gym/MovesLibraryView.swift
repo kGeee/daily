@@ -19,7 +19,7 @@ struct MovesLibraryView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Movements")
-                        .font(.daily(size: 28, weight: .heavy))
+                        .font(.daily(size: 28, weight: .bold))
                         .foregroundStyle(Palette.ink)
                     Spacer()
                     Button("Done") { dismiss() }
@@ -31,7 +31,7 @@ struct MovesLibraryView: View {
                 TextField("Search movements", text: $query)
                     .font(.daily(.body))
                     .padding(12)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ChoiceChip(title: "All", isOn: group.isEmpty, tint: Palette.gym) { group = "" }
@@ -63,7 +63,7 @@ struct MovesLibraryView: View {
                     .frame(height: 140)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(move.name)
-                        .font(.daily(.subheadline).weight(.heavy))
+                        .font(.daily(size: 15, weight: .bold))
                         .foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2, reservesSpace: true)
@@ -76,7 +76,7 @@ struct MovesLibraryView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.card)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -93,10 +93,12 @@ struct MoveDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        SectionLabel(text: move.group == move.detail ? move.group : move.group + " · " + move.detail)
                         Text(move.name)
-                            .font(.daily(size: 28, weight: .heavy))
+                            .font(.daily(size: 28, weight: .bold))
                             .foregroundStyle(Palette.ink)
+                        Text(move.group == move.detail ? move.group : move.group + ", " + move.detail)
+                            .font(.daily(size: 15))
+                            .foregroundStyle(Palette.muted)
                     }
                     Spacer()
                     Button("Done") { dismiss() }
@@ -108,7 +110,7 @@ struct MoveDetailView: View {
                 MoveFigureView(move: move, speed: isSlow ? 0.35 : 1, inset: 0.1)
                     .frame(height: 340)
                     .background(Palette.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 ChoiceChip(title: "Slow motion", symbol: "tortoise.fill", isOn: isSlow, tint: Palette.gym) { isSlow.toggle() }
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(move.cues, id: \.self) { cue in
@@ -121,11 +123,11 @@ struct MoveDetailView: View {
                             .font(.daily(.subheadline))
                             .foregroundStyle(Palette.muted)
                     }
-                    Text(move.source == "Daily" ? "Drawn from Daily's own form guide." : "Form checked against \(move.source).")
+                    Text(move.source == "Daily" ? "Drawn from Daily’s own form guide." : "Form checked against \(move.source).")
                         .font(.daily(.footnote))
                         .foregroundStyle(Palette.muted)
                 }
-                .card()
+                .liftCard()
             }
             .padding(16)
         }
