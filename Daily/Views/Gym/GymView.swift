@@ -63,17 +63,19 @@ struct GymView: View {
                 HStack(alignment: .bottom) {
                     ScreenHeader(eyebrow: upNext.map { "Up next · \($0)" } ?? "Gym", title: "Gym")
                     Spacer()
-                    Button {
-                        showCoach = true
-                    } label: {
-                        Label("Ask coach", systemImage: "bubble.left.and.text.bubble.right.fill")
-                            .font(.daily(.footnote).weight(.bold))
-                            .foregroundStyle(Palette.gymText)
-                            .padding(.horizontal, 12)
-                            .frame(height: 34)
-                            .background(Palette.gymTint, in: Capsule())
+                    if AIOffer.isShown {
+                        Button {
+                            showCoach = true
+                        } label: {
+                            Label("Ask coach", systemImage: "bubble.left.and.text.bubble.right.fill")
+                                .font(.daily(.footnote).weight(.bold))
+                                .foregroundStyle(Palette.gymText)
+                                .padding(.horizontal, 12)
+                                .frame(height: 34)
+                                .background(Palette.gymTint, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
 
                 weekCard

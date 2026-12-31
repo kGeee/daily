@@ -41,25 +41,27 @@ struct WeekPlanView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     PillSegment([0, 1], selection: $weekOffset) { $0 == 0 ? "This week" : "Next week" }
 
-                    Button {
-                        showAIPlanner = true
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "sparkles")
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Plan my prep with AI").font(.daily(.subheadline).weight(.bold))
-                                Text("Picks recipes, fills empty meals, builds the grocery list")
-                                    .font(.daily(.caption))
-                                    .opacity(0.85)
+                    if AIOffer.isShown {
+                        Button {
+                            showAIPlanner = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "sparkles")
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Plan my prep with AI").font(.daily(.subheadline).weight(.bold))
+                                    Text("Picks recipes, fills empty meals, builds the grocery list")
+                                        .font(.daily(.caption))
+                                        .opacity(0.85)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.daily(.caption).weight(.bold))
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.daily(.caption).weight(.bold))
+                            .foregroundStyle(Palette.onAccent)
+                            .padding(14)
+                            .background(Palette.food, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
-                        .foregroundStyle(Palette.onAccent)
-                        .padding(14)
-                        .background(Palette.food, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
 
                     summaryCard
                     let gym = gymRotation()

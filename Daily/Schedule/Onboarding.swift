@@ -475,7 +475,8 @@ enum SetupFlow {
         return week.firstIndex { $0 != DayPlanner.off }
     }
 
-    static func skipsPaywall(isPro: Bool, ownKey: String?) -> Bool {
-        isPro || AIKey.cleaned(ownKey) != nil
+    /// `offered` is false in builds without Pro (`AIOffer.isShown`): there's nothing to sell.
+    static func skipsPaywall(isPro: Bool, ownKey: String?, offered: Bool = true) -> Bool {
+        !offered || isPro || AIKey.cleaned(ownKey) != nil
     }
 }

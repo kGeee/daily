@@ -109,10 +109,12 @@ struct SettingsView: View {
                              detail: "Opens in " + (MapsApp(rawValue: mapsApp)?.title ?? "Apple Maps")) {
                             MapsSettingsPage()
                         }
-                        tile("AI", symbol: "sparkles", tint: Palette.general,
-                             detail: Pro.isActive ? "Daily Pro" : BuildChannel.current.allowsOwnKey
-                                ? SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil) : "Not subscribed") {
-                            AISettingsPage()
+                        if AIOffer.isShown {
+                            tile("AI", symbol: "sparkles", tint: Palette.general,
+                                 detail: Pro.isActive ? "Daily Pro" : BuildChannel.current.allowsOwnKey
+                                    ? SettingsSummary.keyStatus(Keychain.read() ?? "", testerKey: AIKey.tester != nil) : "Not subscribed") {
+                                AISettingsPage()
+                            }
                         }
                         #if os(iOS)
                         tile("Tab bar", symbol: "square.grid.2x2.fill", tint: Palette.commute,

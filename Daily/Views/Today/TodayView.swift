@@ -76,10 +76,12 @@ struct TodayView: View {
             .background(Palette.bg.ignoresSafeArea())
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button {
-                        showVoice = true
-                    } label: {
-                        Label("Plan by voice", systemImage: "mic")
+                    if AIOffer.isShown {
+                        Button {
+                            showVoice = true
+                        } label: {
+                            Label("Plan by voice", systemImage: "mic")
+                        }
                     }
                     Button {
                         showNewEvent = true

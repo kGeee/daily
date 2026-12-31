@@ -141,6 +141,19 @@ extension Notification.Name {
     static let aiNeedsConsent = Notification.Name("daily.aiNeedsConsent")
 }
 
+/// Whether this build offers Daily Pro and its AI features at all. They show only when the build
+/// bundles a way to reach Claude: the Daily server (`Secrets/AIProxy.txt`) or the tester key
+/// (`Secrets/TesterKey.txt`). With neither, Daily is a free app with no paywall and no AI buttons,
+/// which is how 1.0 ships before the Paid Apps Agreement and the server are set up. This can't use
+/// `BuildChannel`: App Review's copy carries a sandbox receipt, so it looks like TestFlight.
+enum AIOffer {
+    static func shows(hasProxy: Bool, hasTesterKey: Bool) -> Bool {
+        hasProxy || hasTesterKey
+    }
+
+    static let isShown: Bool = shows(hasProxy: ProxyConfig.bundled != nil, hasTesterKey: AIKey.tester != nil)
+}
+
 /// Where this copy of the app came from. App Store builds never use a typed or bundled Anthropic
 /// key: AI there is Daily Pro through the Daily server only (App Review guideline 3.1.1).
 enum BuildChannel: Equatable {
@@ -209,7 +222,7 @@ enum AIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noKey: return "Add your Anthropic API key in Settings → AI to use this."
+        case .noKey: return AIOffer.isShown ? "Add your Anthropic API key in Settings → AI to use this." : "This isn't available in this version of Daily."
         case .needsPro: return "This is part of Daily Pro."
         case .needsConsent: return "Turn on AI features to use this, then try again."
         case .server(let message): return message

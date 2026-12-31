@@ -91,6 +91,15 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertTrue(SetupFlow.skipsPaywall(isPro: true, ownKey: nil))
         XCTAssertTrue(SetupFlow.skipsPaywall(isPro: false, ownKey: "sk-ant-mine"))
         XCTAssertFalse(SetupFlow.skipsPaywall(isPro: false, ownKey: " "))
+        // A build without Pro (free 1.0) never shows the paywall.
+        XCTAssertTrue(SetupFlow.skipsPaywall(isPro: false, ownKey: nil, offered: false))
+        XCTAssertFalse(SetupFlow.skipsPaywall(isPro: false, ownKey: nil, offered: true))
+    }
+
+    func testAIOfferNeedsABundledRouteToClaude() {
+        XCTAssertFalse(AIOffer.shows(hasProxy: false, hasTesterKey: false))
+        XCTAssertTrue(AIOffer.shows(hasProxy: true, hasTesterKey: false))
+        XCTAssertTrue(AIOffer.shows(hasProxy: false, hasTesterKey: true))
     }
 
     func testApplySavesFoodTargetsAndGoals() {

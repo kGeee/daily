@@ -59,27 +59,31 @@ struct KitchenCard: View {
                 .foregroundStyle(Palette.foodText)
             }
 
-            HStack(spacing: 10) {
-                toolButton("Ideas from my kitchen", symbol: "sparkles", enabled: !items.isEmpty && Keychain.hasKey) {
-                    showIdeas = true
+            if AIOffer.isShown {
+                HStack(spacing: 10) {
+                    toolButton("Ideas from my kitchen", symbol: "sparkles", enabled: !items.isEmpty && Keychain.hasKey) {
+                        showIdeas = true
+                    }
+                    toolButton("Leftover chain", symbol: "arrow.triangle.2.circlepath", enabled: Keychain.hasKey) {
+                        showChain = true
+                    }
                 }
-                toolButton("Leftover chain", symbol: "arrow.triangle.2.circlepath", enabled: Keychain.hasKey) {
-                    showChain = true
+                .padding(.top, 4)
+            }
+
+            if AIOffer.isShown {
+                Button {
+                    showScan = true
+                } label: {
+                    Label("Snap your fridge to fill this in", systemImage: "camera.fill")
+                        .font(.daily(.footnote).weight(.bold))
+                        .foregroundStyle(Keychain.hasKey ? Palette.foodText : Palette.faint)
                 }
+                .buttonStyle(.plain)
+                .disabled(!Keychain.hasKey)
             }
-            .padding(.top, 4)
 
-            Button {
-                showScan = true
-            } label: {
-                Label("Snap your fridge to fill this in", systemImage: "camera.fill")
-                    .font(.daily(.footnote).weight(.bold))
-                    .foregroundStyle(Keychain.hasKey ? Palette.foodText : Palette.faint)
-            }
-            .buttonStyle(.plain)
-            .disabled(!Keychain.hasKey)
-
-            if !Keychain.hasKey {
+            if AIOffer.isShown && !Keychain.hasKey {
                 Text("Ideas, leftover plans and photo reading need an Anthropic key (Settings → AI).")
                     .font(.daily(.caption))
                     .foregroundStyle(Palette.faint)
