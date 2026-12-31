@@ -13,6 +13,8 @@ struct GymView: View {
     @State private var finished: WorkoutSession?
     @State private var openLift: LiftRef?
     @State private var showAllLifts = false
+    @State private var showMoves = false
+    @AppStorage("gym.hiddenExtras") private var hiddenExtras = ""
 
     private var active: WorkoutSession? { sessions.first { $0.finishedAt == nil } }
     private var upNext: String? { WorkoutTemplate.nextName(templates: templates, sessions: sessions) }
@@ -20,12 +22,16 @@ struct GymView: View {
     var body: some View {
         Group {
             if let active {
-                ActiveWorkoutView(session: active) { done in finished = done }
+                ActiveWorkoutView(session: active, onFinish: { done in finished = done })
+                    .id(active.date)
             } else {
                 home
             }
         }
-        .task { seedIfNeeded() }
+        .task {
+            seedIfNeeded()
+            GymSync.clearIfGone(sessions: sessions)
+        }
         .sheet(item: $editing) { template in
             TemplateEditor(template: template)
         }
@@ -40,6 +46,9 @@ struct GymView: View {
         }
         .sheet(item: $openLift) { ref in
             ExerciseHistoryView(exercise: ref.name)
+        }
+        .sheet(isPresented: $showMoves) {
+            MovesLibraryView()
         }
         .sheet(isPresented: $showAllLifts) {
             AllLiftsSheet(summaries: LiftProgress.summaries(LiftProgress.sets(from: allSets)))
@@ -77,6 +86,9 @@ struct GymView: View {
                     ForEach(templates) { template in
                         templateCard(template)
                     }
+                    ForEach(extras, id: \.name) { extra in
+                        extraCard(extra.name, extra.exercises)
+                    }
                     Button {
                         showNewTemplate = true
                     } label: {
@@ -100,6 +112,8 @@ struct GymView: View {
                 Text("Long-press a workout to edit its exercises.")
                     .font(.daily(.caption))
                     .foregroundStyle(Palette.muted)
+
+                movesCard
 
                 let lifts = LiftProgress.summaries(LiftProgress.sets(from: allSets))
                 if !lifts.isEmpty {
@@ -157,6 +171,69 @@ struct GymView: View {
         }
     }
 
+    /// Kettlebell and bodyweight days, until you've added or hidden them.
+    private var extras: [(name: String, exercises: [String])] {
+        let hidden = Set(hiddenExtras.split(separator: ",").map(String.init))
+        return WorkoutTemplate.extras.filter { extra in
+            !hidden.contains(extra.name) && !templates.contains { $0.name == extra.name }
+        }
+    }
+
+    private func extraCard(_ name: String, _ exercises: [String]) -> some View {
+        Button {
+            let order = (templates.map { $0.order }.max() ?? -1) + 1
+            context.insert(WorkoutTemplate(name: name, order: order, exercises: exercises))
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Add " + name.lowercased())
+                        .font(.daily(.subheadline).weight(.heavy))
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                    Text("\(exercises.count) exercises")
+                        .font(.daily(.caption))
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 0)
+                MoveTile(exercise: exercises[0], size: 52)
+            }
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Palette.faint, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            )
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Hide this") { hiddenExtras += (hiddenExtras.isEmpty ? "" : ",") + name }
+        }
+    }
+
+    /// Opens every movement with its figure.
+    private var movesCard: some View {
+        Button { showMoves = true } label: {
+            HStack(spacing: 12) {
+                MoveTile(exercise: "Kettlebell swing", size: 56)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("How to do every move")
+                        .font(.daily(.headline).weight(.heavy))
+                        .foregroundStyle(Palette.ink)
+                    Text("\(MoveLibrary.all.count) movements, kettlebell and bodyweight too")
+                        .font(.daily(.caption))
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.daily(.caption).weight(.bold))
+                    .foregroundStyle(Palette.faint)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
+    }
+
     private var history: some View {
         let finished = Array(sessions.filter { $0.finishedAt != nil }.prefix(10))
 
@@ -171,7 +248,7 @@ struct GymView: View {
             }
             ForEach(finished) { session in
                 let doneSets = session.allSets.filter { $0.isDone && !$0.isWarmup }.count
-                let minutes = Int((session.finishedAt ?? session.date).timeIntervalSince(session.date) / 60)
+                let minutes = session.activeMinutes
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(session.templateName)
@@ -271,17 +348,18 @@ struct GymView: View {
                 ForEach(template.exercises.prefix(4), id: \.self) { exercise in
                     let last = GymHistory.lastSets(for: exercise, excluding: nil, in: allSets)
                     let target = Coach.target(lastSets: last)
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    HStack(spacing: 10) {
+                        MoveTile(exercise: exercise, size: 52)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(exercise).font(.daily(.subheadline).weight(.bold)).foregroundStyle(Palette.ink)
-                            Text(GymHistory.summary(last) ?? "First time: pick a weight you can do 10 times")
+                            Text(GymHistory.summary(last) ?? "First time: start easy")
                                 .font(.daily(.caption))
                                 .foregroundStyle(Palette.muted)
                         }
                         Spacer(minLength: 6)
                         if let target {
                             VStack(alignment: .trailing, spacing: 1) {
-                                Text("\(Coach.format(target.weight)) × \(target.reps)")
+                                Text(target.weight > 0 ? "\(Coach.format(target.weight)) × \(target.reps)" : GymUnits.count(target.reps, exercise))
                                     .font(.daily(.subheadline).weight(.heavy))
                                     .foregroundStyle(Palette.gymText)
                                 Text(target.reason)
@@ -334,20 +412,14 @@ enum WorkoutStarter {
         context.insert(session)
         for exercise in template.exercises {
             let last = GymHistory.lastSets(for: exercise, excluding: nil, in: allSets)
-            let plan: [(Double, Int)]
-            if let target = Coach.target(lastSets: last) {
-                plan = Array(repeating: (target.weight, target.reps), count: max(last.count, 3))
-            } else if !last.isEmpty {
-                plan = last.map { ($0.weight, $0.reps) }
-            } else {
-                plan = [(0, 10), (0, 10), (0, 10)]
-            }
-            for (index, entry) in plan.enumerated() {
-                let log = SetLog(exercise: exercise, index: index, weight: entry.0, reps: entry.1)
+            for (index, entry) in Coach.plan(for: exercise, last: last).enumerated() {
+                let log = SetLog(exercise: exercise, index: index, weight: entry.weight, reps: entry.reps)
                 context.insert(log)
                 log.session = session
             }
         }
+        // Saved now, so the workout keeps one identity from the start.
+        try? context.save()
         return session
     }
 }

@@ -35,7 +35,7 @@ enum Backup {
         var creatorName: String? = nil; var creatorHandle: String? = nil; var creatorPlatform: String? = nil
     }
     struct PlanDTO: Codable { var dayKey, slot, title: String }
-    struct KitchenDTO: Codable { var name, quantity, place: String; var addedAt: Date; var useBy: Date?; var isLeftover: Bool; var note: String }
+    struct KitchenDTO: Codable { var name, quantity, place: String; var addedAt: Date; var useBy: Date?; var isLeftover: Bool; var note: String; var level: String? = nil; var checkedAt: Date? = nil }
     struct WaterDTO: Codable { var date: Date; var ounces: Int }
     struct CheckDTO: Codable { var dayKey, blockID: String }
     struct OverrideDTO: Codable { var dayKey, type: String }
@@ -45,16 +45,18 @@ enum Backup {
     struct SessionDTO: Codable {
         var date: Date; var templateName, exercises: String; var finishedAt: Date?
         var cardioMinutes: Int; var cardioNote: String; var sets: [SetDTO]
+        var cardioKind: String? = nil; var calories: Int? = nil; var pausedSeconds: Double? = nil; var treadmill: String? = nil
     }
 
     static let intKeys = [Pref.wake, Pref.workStart, Pref.lunch, Pref.dinner, Pref.windDown, Pref.bedtime,
                           Pref.shuttleOut, Pref.shuttleHome, Pref.walkToStop, Pref.leaveForGym, Pref.gymTravel,
                           Pref.workoutLength, Pref.gymToStation, Pref.walkToStation, Pref.caltrainRide, Pref.lastMile,
                           Pref.caltrainLeaveWork, Pref.prepStart, Pref.prepEnd, Pref.reminderLead, Pref.waterGoal,
-                          Pref.eatOutGoal, Pref.calorieGoal, Pref.proteinGoal]
+                          Pref.eatOutGoal, Pref.calorieGoal, Pref.proteinGoal, Pref.breakfast]
+        + DayMix.minuteKeys
     static let stringKeys = [Pref.shuttleStop, Pref.homeStation, Pref.morningTrains, Pref.eveningTrains,
                              Pref.liveStationName, Pref.liveHomeStops, Pref.liveSunnyvaleStops, Pref.liveMountainViewStops,
-                             Pref.directionToWork, "weekPattern", SetupGoal.key]
+                             Pref.directionToWork, "weekPattern", SetupGoal.key, DayMix.modesKey, DayMix.backsKey]
     static let dataKeys = ["pref.routines", "pref.timetableList", "pref.stepOverrides", DayTypes.key,
                             SavedPlaces.homeKey, SavedPlaces.workKey]
 
@@ -62,7 +64,8 @@ enum Backup {
     static var timetableKeys: [String] {
         Timetables.all.map { Timetables.timesKey($0.id) }.filter { !stringKeys.contains($0) }
     }
-    static let boolKeys = ["remindersOn", Setup.doneKey]
+    static let boolKeys = ["remindersOn", Setup.doneKey, OneThing.onKey, OneThing.commuteKey, OneThing.waterKey,
+                           OneThing.caloriesKey, OneThing.nowKey, OneThing.stepsKey, OneThing.sleepKey, OneThing.photoKey]
 
     @MainActor
     static func export(context: ModelContext) throws -> URL {
@@ -93,7 +96,7 @@ enum Backup {
         file.plans = try context.fetch(FetchDescriptor<MealPlan>()).map { PlanDTO(dayKey: $0.dayKey, slot: $0.slotRaw, title: $0.title) }
         file.kitchen = try context.fetch(FetchDescriptor<FridgeItem>()).map {
             KitchenDTO(name: $0.name, quantity: $0.quantity, place: $0.placeRaw, addedAt: $0.addedAt,
-                       useBy: $0.useBy, isLeftover: $0.isLeftover, note: $0.note)
+                       useBy: $0.useBy, isLeftover: $0.isLeftover, note: $0.note, level: $0.levelRaw, checkedAt: $0.checkedAt)
         }
         file.water = try context.fetch(FetchDescriptor<WaterEntry>()).map { WaterDTO(date: $0.date, ounces: $0.ounces) }
         file.checks = try context.fetch(FetchDescriptor<BlockCheck>()).map { CheckDTO(dayKey: $0.dayKey, blockID: $0.blockID) }
@@ -111,7 +114,10 @@ enum Backup {
                        cardioMinutes: s.cardioMinutes, cardioNote: s.cardioNote,
                        sets: s.allSets.map { SetDTO(exercise: $0.exercise, index: $0.index, weight: $0.weight,
                                                  reps: $0.reps, isDone: $0.isDone, date: $0.date,
-                                                 isWarmup: $0.isWarmup ? true : nil) })
+                                                 isWarmup: $0.isWarmup ? true : nil) },
+                       cardioKind: s.cardioKindRaw.isEmpty ? nil : s.cardioKindRaw, calories: s.caloriesBurned,
+                       pausedSeconds: s.pausedSeconds > 0 ? s.pausedSeconds : nil,
+                       treadmill: s.treadmillJSON.isEmpty ? nil : s.treadmillJSON)
         }
 
         let encoder = JSONEncoder()
@@ -221,8 +227,11 @@ enum Backup {
         }
         for p in file.plans { context.insert(MealPlan(dayKey: p.dayKey, slot: MealSlot(rawValue: p.slot) ?? .dinner, title: p.title)) }
         for k in file.kitchen ?? [] {
-            context.insert(FridgeItem(name: k.name, quantity: k.quantity, place: FridgePlace(rawValue: k.place) ?? .fridge,
-                                      isLeftover: k.isLeftover, note: k.note, addedAt: k.addedAt, useBy: k.useBy))
+            let item = FridgeItem(name: k.name, quantity: k.quantity, place: FridgePlace(rawValue: k.place) ?? .fridge,
+                                  isLeftover: k.isLeftover, note: k.note, addedAt: k.addedAt, useBy: k.useBy)
+            item.levelRaw = k.level ?? ""
+            item.checkedAt = k.checkedAt
+            context.insert(item)
         }
         for w in file.water { context.insert(WaterEntry(date: w.date, ounces: w.ounces)) }
         for c in file.checks { context.insert(BlockCheck(dayKey: c.dayKey, blockID: c.blockID)) }
@@ -248,6 +257,10 @@ enum Backup {
             session.finishedAt = s.finishedAt
             session.cardioMinutes = s.cardioMinutes
             session.cardioNote = s.cardioNote
+            session.cardioKindRaw = s.cardioKind ?? ""
+            session.caloriesBurned = s.calories
+            session.pausedSeconds = s.pausedSeconds ?? 0
+            session.treadmillJSON = s.treadmill ?? ""
             context.insert(session)
             for entry in s.sets {
                 let log = SetLog(exercise: entry.exercise, index: entry.index, weight: entry.weight, reps: entry.reps)

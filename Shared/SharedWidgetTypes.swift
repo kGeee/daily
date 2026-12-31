@@ -60,6 +60,39 @@ struct ToggleBlockIntent: AppIntent {
     }
 }
 
+/// "See the trip" on the Lock Screen: opens the app, where Today has your ride.
+struct SeeTripIntent: AppIntent {
+    static var title: LocalizedStringResource = "See the trip"
+    static var isDiscoverable: Bool = false
+    static var openAppWhenRun: Bool = true
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        TripRequest.ask()
+        return .result()
+    }
+}
+
+/// Remembers for a minute that the app was opened to see a trip, so it can go straight to it.
+enum TripRequest {
+    private static let key = "openTrip"
+    /// Posted too, because the app can already be on screen by the time the button's action runs.
+    static let asked = Notification.Name("daily.openTrip")
+
+    static func ask(at date: Date = Date()) {
+        SharedStore.defaults.set(date, forKey: key)
+        NotificationCenter.default.post(name: asked, object: nil)
+    }
+
+    static func take(at date: Date = Date()) -> Bool {
+        defer { SharedStore.defaults.removeObject(forKey: key) }
+        guard let asked = SharedStore.defaults.object(forKey: key) as? Date else { return false }
+        return abs(date.timeIntervalSince(asked)) < 60
+    }
+}
+
 /// "+" on the timeline widget: opens the app straight to a new event.
 struct AddEventIntent: AppIntent {
     static var title: LocalizedStringResource = "Add event"

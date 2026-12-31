@@ -32,6 +32,7 @@ struct ClockTime: Hashable {
 enum Pref {
     static let wake = "pref.wake",                   wakeDefault = 6 * 60 + 50
     static let workStart = "pref.workStart",         workStartDefault = 8 * 60 + 30
+    static let breakfast = "pref.breakfast",         breakfastDefault = 8 * 60
     static let lunch = "pref.lunch",                 lunchDefault = 12 * 60
     static let dinner = "pref.dinner",               dinnerDefault = 18 * 60 + 30
     static let windDown = "pref.windDown",           windDownDefault = 23 * 60
@@ -102,6 +103,7 @@ enum MySchedule {
 
     static var wake: ClockTime { time(Pref.wake, Pref.wakeDefault) }
     static var workStart: ClockTime { time(Pref.workStart, Pref.workStartDefault) }
+    static var breakfast: ClockTime { time(Pref.breakfast, Pref.breakfastDefault) }
     static var lunch: ClockTime { time(Pref.lunch, Pref.lunchDefault) }
     static var dinner: ClockTime { time(Pref.dinner, Pref.dinnerDefault) }
     static var windDown: ClockTime { time(Pref.windDown, Pref.windDownDefault) }

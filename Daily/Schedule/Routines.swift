@@ -238,9 +238,14 @@ enum Routines {
     private static let key = "pref.routines"
     private static let overridesKey = "pref.stepOverrides"
 
+    // Asked for many times per redraw, so the last decode is kept.
+    nonisolated(unsafe) private static var cache: (data: Data, map: [String: [RoutineStep]])? = nil
+
     private static func saved() -> [String: [RoutineStep]] {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let map = try? JSONDecoder().decode([String: [RoutineStep]].self, from: data) else { return [:] }
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
+        if let cache, cache.data == data { return cache.map }
+        guard let map = try? JSONDecoder().decode([String: [RoutineStep]].self, from: data) else { return [:] }
+        cache = (data, map)
         return map
     }
 

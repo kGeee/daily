@@ -11,11 +11,14 @@ enum FormMove: String, CaseIterable, Identifiable {
     static func match(_ exercise: String) -> FormMove? {
         let n = exercise.lowercased()
         if n.contains("leg curl") || n.contains("leg press") || n.contains("split squat") || n.contains("upright row")
-            || n.contains("seated") || n.contains("cable") { return nil }
+            || n.contains("seated") || n.contains("cable") || n.contains("kettlebell") || n.contains("gorilla")
+            || n.contains("inverted") || n.contains("pike") || n.contains("jump") { return nil }
         if n.contains("push-up") || n.contains("push up") || n.contains("pushup") { return .pushUp }
         if n.contains("pull-up") || n.contains("pull up") || n.contains("pullup") || n.contains("chin-up")
             || n.contains("chin up") || n.contains("chinup") { return .pullUp }
-        if n.contains("romanian") || n.contains("rdl") || n.contains("stiff") || n.contains("deadlift") { return .rdl }
+        // A plain deadlift starts from the floor with the hips low, so it isn't the Romanian guide.
+        if n.contains("romanian") || n.contains("rdl") || n.contains("stiff") { return .rdl }
+        if n.contains("deadlift") { return nil }
         if n.contains("squat") { return .squat }
         if n.contains("overhead press") || n.contains("shoulder press") || n.contains("military") || n == "ohp" { return .overheadPress }
         if n.contains("bench") || n.contains("chest press") || n.contains("dumbbell press") { return .bench }

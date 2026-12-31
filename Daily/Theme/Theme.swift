@@ -82,6 +82,17 @@ enum Palette {
 
     static let work = Color(light: 0x6B717D, dark: 0x9AA0AB)
 
+    // The moving exercise figures and the weights on the workout screen.
+    static let figure = Color(light: 0xCB5A24, dark: 0xEE7A45)
+    static let figureNear = Color(light: 0xB14A1A, dark: 0xF79465)
+    static let figureFar = Color(light: 0x8E3C17, dark: 0xA9512A)
+    static let gear = Color(light: 0x23262D, dark: 0xDFE2E7)
+    static let gearMid = Color(light: 0x3A3F49, dark: 0xC3C8D0)
+    static let gearSoft = Color(light: 0x838A97, dark: 0x878D99)
+    static let onGear = Color(light: 0xFFFFFF, dark: 0x15171C)
+    static let floor = Color(light: 0xE6E8EC, dark: 0x24262C)
+    static let floorDeep = Color(light: 0xCFD3DA, dark: 0x3A3D45)
+
     static let danger = Color(light: 0xD23B3B, dark: 0xFF6B6B)
 
     // Detail-sheet headers: a muted, deeper version of each category color, with light text on top.
