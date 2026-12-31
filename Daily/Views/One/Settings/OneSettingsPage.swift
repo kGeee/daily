@@ -155,11 +155,13 @@ struct OneMorePage: View {
                 OneRow("Maps and ratings", detail: "Opens in " + (MapsApp(rawValue: mapsApp) ?? .apple).title, symbol: "map")
             }
             .buttonStyle(.plain)
-            OneDivider()
-            NavigationLink { AISettingsPage().oneBar(.paper) } label: {
-                OneRow("AI and Daily Pro", detail: aiLine, symbol: "sparkles")
+            if AIOffer.isShown {
+                OneDivider()
+                NavigationLink { AISettingsPage().oneBar(.paper) } label: {
+                    OneRow("AI and Daily Pro", detail: aiLine, symbol: "sparkles")
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 
