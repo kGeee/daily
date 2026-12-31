@@ -376,7 +376,7 @@ enum GroceryParser {
         let groups: [(String, [String])] = [
             ("Protein", ["chicken", "beef", "turkey", "pork", "salmon", "fish", "shrimp", "tofu", "egg", "steak", "sausage", "tuna"]),
             ("Dairy", ["milk", "cheese", "yogurt", "butter", "cream", "feta", "parmesan"]),
-            ("Frozen", ["frozen", "ice"]),
+            ("Frozen", ["frozen", "ice cream", "ice cube"]),
             ("Produce", ["onion", "garlic", "pepper", "tomato", "lettuce", "spinach", "kale", "broccoli", "carrot",
                          "potato", "cilantro", "lime", "lemon", "avocado", "cucumber", "zucchini", "mushroom",
                          "apple", "banana", "berries", "ginger", "scallion", "celery", "cabbage", "herb", "basil"])

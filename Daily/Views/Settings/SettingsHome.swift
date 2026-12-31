@@ -52,6 +52,7 @@ struct SettingsView: View {
     @AppStorage(CheckIn.timeKey) private var checkInTime = CheckIn.defaultTime
     @AppStorage(MapsApp.prefKey) private var mapsApp = MapsApp.apple.rawValue
     @AppStorage(AppTab.key) private var tabsRaw = ""
+    @AppStorage(OneThing.onKey) private var oneThing = true
     @AppStorage("weekPattern") private var pattern = MySchedule.defaultPattern
     @AppStorage(Health.enabledKey) private var healthOn = false
     @AppStorage(Health.stepGoalKey) private var stepGoal = Health.stepGoalDefault
@@ -66,9 +67,17 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     headerCard
                     LazyVGrid(columns: columns, spacing: 12) {
-                        tile("Your day", symbol: "sunrise.fill", tint: Palette.sleep,
-                             detail: "Wake " + SettingsSummary.clock(wake) + "\nBed " + SettingsSummary.clock(bedtime)) {
-                            DaySettingsPage()
+                        Group {
+                            #if os(iOS)
+                            tile("New look", symbol: "circle.grid.cross.fill", tint: Palette.commute,
+                                 detail: oneThing ? "On" : "Off") {
+                                TodaySettingsPage()
+                            }
+                            #endif
+                            tile("Your day", symbol: "sunrise.fill", tint: Palette.sleep,
+                                 detail: "Wake " + SettingsSummary.clock(wake) + "\nBed " + SettingsSummary.clock(bedtime)) {
+                                DaySettingsPage()
+                            }
                         }
                         tile("Commute", symbol: "tram.fill", tint: Palette.commute,
                              detail: "Routines, trains and reminders") {
@@ -143,7 +152,8 @@ struct SettingsView: View {
                 }
             }
         }
-        .onDisappear { revision += 1 }
+        // Not after "Delete all my data": a revision on a clean slate would make setup think it's been done.
+        .onDisappear { if UserDefaults.standard.bool(forKey: Setup.doneKey) { revision += 1 } }
     }
 
     private var syncLine: String {
@@ -307,6 +317,23 @@ struct DaySettingsPage: View {
         }
     }
 }
+
+#if os(iOS)
+/// Settings → New look, in the older settings: the way back to the One thing pages.
+struct TodaySettingsPage: View {
+    @AppStorage(OneThing.onKey) private var oneThing = true
+
+    var body: some View {
+        SettingsPage(title: "New look", symbol: "circle.grid.cross.fill", tint: Palette.commute) {
+            Section {
+                Toggle("One thing at a time", isOn: $oneThing)
+            } footer: {
+                Text("The next meal, workout, ride or meeting fills the page. Your data stays the same either way.")
+            }
+        }
+    }
+}
+#endif
 
 struct GoalsSettingsPage: View {
     @AppStorage(Pref.waterGoal) private var waterGoal = Pref.waterGoalDefault

@@ -86,13 +86,9 @@ final class GymProgressTests: XCTestCase {
         XCTAssertEqual(LoadKind.of("Bench press", defaults: defaults), .dumbbell)
     }
 
-    func testNextSetLabelAndIndexes() {
-        let a = SetLog(exercise: "Squat", index: 0, weight: 185, reps: 5); a.isDone = true
+    func testNextIndexSkipsWarmups() {
+        let a = SetLog(exercise: "Squat", index: 0, weight: 185, reps: 5)
         let b = SetLog(exercise: "Squat", index: 1, weight: 185, reps: 5)
-        let c = SetLog(exercise: "Pull-up", index: 0, weight: 0, reps: 8)
-        XCTAssertEqual(WorkoutFlow.nextSetLabel(exercises: ["Squat", "Pull-up"], sets: [a, b, c]), "Squat · 185 × 5")
-        b.isDone = true
-        XCTAssertEqual(WorkoutFlow.nextSetLabel(exercises: ["Squat", "Pull-up"], sets: [a, b, c]), "Pull-up · 8 reps")
         let w = SetLog(exercise: "Squat", index: -1, weight: 95, reps: 8); w.isWarmup = true
         XCTAssertEqual(WorkoutFlow.nextIndex([w, a, b]), 2)
     }

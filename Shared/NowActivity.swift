@@ -36,6 +36,8 @@ struct NowContentState: Codable, Hashable {
     var nextStart: Date?
     /// Set while a pomodoro is paused: seconds left, shown instead of a running timer.
     var pausedRemaining: Double? = nil
+    /// Set during a workout: the card shows the set you're on and logs it.
+    var gym: GymCard? = nil
 }
 
 /// Starts, updates and ends the "Now" Live Activity from the shared timeline.
@@ -48,13 +50,22 @@ enum NowActivity {
     static let restItemID = "rest"
     /// Notification id for "rest is over".
     static let restNotificationID = "daily.rest.end"
+    /// The item id used for a workout between rests.
+    static let gymItemID = "workout"
 
     /// What the Live Activity should show, or nil when there's nothing on or coming up soon.
     static func content(for state: NowPlan.State, at date: Date,
                         focus: Pomodoro.Active? = nil,
-                        rest: GymRest? = nil) -> NowAttributes.ContentState? {
+                        rest: GymRest? = nil,
+                        gym: GymLive? = nil) -> NowAttributes.ContentState? {
+        // A workout has the card from the first set to the finish.
+        if let gym, gym.isLive(at: date) {
+            let focusOn = focus.map { $0.isPaused || $0.end > date } ?? false
+            // The result makes way for a pomodoro you start afterwards.
+            if gym.finish == nil || !focusOn { return gymContent(gym, rest: rest, at: date) }
+        }
         // Resting between sets takes over the card (you're at the gym, not in a pomodoro).
-        if let rest, rest.isRunning(at: date) {
+        if let rest, !rest.isPaused, rest.end > date {
             return NowAttributes.ContentState(
                 itemID: restItemID, title: "Rest", subtitle: rest.workout,
                 symbol: "timer", category: "gym",
@@ -77,14 +88,14 @@ enum NowActivity {
         }
         if let current = state.current {
             return NowAttributes.ContentState(
-                itemID: current.id, title: current.title, subtitle: current.subtitle,
+                itemID: current.id, title: clip(current.title), subtitle: clip(current.subtitle),
                 symbol: current.symbol, category: current.category,
                 start: current.start, end: NowPlan.end(of: current), isUpcoming: false,
-                nextTitle: state.next?.title, nextSymbol: state.next?.symbol, nextStart: state.next?.start)
+                nextTitle: state.next.map { clip($0.title) }, nextSymbol: state.next?.symbol, nextStart: state.next?.start)
         }
         if let next = state.next, next.start.timeIntervalSince(date) <= NowPlan.upcomingWindow {
             return NowAttributes.ContentState(
-                itemID: next.id, title: next.title, subtitle: next.subtitle,
+                itemID: next.id, title: clip(next.title), subtitle: clip(next.subtitle),
                 symbol: next.symbol, category: next.category,
                 start: next.start.addingTimeInterval(-NowPlan.upcomingWindow), end: next.start, isUpcoming: true,
                 nextTitle: nil, nextSymbol: nil, nextStart: nil)
@@ -92,16 +103,39 @@ enum NowActivity {
         return nil
     }
 
+    /// A long note would push the card past the 4 KB a Live Activity may hold, and it wouldn't show at all.
+    private static func clip(_ text: String) -> String { String(text.prefix(160)) }
+
+    private static func gymContent(_ gym: GymLive, rest: GymRest?, at date: Date) -> NowAttributes.ContentState {
+        let card = GymCard(live: gym, rest: rest, at: date)
+        if card.phase == .rest, let rest {
+            return NowAttributes.ContentState(
+                itemID: restItemID, title: "Rest", subtitle: gym.workout, symbol: "timer", category: "gym",
+                start: rest.start, end: rest.end, isUpcoming: false,
+                nextTitle: gym.nextLabel, nextSymbol: "dumbbell.fill", nextStart: rest.end,
+                pausedRemaining: rest.pausedRemaining, gym: card)
+        }
+        let end = gym.finish.map { $0.at.addingTimeInterval(GymLive.resultTime) }
+            ?? gym.updated.addingTimeInterval(GymLive.expiry)
+        return NowAttributes.ContentState(
+            itemID: gymItemID, title: card.exercise.isEmpty ? gym.workout : card.exercise, subtitle: gym.workout,
+            symbol: card.symbol, category: "gym",
+            start: gym.session, end: end, isUpcoming: false,
+            nextTitle: nil, nextSymbol: nil, nextStart: nil, gym: card)
+    }
+
     #if os(iOS)
     static var isRunning: Bool { !Activity<NowAttributes>.activities.isEmpty }
 
     /// Brings the Live Activity in line with the timeline. Call whenever the timeline or check-offs change.
+    @MainActor
     static func sync(at date: Date = Date()) async {
         let activities = Activity<NowAttributes>.activities
         guard SharedStore.nowActivityEnabled,
               ActivityAuthorizationInfo().areActivitiesEnabled,
               let state = content(for: NowPlan.state(at: date, items: SharedStore.currentItems()), at: date,
-                                  focus: SharedStore.activeFocus, rest: SharedStore.activeRest) else {
+                                  focus: SharedStore.activeFocus, rest: SharedStore.activeRest,
+                                  gym: SharedStore.activeGym) else {
             for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
             return
         }
@@ -139,7 +173,8 @@ struct NowDoneIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         if itemID == NowActivity.restItemID {
             SharedStore.activeRest = nil
-            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [NowActivity.restNotificationID])
+            RestNotice.cancel()
+            await MainActor.run { NotificationCenter.default.post(name: .gymLiveChanged, object: nil) }
         } else if itemID == NowActivity.focusItemID {
             SharedStore.stopFocusFromLockScreen()
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [NowActivity.focusNotificationID])
